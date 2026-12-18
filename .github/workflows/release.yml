@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  build-and-release:
+  build:
     strategy:
       fail-fast: false
       matrix:
@@ -55,13 +55,47 @@ jobs:
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
 
-      - name: Build and upload release
-        uses: tauri-apps/tauri-action@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build executable
+        run: bun run tauri build
+
+      - name: Prepare release asset
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          if [ "${{ matrix.platform }}" = "windows-latest" ]; then
+            cp "src-tauri/target/release/promp-t.exe" "release-assets/promp-t-windows-x64.exe"
+          elif [ "${{ matrix.platform }}" = "macos-latest" ]; then
+            arch="$(echo "${RUNNER_ARCH}" | tr '[:upper:]' '[:lower:]')"
+            cp "src-tauri/target/release/promp-t" "release-assets/promp-t-macos-${arch}"
+          else
+            cp "src-tauri/target/release/promp-t" "release-assets/promp-t-linux-x64"
+          fi
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'promp-t ${{ github.ref_name }}'
-          releaseBody: 'See the assets below to download and install promp-t.'
-          releaseDraft: true
-          prerelease: false
+          name: binary-${{ matrix.platform }}
+          path: release-assets/*
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          chmod +x release-assets/promp-t-linux-* release-assets/promp-t-macos-* 2>/dev/null || true
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+            --draft \
+            --title "promp-t $TAG" \
+            --notes "Standalone executables for Windows, macOS, and Linux."
+          gh release upload "$TAG" release-assets/* --clobber

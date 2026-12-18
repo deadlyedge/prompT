@@ -1,6 +1,6 @@
 # Mini EXIF Viewer
 
-一个极简的本地图片 EXIF 查看器。拖入图片,显示预览和你关心的几个 EXIF 字段,
+一个极简的本地图片 EXIF/Comfy info 查看器。拖入图片,显示预览和你关心的几个 EXIF 字段,
 用 ←/→ 在同一文件夹内翻页。
 
 - 技术栈:Tauri v2 + React + TypeScript + exifr
@@ -37,19 +37,19 @@ bun tauri dev
 bun tauri build
 ```
 
-产物位于 `src-tauri/target/release/bundle/`。
+当前配置不生成安装程序,只输出单文件可执行程序:
+`src-tauri/target/release/promp-t.exe`(Linux / macOS 为 `src-tauri/target/release/promp-t`)。
 
 ### 发布
 
 推送 `v*` 标签(如 `v0.1.0`)会触发 `.github/workflows/release.yml`,
-使用 `tauri-apps/tauri-action` 在 Windows / macOS / Ubuntu 上构建并创建 GitHub Release 草稿。
+在 Windows / macOS / Ubuntu 上构建单文件可执行程序并上传到 GitHub Release 草稿。
 
 产物体积记录(v0.1.0,Windows release):
 
 | 平台 | 产物 | 大小 |
 |---|---|---|
-| Windows | `promp-t_0.1.0_x64-setup.exe` (NSIS) | 1.27 MiB(1,333,538 字节) |
-| Windows | `promp-t_0.1.0_x64_en-US.msi` | 1.80 MiB(1,892,352 字节) |
+| Windows | `promp-t.exe` | 3.42 MiB(3,586,560 字节) |
 | macOS | 待 GitHub Actions 构建后记录 | — |
 | Linux | 待 GitHub Actions 构建后记录 | — |
 
