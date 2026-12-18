@@ -19,7 +19,7 @@ import { ALL_FIELDS, getDisplayFields, readMetadata } from './lib/metadata'
 function describeError(error: unknown): string {
 	if (error instanceof Error) return error.message
 	if (typeof error === 'string') return error
-	return '未知错误'
+	return 'Unknown error'
 }
 
 function App() {
@@ -57,7 +57,7 @@ function App() {
 				bytes = await readFile(path)
 			} catch (err) {
 				if (requestId === requestIdRef.current) {
-					setError(`读取失败：${describeError(err)}`)
+					setError(`Failed to read file: ${describeError(err)}`)
 				}
 				return
 			}
@@ -90,7 +90,7 @@ function App() {
 				return
 			}
 		} catch {
-			// 目录读取失败时仍以单张图片显示，不阻塞预览
+			// Fall back to a single image if directory listing fails
 		}
 		if (token !== dropTokenRef.current) return
 		setFiles([path])
@@ -164,6 +164,17 @@ function App() {
 		}
 	}, [selectDroppedFile])
 
+	const navigate = useCallback(
+		(delta: number) => {
+			setIndex((current) => {
+				if (current < 0 || current >= files.length) return current
+				const next = current + delta
+				return next >= 0 && next < files.length ? next : current
+			})
+		},
+		[files.length],
+	)
+
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
 			if (event.ctrlKey || event.metaKey || event.altKey) return
@@ -176,15 +187,11 @@ function App() {
 				return
 			}
 			event.preventDefault()
-			setIndex((current) => {
-				if (current < 0 || current >= files.length) return current
-				const next = current + delta
-				return next >= 0 && next < files.length ? next : current
-			})
+			navigate(delta)
 		}
 		window.addEventListener('keydown', handleKeyDown)
 		return () => window.removeEventListener('keydown', handleKeyDown)
-	}, [files])
+	}, [navigate])
 
 	useEffect(() => {
 		return () => {
@@ -202,7 +209,13 @@ function App() {
 
 	return (
 		<div className="app">
-			<main className="preview-area">
+			<main
+				className="preview-area"
+				onWheel={(event) => {
+					if (event.deltaY === 0) return
+					navigate(event.deltaY > 0 ? 1 : -1)
+				}}
+			>
 				{previewUrl ? (
 					<Preview
 						url={previewUrl}
@@ -218,6 +231,8 @@ function App() {
 					allFields={ALL_FIELDS}
 					selectedKeys={selectedKeys}
 					onToggleField={handleToggleField}
+					onNavigate={navigate}
+					filePath={filePath}
 					exif={exif}
 					error={error}
 					position={position}

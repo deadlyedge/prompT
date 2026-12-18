@@ -9,6 +9,8 @@
 	--text: #1c1c1c;
 	--muted: #707070;
 	--error: #c62828;
+	--success: #29b166;
+	--badge-error: #ac213d;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -19,11 +21,14 @@
 		--text: #e6e6e6;
 		--muted: #9b9b9b;
 		--error: #ff6b6b;
+		--success: #43a047;
+		--badge-error: #ac213d;
 	}
 }
 
 * {
 	box-sizing: border-box;
+	user-select: none;
 }
 
 html,
@@ -36,6 +41,7 @@ body,
 body {
 	background: var(--bg);
 	color: var(--text);
+	cursor: default;
 }
 
 .app {
@@ -89,6 +95,7 @@ body {
 }
 
 .exif-panel {
+	position: relative;
 	width: 280px;
 	flex-shrink: 0;
 	display: flex;
@@ -96,6 +103,29 @@ body {
 	overflow: hidden;
 	background: var(--panel-bg);
 	border-left: 1px solid var(--border);
+}
+
+.copy-badge {
+	position: absolute;
+	top: 10px;
+	right: 12px;
+	z-index: 10;
+	padding: 2px 6px;
+	border-radius: 999px;
+	font-size: 8px;
+	font-weight: 600;
+	line-height: 1.4;
+	color: #ffffff;
+	pointer-events: none;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.copy-badge-success {
+	background: var(--success);
+}
+
+.copy-badge-error {
+	background: var(--badge-error);
 }
 
 .exif-content {
@@ -147,14 +177,32 @@ body {
 	gap: 2px;
 }
 
-.exif-row dt {
+button.exif-row {
+	appearance: none;
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+}
+
+.exif-row-copyable {
+	cursor: pointer;
+}
+
+.exif-row-label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
 	font-size: 8px;
 	color: var(--muted);
 	text-transform: lowercase;
 }
 
-.exif-row dd {
-	margin: 0;
+.exif-row-value {
 	font-size: 13px;
 	white-space: pre-wrap;
 	word-break: break-word;
@@ -171,6 +219,15 @@ body {
 	font-size: 12px;
 	color: var(--muted);
 	user-select: none;
+}
+
+.exif-file-info {
+	margin-top: 16px;
+	padding-top: 12px;
+	border-top: 1px solid var(--border);
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
 }
 
 .field-options {

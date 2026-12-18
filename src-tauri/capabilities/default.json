@@ -6,6 +6,7 @@
   "permissions": [
     "core:default",
     "core:window:allow-set-title",
+    "clipboard-manager:allow-write-text",
     "fs:allow-read-file",
     "fs:allow-read-dir"
   ]

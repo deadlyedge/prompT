@@ -35,6 +35,6 @@ export function saveSelectedFields(keys: string[]): void {
 	try {
 		localStorage.setItem(FIELDS_STORAGE_KEY, JSON.stringify(keys))
 	} catch {
-		// 忽略 localStorage 不可用或写入失败的情况
+		// Ignore unavailable or failed localStorage writes
 	}
 }
