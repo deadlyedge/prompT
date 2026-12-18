@@ -39,8 +39,19 @@ bun tauri build
 
 产物位于 `src-tauri/target/release/bundle/`。
 
-跨平台发布建议使用 GitHub Actions 配合 `tauri-apps/tauri-action`,
-用 Windows / macOS / Ubuntu 三个 runner 分别构建。
+### 发布
+
+推送 `v*` 标签(如 `v0.1.0`)会触发 `.github/workflows/release.yml`,
+使用 `tauri-apps/tauri-action` 在 Windows / macOS / Ubuntu 上构建并创建 GitHub Release 草稿。
+
+产物体积记录(v0.1.0,Windows release):
+
+| 平台 | 产物 | 大小 |
+|---|---|---|
+| Windows | `promp-t_0.1.0_x64-setup.exe` (NSIS) | 1.27 MiB(1,333,538 字节) |
+| Windows | `promp-t_0.1.0_x64_en-US.msi` | 1.80 MiB(1,892,352 字节) |
+| macOS | 待 GitHub Actions 构建后记录 | — |
+| Linux | 待 GitHub Actions 构建后记录 | — |
 
 ## 使用
 
