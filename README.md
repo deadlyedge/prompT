@@ -100,7 +100,7 @@ Recorded artifact size (v0.1.0, Windows release):
 
 | Platform | Artifact | Size |
 |---|---|---|
-| Windows | `promp-t.exe` | 3.65 MiB (3,827,712 bytes) |
+| Windows | `promp-t.exe` | 3.65 MiB (3,829,760 bytes) |
 | macOS | To be recorded after GitHub Actions build | — |
 | Linux | To be recorded after GitHub Actions build | — |
 

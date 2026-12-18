@@ -102,7 +102,7 @@ bun run tauri build
 
 | 平台 | 产物 | 大小 |
 |---|---|---|
-| Windows | `promp-t.exe` | 3.65 MiB（3,827,712 字节） |
+| Windows | `promp-t.exe` | 3.65 MiB（3,829,760 字节） |
 | macOS | 待 GitHub Actions 构建后记录 | — |
 | Linux | 待 GitHub Actions 构建后记录 | — |
 
