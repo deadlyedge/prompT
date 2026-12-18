@@ -1,130 +1,144 @@
 # AGENTS.md
 
-本文件供 AI 编码代理阅读。动手前先读完。
+This file is for AI coding agents. Read it before making changes.
 
-## 项目目标
+## Project goal
 
-一个微型本地图片 EXIF 查看器(Tauri v2 + React + TypeScript)。
+A tiny local image metadata viewer (Tauri v2 + React + TypeScript) supporting standard EXIF and ComfyUI PNG metadata.
 
-只做三件事:
-1. 拖入图片文件,显示预览图和选定的 EXIF 字段。
-2. 用方向键,按文件名顺序在同一文件夹内的图片间翻页。
-3. EXIF 字段可勾选定制,选择持久化到本地。
+Core features:
 
-## 非目标(不要做)
+1. Drag in an image file to view its preview and selected metadata fields.
+2. Navigate between images in the same folder using arrow keys or the mouse wheel, in natural filename order.
+3. Choose which metadata fields to display; selection is persisted locally.
+4. Click a metadata field, filename, or directory path to copy its value.
 
-- 不做 EXIF 编辑/写入。
-- 不做缩略图网格、图库、缩放、旋转、幻灯片。
-- 不做 RAW/视频支持。
-- 不引入路由、状态管理库、UI 组件库。
-- 不做云同步、遥测、自动更新。
-- 不在没有被要求时增加功能。
+## Non-goals (do not implement)
 
-## 技术栈
+- No EXIF editing/writing.
+- No thumbnail grid, gallery, zoom, rotation, or slideshow.
+- No RAW/video support.
+- No router, state management library, or UI component library.
+- No cloud sync, telemetry, or auto-update.
+- Do not add features that were not requested.
 
-- Tauri v2(Rust 侧保持几乎为空,只做插件注册)
-- React 18+ / TypeScript / Vite
-- 包管理:bun
-- EXIF 解析:`exifr`(前端,不依赖 exiftool)
-- 文件访问:`@tauri-apps/plugin-fs`
-- 拖拽:`getCurrentWebview().onDragDropEvent`(`@tauri-apps/api/webview`)
-- 样式:纯 CSS(单个 `App.css`)
-- 配置持久化:`localStorage`
+## Tech stack
 
-## 目录结构
+- Tauri v2 (Rust side stays small: plugin registration and dynamic dropped-directory scope extension)
+- React 19 / TypeScript / Vite
+- Package manager and scripts: bun
+- Standard EXIF parsing: `exifr` (frontend, no exiftool)
+- ComfyUI PNG metadata parsing: in-house (`src/lib/comfy.ts`)
+- Filesystem: `@tauri-apps/plugin-fs`
+- Clipboard: `@tauri-apps/plugin-clipboard-manager`
+- Drag-and-drop: `getCurrentWebview().onDragDropEvent` (`@tauri-apps/api/webview`)
+- Styling: plain CSS (single `App.css`)
+- Persistence: `localStorage`
+
+## Directory structure
+
 ```
 src/
-main.tsx
-App.tsx # 状态与键盘事件
-App.css
-lib/
-files.ts # 列同级目录、过滤图片、自然排序
-exif.ts # exifr 封装、字段定义
-components/
-DropZone.tsx # 空状态提示
-Preview.tsx
-ExifPanel.tsx # 字段显示 + 勾选
+  main.tsx
+  App.tsx
+  App.css
+  lib/
+    files.ts      Sibling listing, extension filtering, natural sorting
+    exif.ts       Standard EXIF field definitions and exifr wrapper
+    comfy.ts      ComfyUI PNG metadata parser
+    metadata.ts   EXIF + ComfyUI metadata orchestration
+    fields.ts     Field selection persistence in localStorage
+    clipboard.ts  Clipboard write wrapper
+  components/
+    DropZone.tsx
+    Preview.tsx
+    ExifPanel.tsx
 src-tauri/
-src/lib.rs # 仅注册插件
-capabilities/default.json
-tauri.conf.json
+  src/lib.rs
+  capabilities/default.json
+  tauri.conf.json
 ```
 
+## Key design
 
-## 关键设计
+### Drag-and-drop and paths
 
-### 拖拽与路径
-- 必须使用 Tauri 的 `onDragDropEvent`(事件类型 `drop`,payload 含 `paths: string[]`)。
-- 不要用 HTML5 `drop` 事件,因为拿不到文件路径,无法翻页。
-- `tauri.conf.json` 中窗口的 `dragDropEnabled` 保持默认 `true`。
-- 只取 `paths[0]`;若不是支持的图片扩展名则忽略。
+- Use Tauri's `onDragDropEvent` (event type `drop`, payload contains `paths: string[]`).
+- Do not use HTML5 `drop`, because it does not provide file paths needed for sibling navigation.
+- Keep window `dragDropEnabled` at its default `true` in `tauri.conf.json`.
+- Use only `paths[0]`; ignore unsupported image extensions.
 
-### 同级文件翻页
-- 取 `dirname(path)`,用 `readDir` 列出文件。
-- 过滤扩展名:`jpg jpeg png webp heic avif tif tiff`(不区分大小写)。
-- 排序使用 `localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })`,使 `img2` 排在 `img10` 前。
-- 保存 `files: string[]` 和 `index: number`。
-- 键盘:`ArrowLeft/ArrowUp` 上一张、`ArrowRight/ArrowDown` 下一张;到头时不循环,保持不动。
-- 只在 `window` 上监听一次 `keydown`,卸载时移除。
-- 用 `\` 和 `/` 都兼容的方式取目录与拼接路径(Windows/macOS/Linux)。
+### Sibling navigation
 
-### 预览
-- `readFile(path)` 得到 `Uint8Array`,创建 `Blob` 后用 `URL.createObjectURL` 显示。
-- 切换图片时 `URL.revokeObjectURL` 释放上一张。
-- 用 `object-fit: contain` 适应窗口。
-- 同一份字节同时交给 `exifr`,避免重复读盘。
+- Compute `dirname(path)` and list files with `readDir`.
+- Filter extensions: `jpg jpeg png webp heic avif tif tiff` (case-insensitive).
+- Sort with `localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })` so `img2` comes before `img10`.
+- Store `files: string[]` and `index: number`.
+- Keyboard: `ArrowLeft/ArrowUp` previous, `ArrowRight/ArrowDown` next; do not wrap past either end.
+- Mouse wheel over the image area and bottom position area also navigates.
+- Register `keydown` on `window` once and remove it on unmount.
+- Handle both `\` and `/` path separators (Windows/macOS/Linux).
 
-### EXIF
-- 字段定义集中在 `lib/exif.ts`:
-  `{ key, label }[]`,默认包含:
-  Make, Model, LensModel, FocalLength, FNumber, ExposureTime, ISO,
-  DateTimeOriginal, ExposureCompensation, Flash, WhiteBalance,
-  ImageWidth/ExifImageWidth, ExifImageHeight, GPSLatitude, GPSLongitude, Software。
-- 调用 `exifr.parse(bytes, { pick: selectedKeys })`,只解析需要的字段。
-- 没有该字段则显示 `—`,不要报错。
-- 勾选状态以 `string[]` 存入 `localStorage`,key 为 `exif-viewer:fields`。
-- 格式化:ExposureTime 显示为 `1/250`,FNumber 显示为 `f/2.8`,FocalLength 加 `mm`。
-- 解析失败时显示"无 EXIF 数据",预览仍然正常显示。
-- 测试文件在data/中。
+### Preview
 
-### 权限(Tauri v2 capabilities)
-- 仅启用 `core:default`、`fs:allow-read-file`、`fs:allow-read-dir`。
-- fs 作用域尽量收窄。如果拖入文件或其同级目录不在作用域内会被拒绝,
-  实测后再决定是配置作用域,还是在 Rust 侧动态扩展。
-- 不开启 shell、http、写文件权限。
+- Use `readFile(path)` to get `Uint8Array`, create a `Blob`, and display it via `URL.createObjectURL`.
+- Revoke the previous URL with `URL.revokeObjectURL` when switching images.
+- Fit with `object-fit: contain`.
+- Pass the same bytes to metadata parsing to avoid reading the file again.
 
-## 开发命令
+### Metadata
+
+- Standard EXIF field definitions live in `lib/exif.ts`.
+- ComfyUI fields and parsing live in `lib/comfy.ts`, supporting PNG `tEXt` and uncompressed `iTXt` chunks.
+- `lib/metadata.ts` combines EXIF and ComfyUI metadata.
+- Missing fields display `—`.
+- Selection is stored as `string[]` in `localStorage` under `exif-viewer:fields`.
+- Formatting: `ExposureTime` as `1/250`, `FNumber` as `f/2.8`, `FocalLength` with `mm`.
+- On parse failure show `No metadata`; preview still works.
+- Test files live in `data/`.
+- Copy metadata fields, filename, and directory path on click; show a `Copied` / `Failed` floating badge at the top-right of the EXIF panel.
+
+### Permissions (Tauri v2 capabilities)
+
+- Enable `core:default`, `core:window:allow-set-title`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`.
+- Keep the static fs scope narrow; on drop, dynamically allow the dropped file's parent directory (non-recursive) on the Rust side.
+- Do not enable shell, http, or file-write permissions.
+
+## Development commands
 
 ```bash
-bun run tauri:dev # Start development server (frontend + Tauri app)
-bun run tauri:build # Build production Tauri app
-bun run dev # Start frontend-only development server
-bun run build # Build frontend only
-bun run check # Run TypeScript type checking
-bun run format # Format code with Prettier
+bun install
+bun run tauri dev      # Start frontend + Tauri dev window
+bun run tauri build    # Build standalone release executable
+bun run dev            # Frontend-only dev server
+bun run build          # Frontend build only
+bunx tsc --noEmit      # TypeScript type check
+bunx biome check src   # Code checks
 ```
 
-## 代码约定
+## Code conventions
 
-- TypeScript `strict: true`,不用 `any`。
-- 函数组件 + hooks,单文件不要太长。
-- 保持结构清晰，功能模块化方便扩充和优化。
-- 不新增依赖,除非必须;新增时在 PR/说明里写明理由与体积影响。
-- 注释只写"为什么",不写"做什么"。
-- 错误处理:文件读取失败时在界面显示一行简短提示,不弹窗。
-- 依赖操作一律用 `bun add` / `bun remove`。
+- TypeScript `strict: true`; do not use `any`.
+- Function components + hooks; keep files reasonably short.
+- Keep structure clear and modular for extension and optimization.
+- Do not add dependencies unless necessary; explain reason and size impact when adding one.
+- Comments explain “why”, not “what”.
+- Error handling: show a short inline message on file-read failure; do not use dialogs.
+- All UI text and prompts must be in English.
+- Use `bun add` / `bun remove` for dependency changes.
 
-## 验收标准
+## Acceptance criteria
 
-- [ ] 拖入 JPG,显示预览和已勾选字段。
-- [ ] 在含多张图的文件夹里,←/→ 按自然文件名顺序切换,首尾不越界。
-- [ ] 勾选/取消字段立即生效,重启后保持。
-- [ ] 无 EXIF 的 PNG 不崩溃,显示"无 EXIF 数据"。
-- [ ] 文件名含中文、空格时正常。
-- [ ] Windows~~/macOS/Linux~~ 均可 `bun run tauri:build`。
-- [ ] 发布包体积在 10MB 以内(Windows,release)。
+- [ ] Dragging a JPG shows preview and selected fields.
+- [ ] Dragging a ComfyUI PNG shows Prompt, Steps, Sampler, CFG Scale, Seed, Size, etc.
+- [ ] In a multi-image folder, arrow keys and mouse wheel navigate in natural filename order without wrapping.
+- [ ] Toggling fields takes effect immediately and persists across restarts.
+- [ ] Clicking metadata fields, filename, or directory path copies the value.
+- [ ] A PNG without metadata does not crash and shows `No metadata`.
+- [ ] Filenames with Chinese characters and spaces work.
+- [ ] `bun run tauri build` succeeds on Windows with a release size under 10MB.
 
-## Rust 侧发布优化(`src-tauri/Cargo.toml`)
+## Rust release optimization (`src-tauri/Cargo.toml`)
 
 ```toml
 [profile.release]
@@ -134,3 +148,4 @@ codegen-units = 1
 panic = "abort"
 strip = true
 ```
+
