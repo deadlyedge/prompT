@@ -194,7 +194,17 @@ The current configuration does not create installers; it only outputs a standalo
 
 ### Release
 
-Pushing a `v*` tag (for example `v0.1.0`) triggers `.github/workflows/release.yml`, which builds standalone executables on Windows / macOS / Ubuntu and uploads them to a GitHub Release draft.
+`.github/workflows/release.yml` builds standalone executables on Windows / macOS / Ubuntu and uploads them to a GitHub Release draft.
+
+There are two ways to trigger a release:
+
+1. **Manual with automatic versioning** — open **Actions → Release → Run workflow** on `main` and leave the version input empty. The workflow auto-generates a calendar version `YY.MM.NNNN` (for example `v26.12.0001`), where `NNNN` increments from the highest existing `vYY.MM.*` tag in the current month. You can also type a version such as `26.12.0002` to override it. The build updates the app manifest version (`package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`); leading zeros are removed in manifests (`26.12.1`) because Cargo and Tauri require strict SemVer.
+2. **Tag push** — push a tag, and the tag name becomes the release version:
+
+   ```bash
+   git tag -a v0.2.0 -m "promp-t v0.2.0"
+   git push origin v0.2.0
+   ```
 
 Recorded artifact size (v0.1.0, Windows release):
 

@@ -192,7 +192,17 @@ bun run tauri build
 
 ### 发布
 
-推送 `v*` tag（例如 `v0.1.0`）会触发 `.github/workflows/release.yml`，在 Windows / macOS / Ubuntu 上构建单文件可执行程序并上传到 GitHub Release 草稿。
+`.github/workflows/release.yml` 会在 Windows / macOS / Ubuntu 上构建单文件可执行程序并上传到 GitHub Release 草稿。
+
+触发发布有两种方式：
+
+1. **手动触发并自动生成版本号** —— 在 `main` 分支打开 **Actions → Release → Run workflow**，版本号输入框留空即可。工作流会自动生成日历版本号 `YY.MM.NNNN`（例如 `v26.12.0001`），其中 `NNNN` 取当月已有 `vYY.MM.*` tag 的最大序号 +1；也可以手动填写版本号覆盖（如 `26.12.0002`）。构建时会同步更新应用版本字段（`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`）；由于 Cargo 与 Tauri 要求严格 SemVer，清单文件中会去掉前导零（如 `26.12.1`）。
+2. **推送 tag** —— tag 名称即为发布版本号：
+
+   ```bash
+   git tag -a v0.2.0 -m "promp-t v0.2.0"
+   git push origin v0.2.0
+   ```
 
 产物体积记录（v0.1.0，Windows release）：
 

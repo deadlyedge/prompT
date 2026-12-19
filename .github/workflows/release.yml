@@ -6,8 +6,8 @@ on:
       - 'v*'
   workflow_dispatch:
     inputs:
-      tag:
-        description: 'Release tag (for example v0.1.0). Defaults to the version in src-tauri/tauri.conf.json.'
+      version:
+        description: 'Optional version override (for example 26.12.0001). Leave empty to auto-generate YY.MM.NNNN.'
         required: false
         type: string
 
@@ -15,7 +15,44 @@ permissions:
   contents: write
 
 jobs:
+  prepare:
+    runs-on: ubuntu-22.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Compute version
+        id: version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="${INPUT_VERSION#v}"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            PREFIX="$(date -u +%y.%m)"
+            LATEST="$(git tag -l "v${PREFIX}.*" | cut -d. -f3- | grep -E '^[0-9]+$' | sort -n | tail -n 1 || true)"
+            if [ -z "$LATEST" ]; then
+              NEXT=1
+            else
+              NEXT=$((10#$LATEST + 1))
+            fi
+            VERSION="$(printf '%s.%04d' "$PREFIX" "$NEXT")"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: $VERSION"
+
   build:
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -32,6 +69,9 @@ jobs:
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
+      - name: Set app version
+        run: bun scripts/set-version.ts "${{ needs.prepare.outputs.version }}"
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -85,9 +125,12 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: build
+    needs: [prepare, build]
     runs-on: ubuntu-22.04
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
@@ -97,21 +140,14 @@ jobs:
       - name: Create draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          INPUT_TAG: ${{ inputs.tag }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          TAG="$INPUT_TAG"
-          if [ -n "$TAG" ]; then
-            :
-          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            TAG="${GITHUB_REF_NAME}"
-          else
-            VERSION="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' src-tauri/tauri.conf.json | head -n 1)"
-            TAG="v${VERSION}"
-          fi
           chmod +x release-assets/promp-t-linux-* release-assets/promp-t-macos-* 2>/dev/null || true
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
             --draft \
             --target "$GITHUB_SHA" \
             --title "promp-t $TAG" \
-            --notes "Standalone executables for Windows, macOS, and Linux."
+            --notes "Standalone executables for Windows, macOS, and Linux. Version: $VERSION."
           gh release upload "$TAG" release-assets/* --clobber
