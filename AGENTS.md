@@ -46,6 +46,7 @@ src/
     files.ts      Sibling listing, extension filtering, natural sorting
     exif.ts       Standard EXIF field definitions and exifr wrapper
     comfy.ts      ComfyUI PNG metadata parser
+    comfyWorkflow.ts  Workflow/prompt graph text input extraction
     metadata.ts   EXIF + ComfyUI metadata orchestration
     fields.ts     Field selection persistence in localStorage
     clipboard.ts  Clipboard write wrapper

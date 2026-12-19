@@ -4,6 +4,7 @@ import {
 	isComfyField,
 	readComfyMetadata,
 } from './comfy'
+import { WORKFLOW_PARSE_KEY } from './comfyWorkflow'
 import {
 	DEFAULT_FIELD_KEYS,
 	EXIF_FIELDS,
@@ -15,12 +16,28 @@ export const ALL_FIELDS: ExifField[] = [...EXIF_FIELDS, ...COMFY_FIELDS]
 
 export const INITIAL_FIELD_KEYS: string[] = [
 	...DEFAULT_FIELD_KEYS,
-	...COMFY_FIELD_KEYS,
+	...COMFY_FIELD_KEYS.filter((key) => key !== WORKFLOW_PARSE_KEY),
 ]
 
 function hasFieldValue(record: Record<string, unknown>, key: string): boolean {
 	const value = record[key]
 	return value !== undefined && value !== null
+}
+
+function getWorkflowFields(record: Record<string, unknown>): ExifField[] {
+	const meta = record[WORKFLOW_PARSE_KEY]
+	if (!Array.isArray(meta)) return []
+	const fields: ExifField[] = []
+	for (const item of meta) {
+		if (typeof item !== 'object' || item === null) continue
+		const entry = item as Record<string, unknown>
+		const key = entry.key
+		const label = entry.label
+		if (typeof key !== 'string' || typeof label !== 'string') continue
+		if (!hasFieldValue(record, key)) continue
+		fields.push({ key, label })
+	}
+	return fields
 }
 
 export function getDisplayFields(
@@ -31,18 +48,21 @@ export function getDisplayFields(
 	const selectedExifFields = EXIF_FIELDS.filter((field) =>
 		selected.has(field.key),
 	)
-	const selectedComfyFields = COMFY_FIELDS.filter((field) =>
-		selected.has(field.key),
+	const selectedComfyFields = COMFY_FIELDS.filter(
+		(field) => field.key !== WORKFLOW_PARSE_KEY && selected.has(field.key),
 	)
+	const workflowFields = selected.has(WORKFLOW_PARSE_KEY)
+		? getWorkflowFields(record)
+		: []
 	const hasExif = selectedExifFields.some((field) =>
 		hasFieldValue(record, field.key),
 	)
-	const hasComfy = selectedComfyFields.some((field) =>
-		hasFieldValue(record, field.key),
-	)
+	const hasComfy =
+		selectedComfyFields.some((field) => hasFieldValue(record, field.key)) ||
+		workflowFields.length > 0
 	if (hasExif && hasComfy)
-		return [...selectedExifFields, ...selectedComfyFields]
-	if (hasComfy) return selectedComfyFields
+		return [...selectedExifFields, ...selectedComfyFields, ...workflowFields]
+	if (hasComfy) return [...selectedComfyFields, ...workflowFields]
 	if (hasExif) return selectedExifFields
 	return []
 }
