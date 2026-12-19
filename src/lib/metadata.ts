@@ -40,6 +40,19 @@ function getWorkflowFields(record: Record<string, unknown>): ExifField[] {
 	return fields
 }
 
+function hasParameterValue(record: Record<string, unknown>): boolean {
+	return COMFY_FIELD_KEYS.some(
+		(key) => key !== WORKFLOW_PARSE_KEY && hasFieldValue(record, key),
+	)
+}
+
+export function shouldSuggestSaveNode(
+	record: Record<string, unknown> | null,
+): boolean {
+	if (record === null) return false
+	return getWorkflowFields(record).length > 0 && !hasParameterValue(record)
+}
+
 export function getDisplayFields(
 	record: Record<string, unknown>,
 	selectedKeys: string[],
@@ -57,12 +70,15 @@ export function getDisplayFields(
 	const hasExif = selectedExifFields.some((field) =>
 		hasFieldValue(record, field.key),
 	)
-	const hasComfy =
-		selectedComfyFields.some((field) => hasFieldValue(record, field.key)) ||
-		workflowFields.length > 0
+	const hasStaticComfy = selectedComfyFields.some((field) =>
+		hasFieldValue(record, field.key),
+	)
+	const hasComfy = hasStaticComfy || workflowFields.length > 0
+	// Without saved parameters, avoid a column of "—" rows from workflow-only records.
+	const comfyFields = hasStaticComfy ? selectedComfyFields : []
 	if (hasExif && hasComfy)
-		return [...selectedExifFields, ...selectedComfyFields, ...workflowFields]
-	if (hasComfy) return [...selectedComfyFields, ...workflowFields]
+		return [...selectedExifFields, ...comfyFields, ...workflowFields]
+	if (hasComfy) return [...comfyFields, ...workflowFields]
 	if (hasExif) return selectedExifFields
 	return []
 }

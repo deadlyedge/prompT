@@ -20,6 +20,7 @@ interface ExifPanelProps {
 	exif: Record<string, unknown> | null
 	error: string | null
 	position: string | null
+	showSaveHint: boolean
 }
 
 type CopyStatus = 'copied' | 'failed'
@@ -34,6 +35,7 @@ export function ExifPanel({
 	exif,
 	error,
 	position,
+	showSaveHint,
 }: ExifPanelProps) {
 	const selected = new Set(selectedKeys)
 	const [copyStatus, setCopyStatus] = useState<CopyStatus | null>(null)
@@ -88,6 +90,13 @@ export function ExifPanel({
 				{error && (
 					<p className="exif-error" role="alert">
 						{error}
+					</p>
+				)}
+				{showSaveHint && (
+					<p className="exif-hint">
+						No parameters or prompt data found. Save images using the ComfyUI{' '}
+						<code>basic_data_handling/save_IMAGE_to_file</code> node to store
+						the optimized prompt.
 					</p>
 				)}
 				{exif === null ? (

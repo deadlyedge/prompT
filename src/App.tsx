@@ -15,7 +15,12 @@ import {
 	mimeForPath,
 	reconcileListing,
 } from './lib/files'
-import { ALL_FIELDS, getDisplayFields, readMetadata } from './lib/metadata'
+import {
+	ALL_FIELDS,
+	getDisplayFields,
+	readMetadata,
+	shouldSuggestSaveNode,
+} from './lib/metadata'
 
 function describeError(error: unknown): string {
 	if (error instanceof Error) return error.message
@@ -364,6 +369,7 @@ function App() {
 					exif={exif}
 					error={error}
 					position={position}
+					showSaveHint={shouldSuggestSaveNode(exif)}
 				/>
 			)}
 		</div>
