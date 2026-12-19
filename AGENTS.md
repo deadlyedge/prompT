@@ -101,7 +101,7 @@ src-tauri/
 
 ### Permissions (Tauri v2 capabilities)
 
-- Enable `core:default`, `core:window:allow-set-title`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`.
+- Enable `core:default`, `core:window:allow-set-title`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`.
 - Keep the static fs scope narrow; on drop, dynamically allow the dropped file's parent directory (non-recursive) on the Rust side.
 - Do not enable shell, http, or file-write permissions.
 

@@ -78,3 +78,32 @@ export async function listImages(dir: string): Promise<string[]> {
 	)
 	return names.map((name) => joinPath(dir, name))
 }
+
+export interface ListingState {
+	files: string[]
+	index: number
+}
+
+// Keeps the current file selected when possible; if it was removed, picks the
+// next slot clamped to the new list, matching no-wrap navigation.
+export function reconcileListing(
+	currentFiles: string[],
+	currentIndex: number,
+	nextFiles: string[],
+): ListingState {
+	const currentPath = currentFiles[currentIndex]
+	if (typeof currentPath === 'string') {
+		let nextIndex = nextFiles.indexOf(currentPath)
+		if (nextIndex < 0) {
+			const lowered = currentPath.toLowerCase()
+			nextIndex = nextFiles.findIndex((file) => file.toLowerCase() === lowered)
+		}
+		if (nextIndex >= 0) return { files: nextFiles, index: nextIndex }
+	}
+	if (nextFiles.length === 0) return { files: [], index: -1 }
+	if (currentFiles.length === 0 || currentIndex < 0) {
+		return { files: nextFiles, index: 0 }
+	}
+	const clamped = Math.min(Math.max(currentIndex, 0), nextFiles.length - 1)
+	return { files: nextFiles, index: clamped }
+}

@@ -1,6 +1,6 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { readFile } from '@tauri-apps/plugin-fs'
+import { readFile, type UnwatchFn, watch } from '@tauri-apps/plugin-fs'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import { DropZone } from './components/DropZone'
@@ -13,6 +13,7 @@ import {
 	isSupportedImage,
 	listImages,
 	mimeForPath,
+	reconcileListing,
 } from './lib/files'
 import { ALL_FIELDS, getDisplayFields, readMetadata } from './lib/metadata'
 
@@ -35,9 +36,14 @@ function App() {
 	const [selectedKeys, setSelectedKeys] = useState<string[]>(() =>
 		loadSelectedFields(),
 	)
+	const [folder, setFolder] = useState<string | null>(null)
 	const requestIdRef = useRef(0)
 	const dropTokenRef = useRef(0)
+	const listTokenRef = useRef(0)
 	const previewUrlRef = useRef<string | null>(null)
+	const filesRef = useRef<string[]>([])
+	const indexRef = useRef(-1)
+	const folderRef = useRef<string | null>(null)
 
 	const replacePreview = useCallback((url: string) => {
 		if (previewUrlRef.current) {
@@ -46,6 +52,64 @@ function App() {
 		previewUrlRef.current = url
 		setPreviewUrl(url)
 	}, [])
+
+	const updateFolder = useCallback((next: string | null) => {
+		folderRef.current = next
+		setFolder(next)
+	}, [])
+
+	const clearSelection = useCallback(() => {
+		filesRef.current = []
+		indexRef.current = -1
+		setFiles([])
+		setIndex(-1)
+		setFilePath(null)
+		setImageBytes(null)
+		setExif(null)
+		setError(null)
+		if (previewUrlRef.current) {
+			URL.revokeObjectURL(previewUrlRef.current)
+			previewUrlRef.current = null
+		}
+		setPreviewUrl(null)
+		void getCurrentWindow()
+			.setTitle('promp-t')
+			.catch(() => {})
+	}, [])
+
+	const applyListing = useCallback(
+		(nextFiles: string[]) => {
+			const reconciled = reconcileListing(
+				filesRef.current,
+				indexRef.current,
+				nextFiles,
+			)
+			if (reconciled.index < 0) {
+				clearSelection()
+				return
+			}
+			filesRef.current = reconciled.files
+			indexRef.current = reconciled.index
+			setFiles(reconciled.files)
+			setIndex(reconciled.index)
+		},
+		[clearSelection],
+	)
+
+	const refreshListing = useCallback(
+		async (targetFolder: string) => {
+			const token = ++listTokenRef.current
+			try {
+				const listed = await listImages(targetFolder)
+				if (token !== listTokenRef.current) return
+				if (folderRef.current !== targetFolder) return
+				applyListing(listed)
+			} catch {
+				// Keep the previous listing on transient read failures
+			}
+		},
+		[applyListing],
+	)
 
 	const loadImage = useCallback(
 		async (path: string) => {
@@ -75,33 +139,45 @@ function App() {
 		[replacePreview],
 	)
 
-	const selectDroppedFile = useCallback(async (path: string) => {
-		const token = ++dropTokenRef.current
-		try {
-			const listed = await listImages(dirname(path))
-			if (token !== dropTokenRef.current) return
-			const targetName = basename(path).toLowerCase()
-			const targetIndex = listed.findIndex(
-				(file) => basename(file).toLowerCase() === targetName,
-			)
-			if (targetIndex >= 0) {
-				setFiles(listed)
-				setIndex(targetIndex)
-				return
+	const selectDroppedFile = useCallback(
+		async (path: string) => {
+			const token = ++dropTokenRef.current
+			listTokenRef.current++
+			const targetFolder = dirname(path)
+			updateFolder(targetFolder)
+			try {
+				const listed = await listImages(targetFolder)
+				if (token !== dropTokenRef.current) return
+				const targetName = basename(path).toLowerCase()
+				const targetIndex = listed.findIndex(
+					(file) => basename(file).toLowerCase() === targetName,
+				)
+				if (targetIndex >= 0) {
+					filesRef.current = listed
+					indexRef.current = targetIndex
+					setFiles(listed)
+					setIndex(targetIndex)
+					return
+				}
+			} catch {
+				// Fall back to a single image if directory listing fails
 			}
-		} catch {
-			// Fall back to a single image if directory listing fails
-		}
-		if (token !== dropTokenRef.current) return
-		setFiles([path])
-		setIndex(0)
-	}, [])
+			if (token !== dropTokenRef.current) return
+			const single = [path]
+			filesRef.current = single
+			indexRef.current = 0
+			setFiles(single)
+			setIndex(0)
+		},
+		[updateFolder],
+	)
+
+	const currentPath = index >= 0 ? files[index] : undefined
 
 	useEffect(() => {
-		const path = files[index]
-		if (!path) return
-		void loadImage(path)
-	}, [files, index, loadImage])
+		if (!currentPath) return
+		void loadImage(currentPath)
+	}, [currentPath, loadImage])
 
 	useEffect(() => {
 		if (imageBytes === null) {
@@ -164,16 +240,68 @@ function App() {
 		}
 	}, [selectDroppedFile])
 
-	const navigate = useCallback(
-		(delta: number) => {
-			setIndex((current) => {
-				if (current < 0 || current >= files.length) return current
-				const next = current + delta
-				return next >= 0 && next < files.length ? next : current
+	useEffect(() => {
+		if (folder === null) return
+		let disposed = false
+		let unwatch: UnwatchFn | undefined
+
+		void watch(
+			folder,
+			() => {
+				void refreshListing(folder)
+			},
+			{ recursive: false, delayMs: 300 },
+		)
+			.then((off) => {
+				if (disposed) {
+					off()
+					return
+				}
+				unwatch = off
 			})
-		},
-		[files.length],
-	)
+			.catch(() => {})
+
+		return () => {
+			disposed = true
+			unwatch?.()
+		}
+	}, [folder, refreshListing])
+
+	useEffect(() => {
+		const appWindow = getCurrentWindow()
+		let disposed = false
+		let unlisten: (() => void) | undefined
+
+		void appWindow
+			.onFocusChanged(({ payload: focused }) => {
+				if (!focused) return
+				const currentFolder = folderRef.current
+				if (currentFolder !== null) void refreshListing(currentFolder)
+			})
+			.then((off) => {
+				if (disposed) {
+					off()
+					return
+				}
+				unlisten = off
+			})
+			.catch(() => {})
+
+		return () => {
+			disposed = true
+			unlisten?.()
+		}
+	}, [refreshListing])
+
+	const navigate = useCallback((delta: number) => {
+		const current = indexRef.current
+		const length = filesRef.current.length
+		if (current < 0 || current >= length) return
+		const next = current + delta
+		if (next < 0 || next >= length) return
+		indexRef.current = next
+		setIndex(next)
+	}, [])
 
 	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {

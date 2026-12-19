@@ -16,7 +16,7 @@ export const ALL_FIELDS: ExifField[] = [...EXIF_FIELDS, ...COMFY_FIELDS]
 
 export const INITIAL_FIELD_KEYS: string[] = [
 	...DEFAULT_FIELD_KEYS,
-	...COMFY_FIELD_KEYS.filter((key) => key !== WORKFLOW_PARSE_KEY),
+	...COMFY_FIELD_KEYS,
 ]
 
 function hasFieldValue(record: Record<string, unknown>, key: string): boolean {
