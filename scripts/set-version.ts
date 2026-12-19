@@ -54,7 +54,7 @@ replaceFirst(
 )
 replaceFirst(
 	'src-tauri/Cargo.lock',
-	/(name = "promp-t"\nversion = ")[^"]*(")/,
+	/(name = "promp-t"\r?\nversion = ")[^"]*(")/,
 	`$1${semver}$2`,
 )
 console.log(`Updated app version to ${semver} (release ${version})`)
