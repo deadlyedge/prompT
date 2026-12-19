@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (for example v0.1.0). Defaults to the version in src-tauri/tauri.conf.json.'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -91,11 +97,21 @@ jobs:
       - name: Create draft release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
+          TAG="$INPUT_TAG"
+          if [ -n "$TAG" ]; then
+            :
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            VERSION="$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' src-tauri/tauri.conf.json | head -n 1)"
+            TAG="v${VERSION}"
+          fi
           chmod +x release-assets/promp-t-linux-* release-assets/promp-t-macos-* 2>/dev/null || true
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
             --draft \
+            --target "$GITHUB_SHA" \
             --title "promp-t $TAG" \
             --notes "Standalone executables for Windows, macOS, and Linux."
           gh release upload "$TAG" release-assets/* --clobber
