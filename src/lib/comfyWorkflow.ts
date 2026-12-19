@@ -1,6 +1,16 @@
-export const WORKFLOW_PARSE_KEY = 'ComfyWorkflow'
-
-const WORKFLOW_FIELD_PREFIX = `${WORKFLOW_PARSE_KEY}:`
+import {
+	API_TEXT_INPUT_NAMES,
+	KNOWN_TEXT_WIDGETS,
+	KNOWN_WIDGET_INDEX,
+	WORKFLOW_FALLBACK_NODE_NAME,
+	WORKFLOW_FIELD_PREFIX,
+	WORKFLOW_IGNORED_NODE_MODES,
+	WORKFLOW_IGNORED_NODE_TYPES,
+	WORKFLOW_KEY_SEPARATOR,
+	WORKFLOW_LABEL_INPUT_SEPARATOR,
+	WORKFLOW_LABEL_NODE_ID_PREFIX,
+	WORKFLOW_STRING_TYPE,
+} from '../constants'
 
 export interface WorkflowTextField {
 	key: string
@@ -31,55 +41,6 @@ interface RawField {
 	label: string
 	value: string
 }
-
-const IGNORED_NODE_TYPES = new Set([
-	'MarkdownNote',
-	'Note',
-	'Reroute',
-	'PrimitiveNode',
-])
-
-// Native nodes serialize their text widgets even when node.inputs carries no widget descriptor.
-const KNOWN_TEXT_WIDGETS: Record<string, string[]> = {
-	PrimitiveString: ['value'],
-	PrimitiveStringMultiline: ['value'],
-	CLIPTextEncode: ['text'],
-	CLIPTextEncodeSDXL: ['text_g', 'text_l'],
-	CLIPTextEncodeFlux: ['clip_l', 't5xxl'],
-	TextEncodeSDXL: ['text_g', 'text_l'],
-	TextEncodeFlux: ['clip_l', 't5xxl'],
-	TextEncodeQwenImageEdit: ['prompt'],
-	TextEncodeQwenImageEditPlus: ['prompt'],
-	StringFormat: ['f_string'],
-	StringConcatenate: ['string_a', 'string_b'],
-	TextGenerateV2: ['prompt'],
-}
-
-// Older frontends only serialize widgets_values positionally; map the common text nodes best-effort.
-const KNOWN_WIDGET_INDEX: Record<string, { index: number; name: string }[]> = {
-	PrimitiveString: [{ index: 0, name: 'value' }],
-	PrimitiveStringMultiline: [{ index: 0, name: 'value' }],
-	CLIPTextEncode: [{ index: 0, name: 'text' }],
-	StringFormat: [{ index: 0, name: 'f_string' }],
-	StringConcatenate: [
-		{ index: 0, name: 'string_a' },
-		{ index: 1, name: 'string_b' },
-	],
-}
-
-const API_TEXT_INPUT_NAMES = new Set([
-	'value',
-	'text',
-	'text_g',
-	'text_l',
-	'prompt',
-	'negative_prompt',
-	'f_string',
-	'string_a',
-	'string_b',
-	'clip_l',
-	't5xxl',
-])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -139,7 +100,7 @@ function readNodeName(
 		if (subgraph) return subgraph.name
 		return type
 	}
-	return 'Node'
+	return WORKFLOW_FALLBACK_NODE_NAME
 }
 
 function readNodeId(node: Record<string, unknown>): string {
@@ -155,9 +116,11 @@ function extractNodeFields(
 ): RawField[] {
 	if (!isRecord(node)) return []
 	const type = typeof node.type === 'string' ? node.type : ''
-	if (IGNORED_NODE_TYPES.has(type)) return []
+	if (WORKFLOW_IGNORED_NODE_TYPES.has(type)) return []
 	const mode = node.mode
-	if (mode === 2 || mode === 4) return []
+	if (typeof mode === 'number' && WORKFLOW_IGNORED_NODE_MODES.has(mode)) {
+		return []
+	}
 
 	const nodeName = readNodeName(node, subgraphs)
 	const nodeId = readNodeId(node)
@@ -204,7 +167,7 @@ function extractNodeFields(
 			const descriptor = descriptors.get(widgetName)
 			if (descriptor) {
 				if (descriptor.linked) continue
-				if (descriptor.type !== 'STRING') continue
+				if (descriptor.type !== WORKFLOW_STRING_TYPE) continue
 				pushField(widgetName, descriptor.label ?? widgetName, rawValue)
 				continue
 			}
@@ -276,21 +239,23 @@ function extractFromApiPrompt(root: unknown): RawField[] {
 function finalizeFields(raw: RawField[]): WorkflowTextField[] {
 	const countByNode = new Map<string, number>()
 	for (const item of raw) {
-		const nodeKey = `${item.nodeName}\u0000${item.nodeId}`
+		const nodeKey = `${item.nodeName}${WORKFLOW_KEY_SEPARATOR}${item.nodeId}`
 		countByNode.set(nodeKey, (countByNode.get(nodeKey) ?? 0) + 1)
 	}
 
 	const seen = new Set<string>()
 	const result: WorkflowTextField[] = []
 	for (const item of raw) {
-		const nodeKey = `${item.nodeName}\u0000${item.nodeId}`
+		const nodeKey = `${item.nodeName}${WORKFLOW_KEY_SEPARATOR}${item.nodeId}`
 		const multipleTextInputs = (countByNode.get(nodeKey) ?? 0) > 1
 		const baseLabel = multipleTextInputs
-			? `${item.nodeName} · ${item.label}`
+			? `${item.nodeName}${WORKFLOW_LABEL_INPUT_SEPARATOR}${item.label}`
 			: item.nodeName
 		const label =
-			item.nodeId !== '' ? `${baseLabel} #${item.nodeId}` : baseLabel
-		const dedupeKey = `${label}\u0000${item.value}`
+			item.nodeId !== ''
+				? `${baseLabel}${WORKFLOW_LABEL_NODE_ID_PREFIX}${item.nodeId}`
+				: baseLabel
+		const dedupeKey = `${label}${WORKFLOW_KEY_SEPARATOR}${item.value}`
 		if (seen.has(dedupeKey)) continue
 		seen.add(dedupeKey)
 		result.push({

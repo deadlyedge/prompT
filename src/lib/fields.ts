@@ -1,21 +1,23 @@
-import { WORKFLOW_PARSE_KEY } from './comfyWorkflow'
-import { ALL_FIELDS, INITIAL_FIELD_KEYS } from './metadata'
-
-export const FIELDS_STORAGE_KEY = 'promp-t:fields'
-
-// Older saved selections predate the Workflow Parse field, so enable it once.
-const WORKFLOW_DEFAULT_MIGRATION_KEY = 'promp-t:fields-workflow-default'
+import {
+	ALL_FIELDS,
+	FIELDS_STORAGE_KEY,
+	INITIAL_FIELD_KEYS,
+	STORAGE_FLAG_TRUE,
+	WORKFLOW_DEFAULT_MIGRATION_KEY,
+	WORKFLOW_PARSE_KEY,
+} from '../constants'
 
 function defaultKeys(): string[] {
 	return [...INITIAL_FIELD_KEYS]
 }
 
+// Older saved selections predate the Workflow Parse field, so enable it once.
 function takeMigrationFlag(): boolean {
 	try {
 		if (localStorage.getItem(WORKFLOW_DEFAULT_MIGRATION_KEY) !== null) {
 			return false
 		}
-		localStorage.setItem(WORKFLOW_DEFAULT_MIGRATION_KEY, '1')
+		localStorage.setItem(WORKFLOW_DEFAULT_MIGRATION_KEY, STORAGE_FLAG_TRUE)
 		return true
 	} catch {
 		return false

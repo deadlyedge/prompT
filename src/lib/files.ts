@@ -1,26 +1,10 @@
-const SUPPORTED_EXTENSIONS = [
-	'jpg',
-	'jpeg',
-	'png',
-	'webp',
-	'heic',
-	'avif',
-	'tif',
-	'tiff',
-]
-
 import { readDir } from '@tauri-apps/plugin-fs'
-
-const MIME_BY_EXTENSION: Record<string, string> = {
-	jpg: 'image/jpeg',
-	jpeg: 'image/jpeg',
-	png: 'image/png',
-	webp: 'image/webp',
-	heic: 'image/heic',
-	avif: 'image/avif',
-	tif: 'image/tiff',
-	tiff: 'image/tiff',
-}
+import {
+	DEFAULT_MIME_TYPE,
+	MIME_BY_EXTENSION,
+	NATURAL_SORT_OPTIONS,
+	SUPPORTED_EXTENSIONS,
+} from '../constants'
 
 export function basename(path: string): string {
 	const trimmed = path.replace(/[\\/]+$/, '')
@@ -65,7 +49,7 @@ export function isSupportedImage(path: string): boolean {
 }
 
 export function mimeForPath(path: string): string {
-	return MIME_BY_EXTENSION[getExtension(path)] ?? 'application/octet-stream'
+	return MIME_BY_EXTENSION[getExtension(path)] ?? DEFAULT_MIME_TYPE
 }
 
 export async function listImages(dir: string): Promise<string[]> {
@@ -73,9 +57,7 @@ export async function listImages(dir: string): Promise<string[]> {
 	const names = entries
 		.filter((entry) => !entry.isDirectory && isSupportedImage(entry.name))
 		.map((entry) => entry.name)
-	names.sort((a, b) =>
-		a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }),
-	)
+	names.sort((a, b) => a.localeCompare(b, undefined, NATURAL_SORT_OPTIONS))
 	return names.map((name) => joinPath(dir, name))
 }
 

@@ -44,11 +44,12 @@ src/
   main.tsx
   App.tsx
   App.css
+  constants.ts  Shared app, format, parser, field, and UI constants
   assets/
     logo-pt-128.png     App logo shown in the empty state
   lib/
     files.ts      Sibling listing, extension filtering, natural sorting
-    exif.ts       Standard EXIF field definitions and exifr wrapper
+    exif.ts       Standard EXIF parsing and value formatting
     comfy.ts      ComfyUI PNG metadata parser
     comfyWorkflow.ts  Workflow/prompt graph text input extraction
     workflowCopy.ts   Workflow copy payload builder (Note injection)
@@ -96,8 +97,8 @@ src-tauri/
 
 ### Metadata
 
-- Standard EXIF field definitions live in `lib/exif.ts`.
-- ComfyUI fields and parsing live in `lib/comfy.ts`, supporting PNG `tEXt` and uncompressed `iTXt` chunks.
+- Standard EXIF and ComfyUI field definitions live in `src/constants.ts`.
+- ComfyUI parsing lives in `lib/comfy.ts`, supporting PNG `tEXt` and uncompressed `iTXt` chunks.
 - `lib/metadata.ts` combines EXIF and ComfyUI metadata.
 - Missing fields display `—`.
 - Selection is stored as `string[]` in `localStorage` under `promp-t:fields`.

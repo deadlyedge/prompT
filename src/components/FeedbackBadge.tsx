@@ -1,4 +1,7 @@
-export type FeedbackKind = 'success' | 'error'
+import { FEEDBACK_KIND_ERROR, FEEDBACK_KIND_SUCCESS } from '../constants'
+
+export type FeedbackKind =
+	typeof FEEDBACK_KIND_SUCCESS | typeof FEEDBACK_KIND_ERROR
 
 export interface FeedbackMessage {
 	kind: FeedbackKind
@@ -14,11 +17,11 @@ export function FeedbackBadge({ feedback }: FeedbackBadgeProps) {
 	return (
 		<span
 			className={
-				feedback.kind === 'success'
+				feedback.kind === FEEDBACK_KIND_SUCCESS
 					? 'feedback-badge feedback-badge-success'
 					: 'feedback-badge feedback-badge-error'
 			}
-			role={feedback.kind === 'error' ? 'alert' : 'status'}
+			role={feedback.kind === FEEDBACK_KIND_ERROR ? 'alert' : 'status'}
 		>
 			{feedback.text}
 		</span>

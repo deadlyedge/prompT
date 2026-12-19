@@ -1,11 +1,21 @@
+import {
+	COMFY_KEYS,
+	NOTE_NODE_GAP,
+	NOTE_NODE_SIZE,
+	NOTE_NODE_TITLE,
+	NOTE_NODE_TYPE,
+	NOTE_TEXT_NEGATIVE_PROMPT_PREFIX,
+	NOTE_TEXT_NEWLINE,
+	NOTE_TEXT_PROMPT_PREFIX,
+	NOTE_TEXT_SECTION_SEPARATOR,
+	WORKFLOW_COPY_STATUS_NO_WORKFLOW,
+	WORKFLOW_COPY_STATUS_OK,
+} from '../constants'
 import { parseComfyParameters, readPngTextChunks } from './comfy'
 
 export type WorkflowCopyResult =
-	{ status: 'ok'; text: string } | { status: 'no-workflow' }
-
-const NOTE_NODE_TITLE = 'Prompt'
-const NOTE_NODE_SIZE: [number, number] = [560, 480]
-const NOTE_NODE_GAP = 80
+	| { status: typeof WORKFLOW_COPY_STATUS_OK; text: string }
+	| { status: typeof WORKFLOW_COPY_STATUS_NO_WORKFLOW }
 
 interface Bounds {
 	minX: number
@@ -101,31 +111,37 @@ function buildNoteText(
 	negative: string | undefined,
 ): string {
 	const sections: string[] = []
-	if (prompt !== undefined) sections.push(`Prompt:\n${prompt}`)
-	if (negative !== undefined) sections.push(`Negative Prompt:\n${negative}`)
-	return sections.join('\n\n')
+	if (prompt !== undefined) {
+		sections.push(`${NOTE_TEXT_PROMPT_PREFIX}${NOTE_TEXT_NEWLINE}${prompt}`)
+	}
+	if (negative !== undefined) {
+		sections.push(
+			`${NOTE_TEXT_NEGATIVE_PROMPT_PREFIX}${NOTE_TEXT_NEWLINE}${negative}`,
+		)
+	}
+	return sections.join(NOTE_TEXT_SECTION_SEPARATOR)
 }
 
 export function buildWorkflowCopy(bytes: Uint8Array): WorkflowCopyResult {
 	const chunks = readPngTextChunks(bytes)
 	if (chunks === null || chunks.workflow === null) {
-		return { status: 'no-workflow' }
+		return { status: WORKFLOW_COPY_STATUS_NO_WORKFLOW }
 	}
 	const workflowText = chunks.workflow
 	const root = parseWorkflow(workflowText)
-	if (root === null) return { status: 'no-workflow' }
+	if (root === null) return { status: WORKFLOW_COPY_STATUS_NO_WORKFLOW }
 
 	const parsedParams =
 		chunks.parameters !== null ? parseComfyParameters(chunks.parameters) : {}
-	const prompt = parsedParams.ComfyPrompt
-	const negative = parsedParams.ComfyNegativePrompt
+	const prompt = parsedParams[COMFY_KEYS.prompt]
+	const negative = parsedParams[COMFY_KEYS.negativePrompt]
 	if (prompt === undefined && negative === undefined) {
-		return { status: 'ok', text: workflowText }
+		return { status: WORKFLOW_COPY_STATUS_OK, text: workflowText }
 	}
 
 	const cloned: unknown = JSON.parse(JSON.stringify(root))
 	if (!isRecord(cloned) || !Array.isArray(cloned.nodes)) {
-		return { status: 'no-workflow' }
+		return { status: WORKFLOW_COPY_STATUS_NO_WORKFLOW }
 	}
 	const nodes = cloned.nodes
 	const bounds = computeBounds(nodes)
@@ -137,7 +153,7 @@ export function buildWorkflowCopy(bytes: Uint8Array): WorkflowCopyResult {
 	cloned.last_node_id = newId
 	nodes.push({
 		id: newId,
-		type: 'Note',
+		type: NOTE_NODE_TYPE,
 		pos: position,
 		size: [...NOTE_NODE_SIZE],
 		flags: {},
@@ -149,5 +165,5 @@ export function buildWorkflowCopy(bytes: Uint8Array): WorkflowCopyResult {
 		title: NOTE_NODE_TITLE,
 		widgets_values: [buildNoteText(prompt, negative)],
 	})
-	return { status: 'ok', text: JSON.stringify(cloned) }
+	return { status: WORKFLOW_COPY_STATUS_OK, text: JSON.stringify(cloned) }
 }

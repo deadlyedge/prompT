@@ -1,44 +1,14 @@
 import exifr from 'exifr'
-
-export interface ExifField {
-	key: string
-	label: string
-}
-
-export const EXIF_FIELDS: ExifField[] = [
-	{ key: 'Make', label: 'Make' },
-	{ key: 'Model', label: 'Model' },
-	{ key: 'LensModel', label: 'Lens Model' },
-	{ key: 'FocalLength', label: 'Focal Length' },
-	{ key: 'FNumber', label: 'F Number' },
-	{ key: 'ExposureTime', label: 'Exposure Time' },
-	{ key: 'ISO', label: 'ISO' },
-	{ key: 'DateTimeOriginal', label: 'Date Taken' },
-	{ key: 'ExposureCompensation', label: 'Exposure Compensation' },
-	{ key: 'Flash', label: 'Flash' },
-	{ key: 'WhiteBalance', label: 'White Balance' },
-	{ key: 'ImageWidth', label: 'Image Width' },
-	{ key: 'ExifImageWidth', label: 'Exif Image Width' },
-	{ key: 'ExifImageHeight', label: 'Image Height' },
-	{ key: 'GPSLatitude', label: 'GPS Latitude' },
-	{ key: 'GPSLongitude', label: 'GPS Longitude' },
-	{ key: 'Software', label: 'Software' },
-]
-
-export const DEFAULT_FIELD_KEYS: string[] = [
-	'Make',
-	'Model',
-	'LensModel',
-	'FocalLength',
-	'FNumber',
-	'ExposureTime',
-	'ISO',
-	'DateTimeOriginal',
-]
-
-export const DEFAULT_FIELDS: ExifField[] = EXIF_FIELDS.filter((field) =>
-	DEFAULT_FIELD_KEYS.includes(field.key),
-)
+import {
+	BOOLEAN_FALSE_LABEL,
+	BOOLEAN_TRUE_LABEL,
+	EMPTY_VALUE,
+	EXIF_KEYS,
+	EXPOSURE_SECONDS_SUFFIX,
+	F_NUMBER_PREFIX,
+	FOCAL_LENGTH_SUFFIX,
+	MAX_DECIMAL_PLACES,
+} from '../constants'
 
 export async function readExif(
 	bytes: Uint8Array,
@@ -62,7 +32,7 @@ function pad(value: number): string {
 }
 
 function formatDate(date: Date): string {
-	if (Number.isNaN(date.getTime())) return '—'
+	if (Number.isNaN(date.getTime())) return EMPTY_VALUE
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
 
@@ -78,57 +48,57 @@ function toNumber(value: unknown): number | null {
 function trimNumber(value: number): string {
 	return Number.isInteger(value)
 		? String(value)
-		: String(Number(value.toFixed(2)))
+		: String(Number(value.toFixed(MAX_DECIMAL_PLACES)))
 }
 
 function formatGeneric(value: unknown): string {
 	if (Array.isArray(value)) {
 		const parts = value
 			.map((item) => formatGeneric(item))
-			.filter((item) => item !== '—')
-		return parts.length > 0 ? parts.join(', ') : '—'
+			.filter((item) => item !== EMPTY_VALUE)
+		return parts.length > 0 ? parts.join(', ') : EMPTY_VALUE
 	}
 	if (typeof value === 'number') {
-		return Number.isFinite(value) ? trimNumber(value) : '—'
+		return Number.isFinite(value) ? trimNumber(value) : EMPTY_VALUE
 	}
 	if (typeof value === 'string') {
 		const trimmed = value.trim()
-		return trimmed === '' ? '—' : trimmed
+		return trimmed === '' ? EMPTY_VALUE : trimmed
 	}
 	if (typeof value === 'boolean') {
-		return value ? 'Yes' : 'No'
+		return value ? BOOLEAN_TRUE_LABEL : BOOLEAN_FALSE_LABEL
 	}
-	return '—'
+	return EMPTY_VALUE
 }
 
 function formatExposureTime(value: unknown): string {
 	const seconds = toNumber(value)
 	if (seconds === null || seconds <= 0) return formatGeneric(value)
 	if (seconds < 1) return `1/${Math.round(1 / seconds)}`
-	return `${trimNumber(seconds)}s`
+	return `${trimNumber(seconds)}${EXPOSURE_SECONDS_SUFFIX}`
 }
 
 function formatFNumber(value: unknown): string {
 	const fNumber = toNumber(value)
 	if (fNumber === null) return formatGeneric(value)
-	return `f/${trimNumber(fNumber)}`
+	return `${F_NUMBER_PREFIX}${trimNumber(fNumber)}`
 }
 
 function formatFocalLength(value: unknown): string {
 	const focalLength = toNumber(value)
 	if (focalLength === null) return formatGeneric(value)
-	return `${trimNumber(focalLength)}mm`
+	return `${trimNumber(focalLength)}${FOCAL_LENGTH_SUFFIX}`
 }
 
 export function formatValue(key: string, value: unknown): string {
-	if (value === null || value === undefined) return '—'
+	if (value === null || value === undefined) return EMPTY_VALUE
 	if (value instanceof Date) return formatDate(value)
 	switch (key) {
-		case 'ExposureTime':
+		case EXIF_KEYS.exposureTime:
 			return formatExposureTime(value)
-		case 'FNumber':
+		case EXIF_KEYS.fNumber:
 			return formatFNumber(value)
-		case 'FocalLength':
+		case EXIF_KEYS.focalLength:
 			return formatFocalLength(value)
 		default:
 			return formatGeneric(value)

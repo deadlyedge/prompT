@@ -1,32 +1,44 @@
 import {
-	extractWorkflowTextFields,
+	COMFY_FIELD_KEY_SET,
+	COMFY_KEYS,
+	COMFY_NEGATIVE_PROMPT_PREFIX,
+	COMFY_PARAMETER_CRLF,
+	COMFY_PARAMETER_FIELD_MAP,
+	COMFY_PARAMETER_KEY_VALUE_SEPARATOR,
+	COMFY_PARAMETER_LF,
+	COMFY_PARAMETER_SEPARATOR,
+	COMFY_STEPS_PREFIX,
+	PNG_CHUNK_CRC_SIZE,
+	PNG_CHUNK_DATA_OFFSET,
+	PNG_CHUNK_HEADER_SIZE,
+	PNG_CHUNK_IEND,
+	PNG_CHUNK_ITXT,
+	PNG_CHUNK_TEXT,
+	PNG_CHUNK_TYPE_LENGTH,
+	PNG_CHUNK_TYPE_OFFSET,
+	PNG_ITXT_COMPRESSION_HEADER_SIZE,
+	PNG_SIGNATURE,
+	PNG_TEXT_KEY_PARAMETERS,
+	PNG_TEXT_KEY_PROMPT,
+	PNG_TEXT_KEY_WORKFLOW,
+	PNG_TEXT_SEPARATOR,
+	TEXT_ENCODING_LATIN1,
+	TEXT_ENCODING_UTF8,
+	TRAILING_NULL_PATTERN,
+	UTF8_BOM_PATTERN,
 	WORKFLOW_PARSE_KEY,
+} from '../constants'
+import {
+	extractWorkflowTextFields,
 	type WorkflowFieldMeta,
 } from './comfyWorkflow'
-import type { ExifField } from './exif'
-
-export const COMFY_FIELDS: ExifField[] = [
-	{ key: 'ComfyPrompt', label: 'Prompt' },
-	{ key: 'ComfyNegativePrompt', label: 'Negative Prompt' },
-	{ key: 'ComfySteps', label: 'Steps' },
-	{ key: 'ComfySampler', label: 'Sampler' },
-	{ key: 'ComfySchedule', label: 'Schedule Type' },
-	{ key: 'ComfyCfg', label: 'CFG Scale' },
-	{ key: 'ComfySeed', label: 'Seed' },
-	{ key: 'ComfySize', label: 'Size' },
-	{ key: WORKFLOW_PARSE_KEY, label: 'Workflow Parse' },
-]
-
-export const COMFY_FIELD_KEYS: string[] = COMFY_FIELDS.map((field) => field.key)
-
-const COMFY_FIELD_KEY_SET = new Set(COMFY_FIELD_KEYS)
 
 export function isComfyField(key: string): boolean {
 	return COMFY_FIELD_KEY_SET.has(key)
 }
 
-const utf8StrictDecoder = new TextDecoder('utf-8', { fatal: true })
-const latin1Decoder = new TextDecoder('iso-8859-1')
+const utf8StrictDecoder = new TextDecoder(TEXT_ENCODING_UTF8, { fatal: true })
+const latin1Decoder = new TextDecoder(TEXT_ENCODING_LATIN1)
 
 // ComfyUI writes UTF-8 into tEXt chunks even though the PNG spec expects Latin-1.
 function decodeText(bytes: Uint8Array): string | null {
@@ -43,18 +55,20 @@ function decodeText(bytes: Uint8Array): string | null {
 
 function normalizeChunkText(value: string | null): string | null {
 	if (value === null) return null
-	return value.replace(/^\uFEFF/, '').replace(/\0+$/, '')
+	return value.replace(UTF8_BOM_PATTERN, '').replace(TRAILING_NULL_PATTERN, '')
 }
 
 function decodeITxt(chunk: Uint8Array, separator: number): string | null {
 	const compressionFlagIndex = separator + 1
-	if (compressionFlagIndex + 2 > chunk.length) return null
-	if (chunk[compressionFlagIndex] !== 0) return null
-	let position = compressionFlagIndex + 2
-	const languageEnd = chunk.indexOf(0, position)
+	if (compressionFlagIndex + PNG_ITXT_COMPRESSION_HEADER_SIZE > chunk.length) {
+		return null
+	}
+	if (chunk[compressionFlagIndex] !== PNG_TEXT_SEPARATOR) return null
+	let position = compressionFlagIndex + PNG_ITXT_COMPRESSION_HEADER_SIZE
+	const languageEnd = chunk.indexOf(PNG_TEXT_SEPARATOR, position)
 	if (languageEnd < 0) return null
 	position = languageEnd + 1
-	const translatedEnd = chunk.indexOf(0, position)
+	const translatedEnd = chunk.indexOf(PNG_TEXT_SEPARATOR, position)
 	if (translatedEnd < 0) return null
 	return normalizeChunkText(decodeText(chunk.subarray(translatedEnd + 1)))
 }
@@ -66,10 +80,9 @@ export interface PngTextChunks {
 }
 
 export function readPngTextChunks(bytes: Uint8Array): PngTextChunks | null {
-	if (bytes.length < 8) return null
-	const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
-	for (let i = 0; i < signature.length; i++) {
-		if (bytes[i] !== signature[i]) return null
+	if (bytes.length < PNG_SIGNATURE.length) return null
+	for (let i = 0; i < PNG_SIGNATURE.length; i++) {
+		if (bytes[i] !== PNG_SIGNATURE[i]) return null
 	}
 
 	const chunks: PngTextChunks = {
@@ -78,39 +91,38 @@ export function readPngTextChunks(bytes: Uint8Array): PngTextChunks | null {
 		workflow: null,
 	}
 	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-	let offset = 8
-	while (offset + 12 <= bytes.length) {
+	let offset = PNG_SIGNATURE.length
+	while (offset + PNG_CHUNK_HEADER_SIZE <= bytes.length) {
 		const length = view.getUint32(offset)
-		const type = String.fromCharCode(
-			bytes[offset + 4],
-			bytes[offset + 5],
-			bytes[offset + 6],
-			bytes[offset + 7],
-		)
-		const dataStart = offset + 8
+		const typeOffset = offset + PNG_CHUNK_TYPE_OFFSET
+		let type = ''
+		for (let i = 0; i < PNG_CHUNK_TYPE_LENGTH; i++) {
+			type += String.fromCharCode(bytes[typeOffset + i])
+		}
+		const dataStart = offset + PNG_CHUNK_DATA_OFFSET
 		const dataEnd = dataStart + length
-		if (dataEnd + 4 > bytes.length) break
-		if (type === 'tEXt' || type === 'iTXt') {
+		if (dataEnd + PNG_CHUNK_CRC_SIZE > bytes.length) break
+		if (type === PNG_CHUNK_TEXT || type === PNG_CHUNK_ITXT) {
 			const chunk = bytes.subarray(dataStart, dataEnd)
-			const separator = chunk.indexOf(0)
+			const separator = chunk.indexOf(PNG_TEXT_SEPARATOR)
 			if (separator > 0) {
 				const keyword = decodeText(chunk.subarray(0, separator))
 				if (
-					keyword === 'parameters' ||
-					keyword === 'prompt' ||
-					keyword === 'workflow'
+					keyword === PNG_TEXT_KEY_PARAMETERS ||
+					keyword === PNG_TEXT_KEY_PROMPT ||
+					keyword === PNG_TEXT_KEY_WORKFLOW
 				) {
 					if (chunks[keyword] === null) {
 						chunks[keyword] =
-							type === 'tEXt'
+							type === PNG_CHUNK_TEXT
 								? normalizeChunkText(decodeText(chunk.subarray(separator + 1)))
 								: decodeITxt(chunk, separator)
 					}
 				}
 			}
 		}
-		if (type === 'IEND') break
-		offset = dataEnd + 4
+		if (type === PNG_CHUNK_IEND) break
+		offset = dataEnd + PNG_CHUNK_CRC_SIZE
 	}
 	return chunks
 }
@@ -118,14 +130,18 @@ export function readPngTextChunks(bytes: Uint8Array): PngTextChunks | null {
 export function parseComfyParameters(
 	parameters: string,
 ): Record<string, string> {
-	const normalized = parameters.replace(/\r\n/g, '\n')
+	const normalized = parameters.replaceAll(
+		COMFY_PARAMETER_CRLF,
+		COMFY_PARAMETER_LF,
+	)
 	let body = normalized
 	let paramLine = ''
-	if (normalized.startsWith('Steps:')) {
+	if (normalized.startsWith(COMFY_STEPS_PREFIX)) {
 		body = ''
 		paramLine = normalized
 	} else {
-		const markerIndex = normalized.lastIndexOf('\nSteps:')
+		const stepsMarker = `${COMFY_PARAMETER_LF}${COMFY_STEPS_PREFIX}`
+		const markerIndex = normalized.lastIndexOf(stepsMarker)
 		if (markerIndex >= 0) {
 			body = normalized.slice(0, markerIndex)
 			paramLine = normalized.slice(markerIndex + 1)
@@ -134,20 +150,20 @@ export function parseComfyParameters(
 
 	let prompt = body
 	let negative = ''
-	const negativeMarker = '\nNegative prompt:'
+	const negativeMarker = `${COMFY_PARAMETER_LF}${COMFY_NEGATIVE_PROMPT_PREFIX}`
 	const negativeIndex = body.indexOf(negativeMarker)
 	if (negativeIndex >= 0) {
 		prompt = body.slice(0, negativeIndex)
 		negative = body.slice(negativeIndex + negativeMarker.length)
-	} else if (body.startsWith('Negative prompt:')) {
-		negative = body.slice('Negative prompt:'.length)
+	} else if (body.startsWith(COMFY_NEGATIVE_PROMPT_PREFIX)) {
+		negative = body.slice(COMFY_NEGATIVE_PROMPT_PREFIX.length)
 		prompt = ''
 	}
 
 	const values: Record<string, string> = {}
 	if (paramLine !== '') {
-		for (const part of paramLine.split(',')) {
-			const colonIndex = part.indexOf(':')
+		for (const part of paramLine.split(COMFY_PARAMETER_SEPARATOR)) {
+			const colonIndex = part.indexOf(COMFY_PARAMETER_KEY_VALUE_SEPARATOR)
 			if (colonIndex <= 0) continue
 			const key = part.slice(0, colonIndex).trim().toLowerCase()
 			const value = part.slice(colonIndex + 1).trim()
@@ -158,17 +174,9 @@ export function parseComfyParameters(
 	const result: Record<string, string> = {}
 	const promptText = prompt.trim()
 	const negativeText = negative.trim()
-	if (promptText !== '') result.ComfyPrompt = promptText
-	if (negativeText !== '') result.ComfyNegativePrompt = negativeText
-	const mapping: [string, string][] = [
-		['steps', 'ComfySteps'],
-		['sampler', 'ComfySampler'],
-		['schedule type', 'ComfySchedule'],
-		['cfg scale', 'ComfyCfg'],
-		['seed', 'ComfySeed'],
-		['size', 'ComfySize'],
-	]
-	for (const [sourceKey, fieldKey] of mapping) {
+	if (promptText !== '') result[COMFY_KEYS.prompt] = promptText
+	if (negativeText !== '') result[COMFY_KEYS.negativePrompt] = negativeText
+	for (const [sourceKey, fieldKey] of COMFY_PARAMETER_FIELD_MAP) {
 		const value = values[sourceKey]
 		if (value !== undefined) result[fieldKey] = value
 	}

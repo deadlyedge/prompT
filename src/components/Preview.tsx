@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { PREVIEW_FALLBACK_TEXT } from '../constants'
 
 interface PreviewProps {
 	url: string
@@ -9,9 +10,7 @@ export function Preview({ url, filename }: PreviewProps) {
 	const [failedUrl, setFailedUrl] = useState<string | null>(null)
 
 	if (failedUrl === url) {
-		return (
-			<p className="preview-fallback">Preview not available for this format</p>
-		)
+		return <p className="preview-fallback">{PREVIEW_FALLBACK_TEXT}</p>
 	}
 
 	return (

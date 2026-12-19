@@ -11,6 +11,20 @@ import {
 	type FeedbackMessage,
 } from './components/FeedbackBadge'
 import { Preview } from './components/Preview'
+import {
+	ALL_FIELDS,
+	APP_NAME,
+	ERROR_READ_FILE_PREFIX,
+	ERROR_UNKNOWN,
+	FEEDBACK_ALWAYS_ON_TOP_FAILED,
+	FEEDBACK_DURATION_MS,
+	FEEDBACK_KIND_ERROR,
+	FEEDBACK_UNSUPPORTED_FILE_TYPE,
+	FIELD_GROUPS,
+	FOLDER_WATCH_DELAY_MS,
+	NAVIGATION_DELTA_NEXT,
+	NAVIGATION_DELTA_PREVIOUS,
+} from './constants'
 import { loadSelectedFields, saveSelectedFields } from './lib/fields'
 import {
 	basename,
@@ -22,8 +36,6 @@ import {
 	reconcileListing,
 } from './lib/files'
 import {
-	ALL_FIELDS,
-	FIELD_GROUPS,
 	getDisplayFields,
 	readMetadata,
 	shouldSuggestSaveNode,
@@ -33,7 +45,7 @@ import { loadAlwaysOnTop, saveAlwaysOnTop } from './lib/settings'
 function describeError(error: unknown): string {
 	if (error instanceof Error) return error.message
 	if (typeof error === 'string') return error
-	return 'Unknown error'
+	return ERROR_UNKNOWN
 }
 
 function App() {
@@ -73,7 +85,7 @@ function App() {
 		feedbackTimerRef.current = window.setTimeout(() => {
 			setFeedback(null)
 			feedbackTimerRef.current = null
-		}, 5000)
+		}, FEEDBACK_DURATION_MS)
 	}, [])
 
 	const replacePreview = useCallback((url: string) => {
@@ -104,7 +116,7 @@ function App() {
 		}
 		setPreviewUrl(null)
 		void getCurrentWindow()
-			.setTitle('promp-t')
+			.setTitle(APP_NAME)
 			.catch(() => {})
 	}, [])
 
@@ -152,7 +164,7 @@ function App() {
 				bytes = await readFile(path)
 			} catch (err) {
 				if (requestId === requestIdRef.current) {
-					setError(`Failed to read file: ${describeError(err)}`)
+					setError(`${ERROR_READ_FILE_PREFIX}: ${describeError(err)}`)
 				}
 				return
 			}
@@ -260,7 +272,7 @@ function App() {
 					if (requestId !== alwaysOnTopRequestRef.current) return
 					setAlwaysOnTop(!checked)
 					saveAlwaysOnTop(!checked)
-					showFeedback('error', 'Failed to set always on top')
+					showFeedback(FEEDBACK_KIND_ERROR, FEEDBACK_ALWAYS_ON_TOP_FAILED)
 				})
 		},
 		[showFeedback],
@@ -273,7 +285,7 @@ function App() {
 			.catch(() => {
 				setAlwaysOnTop(false)
 				saveAlwaysOnTop(false)
-				showFeedback('error', 'Failed to set always on top')
+				showFeedback(FEEDBACK_KIND_ERROR, FEEDBACK_ALWAYS_ON_TOP_FAILED)
 			})
 	}, [showFeedback])
 
@@ -289,10 +301,10 @@ function App() {
 				if (!isSupportedImage(path)) {
 					const extension = getExtension(path)
 					showFeedback(
-						'error',
+						FEEDBACK_KIND_ERROR,
 						extension
-							? `Unsupported file type: .${extension}`
-							: 'Unsupported file type',
+							? `${FEEDBACK_UNSUPPORTED_FILE_TYPE}: .${extension}`
+							: FEEDBACK_UNSUPPORTED_FILE_TYPE,
 					)
 					return
 				}
@@ -322,7 +334,7 @@ function App() {
 			() => {
 				void refreshListing(folder)
 			},
-			{ recursive: false, delayMs: 300 },
+			{ recursive: false, delayMs: FOLDER_WATCH_DELAY_MS },
 		)
 			.then((off) => {
 				if (disposed) {
@@ -380,9 +392,9 @@ function App() {
 			if (event.ctrlKey || event.metaKey || event.altKey) return
 			let delta = 0
 			if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-				delta = -1
+				delta = NAVIGATION_DELTA_PREVIOUS
 			} else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-				delta = 1
+				delta = NAVIGATION_DELTA_NEXT
 			} else {
 				return
 			}
@@ -416,7 +428,11 @@ function App() {
 				className="preview-area"
 				onWheel={(event) => {
 					if (event.deltaY === 0) return
-					navigate(event.deltaY > 0 ? 1 : -1)
+					navigate(
+						event.deltaY > 0
+							? NAVIGATION_DELTA_NEXT
+							: NAVIGATION_DELTA_PREVIOUS,
+					)
 				}}
 			>
 				{previewUrl ? (

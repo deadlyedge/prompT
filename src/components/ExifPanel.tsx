@@ -4,11 +4,37 @@ import {
 	useEffect,
 	useState,
 } from 'react'
+import {
+	EMPTY_VALUE,
+	type ExifField,
+	FEEDBACK_COPIED,
+	FEEDBACK_FAILED,
+	FEEDBACK_KIND_ERROR,
+	FEEDBACK_KIND_SUCCESS,
+	FEEDBACK_NO_WORKFLOW,
+	type FieldGroup,
+	NAVIGATION_DELTA_NEXT,
+	NAVIGATION_DELTA_PREVIOUS,
+	PANEL_COPY_HINT,
+	PANEL_DROP_HINT,
+	PANEL_DROP_TITLE,
+	PANEL_FILENAME_LABEL,
+	PANEL_NO_METADATA,
+	PANEL_PATH_LABEL,
+	PANEL_SAVE_HINT_NODE,
+	PANEL_SAVE_HINT_PREFIX,
+	PANEL_SAVE_HINT_SUFFIX,
+	PANEL_TITLE_METADATA,
+	PANEL_WORKFLOW_ROW_LABEL,
+	PANEL_WORKFLOW_ROW_VALUE,
+	SETTINGS_ALWAYS_ON_TOP_LABEL,
+	SETTINGS_FIELDS_TITLE,
+	SETTINGS_TITLE,
+	WORKFLOW_COPY_STATUS_NO_WORKFLOW,
+} from '../constants'
 import { copyText } from '../lib/clipboard'
-import type { ExifField } from '../lib/exif'
 import { formatValue } from '../lib/exif'
 import { basename, dirname } from '../lib/files'
-import type { FieldGroup } from '../lib/metadata'
 import { buildWorkflowCopy } from '../lib/workflowCopy'
 import type { FeedbackKind } from './FeedbackBadge'
 
@@ -55,10 +81,10 @@ export function ExifPanel({
 
 	const handleCopy = useCallback(
 		(value: string) => {
-			if (value === '—' || value === '') return
+			if (value === EMPTY_VALUE || value === '') return
 			void copyText(value)
-				.then(() => onFeedback('success', 'Copied'))
-				.catch(() => onFeedback('error', 'Failed'))
+				.then(() => onFeedback(FEEDBACK_KIND_SUCCESS, FEEDBACK_COPIED))
+				.catch(() => onFeedback(FEEDBACK_KIND_ERROR, FEEDBACK_FAILED))
 		},
 		[onFeedback],
 	)
@@ -66,18 +92,20 @@ export function ExifPanel({
 	const handleCopyWorkflow = useCallback(() => {
 		if (imageBytes === null) return
 		const result = buildWorkflowCopy(imageBytes)
-		if (result.status === 'no-workflow') {
-			onFeedback('error', 'No Comfy workflow data')
+		if (result.status === WORKFLOW_COPY_STATUS_NO_WORKFLOW) {
+			onFeedback(FEEDBACK_KIND_ERROR, FEEDBACK_NO_WORKFLOW)
 			return
 		}
 		void copyText(result.text)
-			.then(() => onFeedback('success', 'Copied'))
-			.catch(() => onFeedback('error', 'Failed'))
+			.then(() => onFeedback(FEEDBACK_KIND_SUCCESS, FEEDBACK_COPIED))
+			.catch(() => onFeedback(FEEDBACK_KIND_ERROR, FEEDBACK_FAILED))
 	}, [imageBytes, onFeedback])
 
 	const handlePositionWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
 		if (event.deltaY === 0) return
-		onNavigate(event.deltaY > 0 ? 1 : -1)
+		onNavigate(
+			event.deltaY > 0 ? NAVIGATION_DELTA_NEXT : NAVIGATION_DELTA_PREVIOUS,
+		)
 	}
 
 	return (
@@ -85,7 +113,7 @@ export function ExifPanel({
 			<div className="exif-content">
 				{filePath ? (
 					<>
-						<h2 className="exif-title">Metadata</h2>
+						<h2 className="exif-title">{PANEL_TITLE_METADATA}</h2>
 						{error && (
 							<p className="exif-error" role="alert">
 								{error}
@@ -93,20 +121,19 @@ export function ExifPanel({
 						)}
 						{showSaveHint && (
 							<p className="exif-hint">
-								No parameters or prompt data found. Save images using the
-								ComfyUI <code>basic_data_handling/save_IMAGE_to_file</code> node
-								to store the optimized prompt.
+								{PANEL_SAVE_HINT_PREFIX} <code>{PANEL_SAVE_HINT_NODE}</code>{' '}
+								{PANEL_SAVE_HINT_SUFFIX}
 							</p>
 						)}
 						{exif === null ? (
 							error ? null : (
-								<p className="exif-empty">No metadata</p>
+								<p className="exif-empty">{PANEL_NO_METADATA}</p>
 							)
 						) : (
 							<div className="exif-list">
 								{fields.map((field) => {
 									const value = formatValue(field.key, exif[field.key])
-									const copyable = value !== '—' && value !== ''
+									const copyable = value !== EMPTY_VALUE && value !== ''
 									const content = (
 										<>
 											<span className="exif-row-label">{field.label}</span>
@@ -119,7 +146,7 @@ export function ExifPanel({
 												type="button"
 												className="exif-row exif-row-copyable"
 												key={field.key}
-												title="Click to copy"
+												title={PANEL_COPY_HINT}
 												onClick={() => handleCopy(value)}
 											>
 												{content}
@@ -142,10 +169,8 @@ export function ExifPanel({
 								{error}
 							</p>
 						)}
-						<p className="panel-drop-title">Drop your image</p>
-						<p className="panel-drop-hint">
-							Supports JPG / PNG / WebP / HEIC / AVIF / TIFF
-						</p>
+						<p className="panel-drop-title">{PANEL_DROP_TITLE}</p>
+						<p className="panel-drop-hint">{PANEL_DROP_HINT}</p>
 					</>
 				)}
 				<details
@@ -153,7 +178,7 @@ export function ExifPanel({
 					open={settingsOpen}
 					onToggle={(event) => setSettingsOpen(event.currentTarget.open)}
 				>
-					<summary className="field-settings-title">Settings</summary>
+					<summary className="field-settings-title">{SETTINGS_TITLE}</summary>
 					<div className="field-options">
 						<label className="field-option">
 							<input
@@ -163,10 +188,12 @@ export function ExifPanel({
 									onToggleAlwaysOnTop(event.currentTarget.checked)
 								}
 							/>
-							<span>Always on top</span>
+							<span>{SETTINGS_ALWAYS_ON_TOP_LABEL}</span>
 						</label>
 						<div className="settings-divider" />
-						<div className="settings-section-title">Fields</div>
+						<div className="settings-section-title">
+							{SETTINGS_FIELDS_TITLE}
+						</div>
 						{fieldGroups.map((group) => (
 							<div
 								className={
@@ -198,29 +225,29 @@ export function ExifPanel({
 						<button
 							type="button"
 							className="exif-row exif-row-copyable"
-							title="Click to copy"
+							title={PANEL_COPY_HINT}
 							onClick={() => handleCopy(basename(filePath))}
 						>
-							<span className="exif-row-label">Filename</span>
+							<span className="exif-row-label">{PANEL_FILENAME_LABEL}</span>
 							<span className="exif-row-value">{basename(filePath)}</span>
 						</button>
 						<button
 							type="button"
 							className="exif-row exif-row-copyable"
-							title="Click to copy"
+							title={PANEL_COPY_HINT}
 							onClick={() => handleCopy(dirname(filePath))}
 						>
-							<span className="exif-row-label">Path</span>
+							<span className="exif-row-label">{PANEL_PATH_LABEL}</span>
 							<span className="exif-row-value">{dirname(filePath)}</span>
 						</button>
 						<button
 							type="button"
 							className="exif-row exif-row-copyable"
-							title="Click to copy"
+							title={PANEL_COPY_HINT}
 							onClick={handleCopyWorkflow}
 						>
-							<span className="exif-row-label">Workflow + Prompt</span>
-							<span className="exif-row-value">Copy ComfyUI workflow</span>
+							<span className="exif-row-label">{PANEL_WORKFLOW_ROW_LABEL}</span>
+							<span className="exif-row-value">{PANEL_WORKFLOW_ROW_VALUE}</span>
 						</button>
 					</div>
 				)}

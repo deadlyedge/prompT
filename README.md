@@ -241,6 +241,7 @@ Recorded artifact size (v0.1.0, Windows release):
 src/
   App.tsx              State, drag-and-drop, keyboard, wheel, folder watch, feedback, settings
   App.css
+  constants.ts         Shared app, format, parser, field, and UI constants
   assets/
     logo-pt-128.png    Empty-state logo
   components/
@@ -250,7 +251,7 @@ src/
     FeedbackBadge.tsx  Top-center 5-second feedback badge
   lib/
     files.ts           Sibling listing, extension filtering, natural sort, listing reconciliation
-    exif.ts            Standard EXIF fields and exifr wrapper
+    exif.ts            Standard EXIF parsing and value formatting
     comfy.ts           ComfyUI PNG text chunk reader and parameters parser
     comfyWorkflow.ts   Workflow/prompt graph text input extraction
     workflowCopy.ts    Workflow copy payload builder (plain-text Note injection)

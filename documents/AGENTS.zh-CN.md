@@ -46,11 +46,12 @@ src/
   main.tsx
   App.tsx
   App.css
+  constants.ts  共享常量（应用、格式、解析、字段与 UI 文案）
   assets/
     logo-pt-128.png     空状态显示的程序图标
   lib/
     files.ts      同级目录列表、扩展名过滤、自然排序
-    exif.ts       标准 EXIF 字段定义与 exifr 封装
+    exif.ts       标准 EXIF 解析与值格式化
     comfy.ts      ComfyUI PNG 元数据解析
     comfyWorkflow.ts  workflow / prompt 图文本输入提取
     workflowCopy.ts   工作流复制内容构建（注入 Note 节点）
@@ -98,8 +99,8 @@ src-tauri/
 
 ### 元数据
 
-- 标准 EXIF 字段定义集中在 `lib/exif.ts`。
-- ComfyUI 字段与解析逻辑集中在 `lib/comfy.ts`，同时支持 PNG `tEXt` 与未压缩 `iTXt` 文本块。
+- 标准 EXIF 与 ComfyUI 字段定义集中在 `src/constants.ts`。
+- ComfyUI 解析逻辑集中在 `lib/comfy.ts`，同时支持 PNG `tEXt` 与未压缩 `iTXt` 文本块。
 - `lib/metadata.ts` 统一整合 EXIF 与 ComfyUI 元数据。
 - 没有该字段则显示 `—`。
 - 勾选状态以 `string[]` 存入 `localStorage`，key 为 `promp-t:fields`。

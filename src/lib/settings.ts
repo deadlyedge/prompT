@@ -1,8 +1,12 @@
-export const ALWAYS_ON_TOP_STORAGE_KEY = 'promp-t:always-on-top'
+import {
+	ALWAYS_ON_TOP_STORAGE_KEY,
+	STORAGE_FLAG_FALSE,
+	STORAGE_FLAG_TRUE,
+} from '../constants'
 
 export function loadAlwaysOnTop(): boolean {
 	try {
-		return localStorage.getItem(ALWAYS_ON_TOP_STORAGE_KEY) === '1'
+		return localStorage.getItem(ALWAYS_ON_TOP_STORAGE_KEY) === STORAGE_FLAG_TRUE
 	} catch {
 		return false
 	}
@@ -10,7 +14,10 @@ export function loadAlwaysOnTop(): boolean {
 
 export function saveAlwaysOnTop(enabled: boolean): void {
 	try {
-		localStorage.setItem(ALWAYS_ON_TOP_STORAGE_KEY, enabled ? '1' : '0')
+		localStorage.setItem(
+			ALWAYS_ON_TOP_STORAGE_KEY,
+			enabled ? STORAGE_FLAG_TRUE : STORAGE_FLAG_FALSE,
+		)
 	} catch {
 		// Ignore unavailable or failed localStorage writes
 	}
