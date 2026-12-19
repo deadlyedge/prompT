@@ -5,11 +5,17 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import { DropZone } from './components/DropZone'
 import { ExifPanel } from './components/ExifPanel'
+import {
+	FeedbackBadge,
+	type FeedbackKind,
+	type FeedbackMessage,
+} from './components/FeedbackBadge'
 import { Preview } from './components/Preview'
 import { loadSelectedFields, saveSelectedFields } from './lib/fields'
 import {
 	basename,
 	dirname,
+	getExtension,
 	isSupportedImage,
 	listImages,
 	mimeForPath,
@@ -17,10 +23,12 @@ import {
 } from './lib/files'
 import {
 	ALL_FIELDS,
+	FIELD_GROUPS,
 	getDisplayFields,
 	readMetadata,
 	shouldSuggestSaveNode,
 } from './lib/metadata'
+import { loadAlwaysOnTop, saveAlwaysOnTop } from './lib/settings'
 
 function describeError(error: unknown): string {
 	if (error instanceof Error) return error.message
@@ -41,6 +49,10 @@ function App() {
 	const [selectedKeys, setSelectedKeys] = useState<string[]>(() =>
 		loadSelectedFields(),
 	)
+	const [alwaysOnTop, setAlwaysOnTop] = useState<boolean>(() =>
+		loadAlwaysOnTop(),
+	)
+	const [feedback, setFeedback] = useState<FeedbackMessage | null>(null)
 	const [folder, setFolder] = useState<string | null>(null)
 	const requestIdRef = useRef(0)
 	const dropTokenRef = useRef(0)
@@ -49,6 +61,20 @@ function App() {
 	const filesRef = useRef<string[]>([])
 	const indexRef = useRef(-1)
 	const folderRef = useRef<string | null>(null)
+	const feedbackTimerRef = useRef<number | null>(null)
+	const alwaysOnTopRequestRef = useRef(0)
+	const initialAlwaysOnTopRef = useRef(alwaysOnTop)
+
+	const showFeedback = useCallback((kind: FeedbackKind, text: string) => {
+		if (feedbackTimerRef.current !== null) {
+			window.clearTimeout(feedbackTimerRef.current)
+		}
+		setFeedback({ kind, text })
+		feedbackTimerRef.current = window.setTimeout(() => {
+			setFeedback(null)
+			feedbackTimerRef.current = null
+		}, 5000)
+	}, [])
 
 	const replacePreview = useCallback((url: string) => {
 		if (previewUrlRef.current) {
@@ -220,6 +246,37 @@ function App() {
 		})
 	}, [])
 
+	const handleToggleAlwaysOnTop = useCallback(
+		(checked: boolean) => {
+			const requestId = ++alwaysOnTopRequestRef.current
+			setAlwaysOnTop(checked)
+			void getCurrentWindow()
+				.setAlwaysOnTop(checked)
+				.then(() => {
+					if (requestId !== alwaysOnTopRequestRef.current) return
+					saveAlwaysOnTop(checked)
+				})
+				.catch(() => {
+					if (requestId !== alwaysOnTopRequestRef.current) return
+					setAlwaysOnTop(!checked)
+					saveAlwaysOnTop(!checked)
+					showFeedback('error', 'Failed to set always on top')
+				})
+		},
+		[showFeedback],
+	)
+
+	useEffect(() => {
+		if (!initialAlwaysOnTopRef.current) return
+		void getCurrentWindow()
+			.setAlwaysOnTop(true)
+			.catch(() => {
+				setAlwaysOnTop(false)
+				saveAlwaysOnTop(false)
+				showFeedback('error', 'Failed to set always on top')
+			})
+	}, [showFeedback])
+
 	useEffect(() => {
 		let disposed = false
 		let unlisten: (() => void) | undefined
@@ -228,7 +285,17 @@ function App() {
 			const off = await getCurrentWebview().onDragDropEvent((event) => {
 				if (event.payload.type !== 'drop') return
 				const path = event.payload.paths[0]
-				if (!path || !isSupportedImage(path)) return
+				if (!path) return
+				if (!isSupportedImage(path)) {
+					const extension = getExtension(path)
+					showFeedback(
+						'error',
+						extension
+							? `Unsupported file type: .${extension}`
+							: 'Unsupported file type',
+					)
+					return
+				}
 				void selectDroppedFile(path)
 			})
 			if (disposed) {
@@ -243,7 +310,7 @@ function App() {
 			disposed = true
 			unlisten?.()
 		}
-	}, [selectDroppedFile])
+	}, [selectDroppedFile, showFeedback])
 
 	useEffect(() => {
 		if (folder === null) return
@@ -332,10 +399,13 @@ function App() {
 				URL.revokeObjectURL(previewUrlRef.current)
 				previewUrlRef.current = null
 			}
+			if (feedbackTimerRef.current !== null) {
+				window.clearTimeout(feedbackTimerRef.current)
+				feedbackTimerRef.current = null
+			}
 		}
 	}, [])
 
-	const showPanel = filePath !== null || error !== null
 	const displayFields = exif ? getDisplayFields(exif, selectedKeys) : []
 	const position =
 		index >= 0 && files.length > 0 ? `${index + 1} / ${files.length}` : null
@@ -358,20 +428,23 @@ function App() {
 					<DropZone />
 				)}
 			</main>
-			{showPanel && (
-				<ExifPanel
-					fields={displayFields}
-					allFields={ALL_FIELDS}
-					selectedKeys={selectedKeys}
-					onToggleField={handleToggleField}
-					onNavigate={navigate}
-					filePath={filePath}
-					exif={exif}
-					error={error}
-					position={position}
-					showSaveHint={shouldSuggestSaveNode(exif)}
-				/>
-			)}
+			<ExifPanel
+				fields={displayFields}
+				fieldGroups={FIELD_GROUPS}
+				selectedKeys={selectedKeys}
+				onToggleField={handleToggleField}
+				alwaysOnTop={alwaysOnTop}
+				onToggleAlwaysOnTop={handleToggleAlwaysOnTop}
+				onNavigate={navigate}
+				onFeedback={showFeedback}
+				filePath={filePath}
+				imageBytes={imageBytes}
+				exif={exif}
+				error={error}
+				position={position}
+				showSaveHint={shouldSuggestSaveNode(exif)}
+			/>
+			<FeedbackBadge feedback={feedback} />
 		</div>
 	)
 }

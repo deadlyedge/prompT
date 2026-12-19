@@ -97,6 +97,12 @@ body {
 	color: var(--muted);
 }
 
+.drop-zone-logo {
+	width: 96px;
+	height: 96px;
+	object-fit: contain;
+}
+
 .exif-panel {
 	position: relative;
 	width: 280px;
@@ -108,26 +114,29 @@ body {
 	border-left: 1px solid var(--border);
 }
 
-.copy-badge {
+.feedback-badge {
 	position: absolute;
-	top: 10px;
-	right: 12px;
-	z-index: 10;
-	padding: 2px 6px;
+	top: 14px;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 20;
+	max-width: min(480px, calc(100% - 32px));
+	padding: 4px 12px;
 	border-radius: 999px;
-	font-size: 8px;
+	font-size: 11px;
 	font-weight: 600;
-	line-height: 1.4;
+	line-height: 1.5;
 	color: #ffffff;
+	text-align: center;
 	pointer-events: none;
-	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
-.copy-badge-success {
+.feedback-badge-success {
 	background: var(--success);
 }
 
-.copy-badge-error {
+.feedback-badge-error {
 	background: var(--badge-error);
 }
 
@@ -164,6 +173,19 @@ body {
 .exif-empty {
 	margin: 0;
 	font-size: 13px;
+	color: var(--muted);
+}
+
+.panel-drop-title {
+	margin: 0 0 6px;
+	font-size: 13px;
+	color: var(--text);
+}
+
+.panel-drop-hint {
+	margin: 0 0 16px;
+	font-size: 12px;
+	line-height: 1.5;
 	color: var(--muted);
 }
 
@@ -250,7 +272,41 @@ button.exif-row {
 	margin-top: 10px;
 	display: flex;
 	flex-direction: column;
+	gap: 8px;
+}
+
+.settings-divider {
+	height: 1px;
+	background: var(--border);
+}
+
+.settings-section-title {
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+.settings-group {
+	display: flex;
+	flex-direction: column;
 	gap: 6px;
+}
+
+.settings-group-divided {
+	margin-top: 2px;
+	padding-top: 10px;
+	border-top: 1px solid var(--border);
+}
+
+.settings-group-title {
+	padding-left: 2px;
+	font-size: 9px;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--muted);
 }
 
 .field-option {

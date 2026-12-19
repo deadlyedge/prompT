@@ -59,13 +59,13 @@ function decodeITxt(chunk: Uint8Array, separator: number): string | null {
 	return normalizeChunkText(decodeText(chunk.subarray(translatedEnd + 1)))
 }
 
-interface PngTextChunks {
+export interface PngTextChunks {
 	parameters: string | null
 	prompt: string | null
 	workflow: string | null
 }
 
-function readPngTextChunks(bytes: Uint8Array): PngTextChunks | null {
+export function readPngTextChunks(bytes: Uint8Array): PngTextChunks | null {
 	if (bytes.length < 8) return null
 	const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
 	for (let i = 0; i < signature.length; i++) {
@@ -115,7 +115,9 @@ function readPngTextChunks(bytes: Uint8Array): PngTextChunks | null {
 	return chunks
 }
 
-function parseComfyParameters(parameters: string): Record<string, string> {
+export function parseComfyParameters(
+	parameters: string,
+): Record<string, string> {
 	const normalized = parameters.replace(/\r\n/g, '\n')
 	let body = normalized
 	let paramLine = ''

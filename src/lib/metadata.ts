@@ -12,7 +12,33 @@ import {
 	readExif,
 } from './exif'
 
+export interface FieldGroup {
+	key: string
+	label: string
+	fields: ExifField[]
+	separated?: boolean
+}
+
 export const ALL_FIELDS: ExifField[] = [...EXIF_FIELDS, ...COMFY_FIELDS]
+
+export const FIELD_GROUPS: FieldGroup[] = [
+	{
+		key: 'parameter',
+		label: 'Parameter',
+		fields: COMFY_FIELDS.filter((field) => field.key !== WORKFLOW_PARSE_KEY),
+	},
+	{
+		key: 'workflow',
+		label: 'Workflow',
+		fields: COMFY_FIELDS.filter((field) => field.key === WORKFLOW_PARSE_KEY),
+	},
+	{
+		key: 'general',
+		label: 'General',
+		fields: EXIF_FIELDS,
+		separated: true,
+	},
+]
 
 export const INITIAL_FIELD_KEYS: string[] = [
 	...DEFAULT_FIELD_KEYS,

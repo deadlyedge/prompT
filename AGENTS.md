@@ -8,10 +8,10 @@ A tiny local image metadata viewer (Tauri v2 + React + TypeScript) supporting st
 
 Core features:
 
-1. Drag in an image file to view its preview and selected metadata fields.
+1. Drag in an image file to view its preview and selected metadata fields. Unsupported drops show a top-center error badge and do not scan that folder.
 2. Navigate between images in the same folder using arrow keys or the mouse wheel, in natural filename order.
-3. Choose which metadata fields to display; selection is persisted locally.
-4. Click a metadata field, filename, or directory path to copy its value.
+3. Choose which metadata fields to display in the always-visible Settings panel, and optionally toggle Always on top; settings are persisted locally.
+4. Click a metadata field, filename, or directory path to copy its value, or use `Workflow + Prompt` to copy the workflow with prompts injected.
 
 ## Non-goals (do not implement)
 
@@ -20,6 +20,7 @@ Core features:
 - No RAW/video support.
 - No router, state management library, or UI component library.
 - No cloud sync, telemetry, or auto-update.
+- No settings files on disk; all settings stay in `localStorage`.
 - Do not add features that were not requested.
 
 ## Tech stack
@@ -32,6 +33,7 @@ Core features:
 - Filesystem: `@tauri-apps/plugin-fs`
 - Clipboard: `@tauri-apps/plugin-clipboard-manager`
 - Drag-and-drop: `getCurrentWebview().onDragDropEvent` (`@tauri-apps/api/webview`)
+- Window control: `getCurrentWindow().setAlwaysOnTop` (`@tauri-apps/api/window`)
 - Styling: plain CSS (single `App.css`)
 - Persistence: `localStorage`
 
@@ -42,18 +44,23 @@ src/
   main.tsx
   App.tsx
   App.css
+  assets/
+    logo-pt-128.png     App logo shown in the empty state
   lib/
     files.ts      Sibling listing, extension filtering, natural sorting
     exif.ts       Standard EXIF field definitions and exifr wrapper
     comfy.ts      ComfyUI PNG metadata parser
     comfyWorkflow.ts  Workflow/prompt graph text input extraction
+    workflowCopy.ts   Workflow copy payload builder (Note injection)
     metadata.ts   EXIF + ComfyUI metadata orchestration
     fields.ts     Field selection persistence in localStorage
+    settings.ts   Always-on-top setting persistence in localStorage
     clipboard.ts  Clipboard write wrapper
   components/
-    DropZone.tsx
+    DropZone.tsx  Empty-state brand panel (logo, name, tagline)
     Preview.tsx
-    ExifPanel.tsx
+    ExifPanel.tsx  Always-visible panel: drop hint, metadata, Settings, file info
+    FeedbackBadge.tsx  Top-center 5-second feedback badge
 src-tauri/
   src/lib.rs
   capabilities/default.json
@@ -67,7 +74,7 @@ src-tauri/
 - Use Tauri's `onDragDropEvent` (event type `drop`, payload contains `paths: string[]`).
 - Do not use HTML5 `drop`, because it does not provide file paths needed for sibling navigation.
 - Keep window `dragDropEnabled` at its default `true` in `tauri.conf.json`.
-- Use only `paths[0]`; ignore unsupported image extensions.
+- Use only `paths[0]`; if it is not a supported image extension or is a directory, show the error feedback badge and do not list or watch that folder.
 
 ### Sibling navigation
 
@@ -97,11 +104,40 @@ src-tauri/
 - Formatting: `ExposureTime` as `1/250`, `FNumber` as `f/2.8`, `FocalLength` with `mm`.
 - On parse failure show `No metadata`; preview still works.
 - Test files live in `data/`.
-- Copy metadata fields, filename, and directory path on click; show a `Copied` / `Failed` floating badge at the top-right of the EXIF panel.
+- Copy metadata fields, filename, and directory path on click; `Copied` / `Failed` feedback uses the unified top-center badge.
+
+### Feedback badge
+
+- Show transient feedback in one badge at the top-center of the window; it disappears after 5 seconds.
+- Covers unsupported file drops, copy success/failure (`Copied` / `Failed`), `No Comfy workflow data`, and Always on top failures. New messages replace the old one and reset the timer.
+- File-read failures stay inline in the panel (`Failed to read file: ...`) and are not shown through the badge.
+
+### Layout, Settings and Always on top
+
+- Use the same two-column layout before and after dropping an image.
+- Empty preview area: app logo (`src/assets/logo-pt-128.png`), `promp-t`, and a one-line English description.
+- The right panel is always rendered. The empty state shows only the drop instruction (`Drop an image here` + supported formats) and the expanded Settings section; Metadata title, save hint, Filename/Path, workflow copy row, and bottom position are hidden.
+- Below 640px the panel stays a right-side translucent overlay in both empty and loaded states.
+- The collapsible `Fields` section is renamed to `Settings` (UI label only). It is expanded in the empty state and collapsed by default after an image is loaded; the user can still toggle it.
+- Inside Settings, `Always on top` sits above a `Fields` heading. Field toggles are grouped as `Parameter` (ComfyUI parameters), `Workflow` (`Workflow Parse`), and `General` (EXIF fields), separated by divider lines (`Always on top | Fields: Parameter / Workflow | General`).
+- Always on top uses `getCurrentWindow().setAlwaysOnTop` and persists in `localStorage` under `promp-t:always-on-top`; restore it on launch. On failure revert the checkbox and show an error badge.
+- Field selection keeps using `fields.ts` and `localStorage` key `promp-t:fields`. Do not write setting files to disk.
+
+### Copy workflow + prompts
+
+- Add a clickable `Workflow + Prompt` row below Path in the file info section (hidden in the empty state).
+- Build the clipboard text on click from the current image bytes, independent of selected fields.
+- Read only the PNG `workflow` chunk (UI graph); never build a workflow from the API `prompt` chunk.
+- Read only `Prompt` / `Negative Prompt` from the `parameters` chunk.
+- If `parameters` has no prompts, copy the original `workflow` string unchanged.
+- Otherwise parse the workflow JSON, deep-copy it, and append a plain-text note node: `type: "Note"`, `title: "Prompt"`, `widgets_values: [plain text]`. Plain text is the positive prompt plus a `Negative Prompt:` section when present.
+- Use `id = max(last_node_id, largest numeric root node id) + 1`, update `last_node_id`, and place the node right of or below the root-node bounding box without overlap. Preserve all existing nodes, links, groups, `definitions.subgraphs`, and `extra`.
+- If the PNG has no valid UI workflow JSON, show `No Comfy workflow data` in the feedback badge.
+- Never modify the PNG or any file on disk.
 
 ### Permissions (Tauri v2 capabilities)
 
-- Enable `core:default`, `core:window:allow-set-title`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`.
+- Enable `core:default`, `core:window:allow-set-title`, `core:window:allow-set-always-on-top`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`.
 - Keep the static fs scope narrow; on drop, dynamically allow the dropped file's parent directory (non-recursive) on the Rust side.
 - Do not enable shell, http, or file-write permissions.
 
@@ -124,7 +160,7 @@ bunx biome check src   # Code checks
 - Keep structure clear and modular for extension and optimization.
 - Do not add dependencies unless necessary; explain reason and size impact when adding one.
 - Comments explain “why”, not “what”.
-- Error handling: show a short inline message on file-read failure; do not use dialogs.
+- Error handling: keep file-read failures as a short inline message in the panel; other feedback uses the top-center 5-second badge; do not use dialogs.
 - All UI text and prompts must be in English.
 - Use `bun add` / `bun remove` for dependency changes.
 
@@ -135,6 +171,11 @@ bunx biome check src   # Code checks
 - [ ] In a multi-image folder, arrow keys and mouse wheel navigate in natural filename order without wrapping.
 - [ ] Toggling fields takes effect immediately and persists across restarts.
 - [ ] Clicking metadata fields, filename, or directory path copies the value.
+- [ ] Dropping an unsupported file shows a top-center error badge for 5 seconds and does not scan or switch folders.
+- [ ] Before any image is dropped, the preview shows logo + name + tagline and the panel shows drop instructions + expanded Settings.
+- [ ] Always on top toggles window topmost state and persists across restarts.
+- [ ] `Workflow + Prompt` copies a workflow with a plain-text Note node containing prompts from `parameters`; prompt-less PNGs copy the original workflow unchanged; non-workflow images show `No Comfy workflow data`.
+- [ ] File-read failures still show inline in the panel, not through the badge.
 - [ ] A PNG without metadata does not crash and shows `No metadata`.
 - [ ] Filenames with Chinese characters and spaces work.
 - [ ] `bun run tauri build` succeeds on Windows with a release size under 10MB.

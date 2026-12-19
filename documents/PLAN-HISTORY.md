@@ -1,4 +1,7 @@
-# 开发计划 PLAN.md
+# 历史开发计划（已归档）PLAN-HISTORY.md
+
+> 本文档记录 promp-t 阶段 0–4 的初版开发计划，已归档供追溯，不再维护。
+> 当前开发计划见 `PLAN.md`；冲突时以 `AGENTS.md` 为准。
 
 配合 `AGENTS.md` 和 `README.md` 使用。冲突时以 AGENTS.md 为准。
 每个阶段完成后停下,等待人工验收再进入下一阶段。

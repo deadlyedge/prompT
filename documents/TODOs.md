@@ -1,3 +1,7 @@
-- 拖入不支持的文件应有反馈，同时不应继续扫描该文件夹
-- fields 改名叫settings，尝试添加always on top开关在fields之前。如需保存设置，尝试%USERPROFILE%/.config/prompT或其他系统的用户文件夹。如果可能还是保存在localstorage。
-- 在exif区域最下方，path后面，添加一个区域，点击复制workflow+prompt。将正向提示词和负向提示词加入一个文本或说明节点，加入原workflow，并复制到剪贴板，可用于comfyui粘贴。
+# TODOs
+
+以下原始想法已细化为开发计划，见 `PLAN.md`，完成前细节以 `PLAN.md` 为准。
+
+- [ ] 拖入不支持的文件应有反馈，同时不应继续扫描该文件夹 → 见 `PLAN.md` 阶段 5
+- [ ] Fields 改名 Settings，增加 Always on top 开关，设置保存在 localStorage → 见 `PLAN.md` 阶段 6
+- [ ] 在 Path 下方增加复制 workflow + prompt 区域，注入文本节点后可粘贴回 ComfyUI → 见 `PLAN.md` 阶段 7
