@@ -29,9 +29,9 @@
 
 | 平台 | 发布产物 |
 |---|---|
-| Windows | `promp-t-windows-x64.exe` |
-| macOS | `promp-t-macos-<arch>` |
-| Linux | `promp-t-linux-x64` |
+| Windows | `promp-t-<version>-windows-x64.exe` |
+| macOS | `promp-t-<version>-macos-<arch>` |
+| Linux | `promp-t-<version>-linux-x64` |
 
 无需安装、无需账号。下载后直接启动，把图片拖进窗口即可。最终用户不需要 Bun、Node.js、Rust、Python、exiftool，也不需要联网 —— promp-t 完全离线运行，不会上传你的文件。
 
@@ -196,7 +196,7 @@ bun run tauri build
 
 触发发布有两种方式：
 
-1. **手动触发并自动生成版本号** —— 在 `main` 分支打开 **Actions → Release → Run workflow**，版本号输入框留空即可。工作流会自动生成日历版本号 `YY.MM.NNNN`（例如 `v26.12.0001`），其中 `NNNN` 取当月已有 `vYY.MM.*` tag 的最大序号 +1；也可以手动填写版本号覆盖（如 `26.12.0002`）。构建时会同步更新应用版本字段（`package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`）；由于 Cargo 与 Tauri 要求严格 SemVer，清单文件中会去掉前导零（如 `26.12.1`）。
+1. **手动触发并自动生成版本号** —— 在 `main` 分支打开 **Actions → Release → Run workflow**，版本号输入框留空即可。工作流会自动生成日历版本号 `YY.MM.N`（例如 `v26.12.1`），其中 `N` 取当月已有 `vYY.MM.*` tag 的最大序号 +1；也可以手动填写版本号覆盖（如 `26.12.2`）。该格式符合 SemVer，可直接用于 Cargo 与 Tauri；构建时会同步更新 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`，发布产物文件名也会带有版本号（如 `promp-t-26.12.1-windows-x64.exe`）。
 2. **推送 tag** —— tag 名称即为发布版本号：
 
    ```bash

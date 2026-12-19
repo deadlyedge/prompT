@@ -11,7 +11,8 @@ if (!/^[0-9A-Za-z][0-9A-Za-z.+-]*$/.test(version)) {
 }
 
 // Cargo and Tauri require strict SemVer, which forbids leading zeros in numeric
-// components, so release versions like 26.12.0001 become 26.12.1 in manifests.
+// components; versions such as 26.12.1 already satisfy it, and any accidental
+// leading zeros are normalized for safety.
 function toSemver(releaseVersion: string): string | null {
 	const match = /^(\d+)\.(\d+)\.(\d+)([-+].*)?$/.exec(releaseVersion)
 	if (!match) return null
@@ -22,7 +23,7 @@ function toSemver(releaseVersion: string): string | null {
 
 const semver = toSemver(version.replace(/^v/, ''))
 if (semver === null) {
-	console.error(`Version must look like YY.MM.NNNN or semver: ${version}`)
+	console.error(`Version must look like YY.MM.N or semver: ${version}`)
 	process.exit(1)
 }
 
@@ -36,7 +37,11 @@ function updateJsonVersion(path: string): void {
 	writeFileSync(path, `${JSON.stringify(record, null, 2)}\n`)
 }
 
-function replaceFirst(path: string, pattern: RegExp, replacement: string): void {
+function replaceFirst(
+	path: string,
+	pattern: RegExp,
+	replacement: string,
+): void {
 	const source = readFileSync(path, 'utf8')
 	const next = source.replace(pattern, replacement)
 	if (next === source) {
@@ -57,4 +62,4 @@ replaceFirst(
 	/(name = "promp-t"\r?\nversion = ")[^"]*(")/,
 	`$1${semver}$2`,
 )
-console.log(`Updated app version to ${semver} (release ${version})`)
+console.log(`Updated app version to ${semver}`)

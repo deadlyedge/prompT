@@ -29,9 +29,9 @@ Grab a standalone executable from [GitHub Releases](https://github.com/deadlyedg
 
 | Platform | Release asset |
 |---|---|
-| Windows | `promp-t-windows-x64.exe` |
-| macOS | `promp-t-macos-<arch>` |
-| Linux | `promp-t-linux-x64` |
+| Windows | `promp-t-<version>-windows-x64.exe` |
+| macOS | `promp-t-<version>-macos-<arch>` |
+| Linux | `promp-t-<version>-linux-x64` |
 
 There is no installer and no account. Launch the executable and drag an image into the window. End users do **not** need Bun, Node.js, Rust, Python, exiftool, or network access — promp-t is fully offline and never uploads your files.
 
@@ -198,7 +198,7 @@ The current configuration does not create installers; it only outputs a standalo
 
 There are two ways to trigger a release:
 
-1. **Manual with automatic versioning** — open **Actions → Release → Run workflow** on `main` and leave the version input empty. The workflow auto-generates a calendar version `YY.MM.NNNN` (for example `v26.12.0001`), where `NNNN` increments from the highest existing `vYY.MM.*` tag in the current month. You can also type a version such as `26.12.0002` to override it. The build updates the app manifest version (`package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`); leading zeros are removed in manifests (`26.12.1`) because Cargo and Tauri require strict SemVer.
+1. **Manual with automatic versioning** — open **Actions → Release → Run workflow** on `main` and leave the version input empty. The workflow auto-generates a calendar version `YY.MM.N` (for example `v26.12.1`), where `N` increments from the highest existing `vYY.MM.*` tag in the current month. You can also type a version such as `26.12.2` to override it. The format is valid SemVer and works directly with Cargo and Tauri; the build updates `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and `src-tauri/Cargo.lock`. Release assets include the version, for example `promp-t-26.12.1-windows-x64.exe`.
 2. **Tag push** — push a tag, and the tag name becomes the release version:
 
    ```bash
