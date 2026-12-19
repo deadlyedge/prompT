@@ -1,41 +1,119 @@
-# promp-t
+<p align="center">
+  <img src="../design/logo-pt-128.png" width="96" height="96" alt="promp-t —— 本地 ComfyUI 提示词、PNG 元数据与 EXIF 查看器 logo" />
+</p>
 
-一个极简的本地图片 EXIF / ComfyUI 元数据查看器。拖入图片后显示预览和选定的元数据字段，并可按文件名顺序在同一文件夹内翻页。
+<h1 align="center">promp-t</h1>
+
+<p align="center">
+  <strong>极简、本地、离线的图片元数据查看器：查看 ComfyUI 提示词、PNG 元数据与相机 EXIF。</strong><br />
+  拖入图片即可查看预览与提示词、生成参数，按节点名称列出 ComfyUI 工作流中的所有文本输入框，用方向键浏览同目录图片，并点击任意字段复制。
+</p>
+
+<p align="center">
+  <a href="https://github.com/deadlyedge/prompT/releases/latest"><img src="https://img.shields.io/badge/download-latest%20release-brightgreen" alt="下载最新版本" /></a>
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT 许可证" />
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-informational" alt="支持 Windows、macOS 与 Linux" />
+  <img src="https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white" alt="基于 Tauri v2" />
+  <img src="https://img.shields.io/badge/offline-100%25%20local-success" alt="完全本地离线运行" />
+</p>
 
 [English README](../README.md)
 
+<p align="center">
+  <img src="../data/screen2026-12-19.jpg" width="600" alt="promp-t 界面截图 —— 本地 ComfyUI PNG 元数据与提示词查看器，展示 Prompt、采样参数与 Workflow Parse 文本输入" />
+</p>
+
+## 下载
+
+在 [GitHub Releases](https://github.com/deadlyedge/prompT/releases/latest) 获取单文件可执行程序：
+
+| 平台 | 发布产物 |
+|---|---|
+| Windows | `promp-t-windows-x64.exe` |
+| macOS | `promp-t-macos-<arch>` |
+| Linux | `promp-t-linux-x64` |
+
+无需安装、无需账号。下载后直接启动，把图片拖进窗口即可。最终用户不需要 Bun、Node.js、Rust、Python、exiftool，也不需要联网 —— promp-t 完全离线运行，不会上传你的文件。
+
 ## 为什么做这个工具
 
-在使用 ComfyUI 或其他图片生成工具时，经常会使用 prompt enhance 等大语言模型优化提示词的工具，而这些优化后的提示词往往不会保存在最终作品中，导致提示词与生成结果不一致。
+在使用 ComfyUI 或其他 AI 图片生成工具时，经常会使用 LLM 或 prompt enhance 等节点优化提示词，而这些优化后的提示词常常不会保存在最终作品中，导致提示词与生成结果不一致。
 
-我平时使用 ComfyUI 中的 `basic_data_handling/save_IMAGE_to_file` 节点保存图片，以完整保留最终提示词；但这类 PNG 在 QuickLook 等工具中的支持有限，查看起来仍然比较麻烦。
+我平时使用 ComfyUI 的 `basic_data_handling/save_IMAGE_to_file` 节点保存图片，让最终提示词和采样参数完整写入 PNG。但 QuickLook 和大多数图片查看器对这类 PNG 元数据的支持有限，查看仍然不方便，因此做了这个专注的小工具。
 
-希望这个小工具也能帮到你。
+promp-t 适合这些场景：
 
-- 技术栈：Tauri v2 + React + TypeScript + exifr
-- 完全本地运行，不上传任何文件
-- 不依赖 exiftool，使用系统 WebView 渲染，单文件可执行程序体积小
+- **ComfyUI 提示词查看器** —— 读取保存的 `Prompt`、`Negative Prompt`、`Steps`、`Sampler`、`Schedule Type`、`CFG Scale`、`Seed`、`Size`。
+- **工作流文本检查器** —— 解析 PNG 的 `workflow` / `prompt` 块，按节点名称列出所有文本输入框。
+- **PNG 元数据查看器** —— 在本地查看 ComfyUI 的 `parameters`、`workflow`、`prompt` 元数据。
+- **EXIF 查看器** —— 查看相机、镜头、曝光、拍摄时间、GPS、软件等字段。
+- **提示词复制助手** —— 点击任意元数据字段、文件名或目录路径即可复制。
 
 ## 功能
 
-- 拖入图片 → 显示预览 + 选定的 EXIF / ComfyUI 元数据字段
-- 读取 ComfyUI 写入 PNG 元数据的 `Prompt`、`Negative Prompt`、`Steps`、`Sampler`、`Schedule Type`、`CFG Scale`、`Seed`、`Size`
-- 使用 `←` / `↑` 切换上一张，`→` / `↓` 切换下一张（自然文件名排序，首尾不循环）
-- 在图片区域或底部页码区域滚动鼠标滚轮也可翻页
-- 面板底部 `Fields` 折叠区可勾选要显示的字段，选择自动保存到 `localStorage`
-- 点击元数据字段、文件名或目录路径即可复制，EXIF 面板右上角显示绿色 `Copied` / 红色 `Failed` badge
-- 显示完整文件名与所在目录路径
-- 支持格式：JPG、PNG、WebP、HEIC、AVIF、TIFF（能否读到元数据取决于文件本身）
-- 不支持 RAW 和视频
+### ComfyUI 元数据
+
+- 从 PNG `tEXt` 和未压缩 `iTXt` 块读取 A1111 风格的 ComfyUI `parameters`：`Prompt`、`Negative Prompt`、`Steps`、`Sampler`、`Schedule Type`、`CFG Scale`、`Seed`、`Size`。
+- **Workflow Parse** 字段（默认开启）：从 `workflow`（UI 图）或 `prompt`（API 图）块提取文本输入框，按节点名称逐条列出，例如 `Prompt #34`、`System Prompt #35`、`StringFormat #36`。
+  - 支持 `widgets_values_named`、旧版位置式 `widgets_values`，以及 subgraph 定义中的节点。
+  - 跳过 muted/bypassed 节点、已被连线覆盖的旧 widget 值、Markdown 说明节点和 JSON 风格的配置字符串。
+  - 使用 UTF-8 解码（非法 UTF-8 时回退 Latin-1），正常显示中文及其他非 ASCII 提示词。
+- 如果 PNG 只有 workflow 数据、没有保存 `parameters`，面板会显示提示，建议使用 ComfyUI 的 `basic_data_handling/save_IMAGE_to_file` 节点，而不是显示一排空值。
+- 可在可折叠的 **Fields** 区域勾选要显示的字段，选择自动保存到 `localStorage`。
+
+### 图片浏览与预览
+
+- 把图片拖入窗口即可显示自适应预览和同一文件的元数据。
+- 按自然文件名排序（`img2` 排在 `img10` 之前）浏览同目录图片：
+  - `←` / `↑` 切换上一张，`→` / `↓` 切换下一张（首尾不循环）。
+  - 在图片区域或底部页码区域滚动鼠标滚轮也可翻页。
+- 文件夹监听：当前目录新增、删除或重命名图片时会自动刷新列表。当前图片仍在时保持选中；被删除时自动选中下一位（末尾则回退到前一位）。
+- 窄屏适配：窗口宽度小于 640px 时，元数据面板以半透明浮层显示在右侧，预览图片撑满窗口并居左显示。
+
+### 复制、格式与隐私
+
+- 点击任意元数据字段、文件名或目录路径即可复制，面板右上角显示 `Copied` / `Failed` badge。
+- 支持格式：JPG、PNG、WebP、HEIC、AVIF、TIFF（能否预览和读取元数据取决于文件本身及系统解码支持）。
+- 不支持 RAW 和视频。
+- 全部通过 Tauri 原生文件系统与剪贴板接口在本地完成，无遥测、无网络请求、无云同步。
+- 单文件可执行程序体积小，Windows 版本约 3.7 MiB。
+
+## 元数据字段
+
+### ComfyUI 字段
+
+| 字段 | 来源 |
+|---|---|
+| Prompt、Negative Prompt、Steps、Sampler、Schedule Type、CFG Scale、Seed、Size | ComfyUI `parameters` 文本 |
+| Workflow Parse | 从 `workflow` / `prompt` PNG 块提取的文本输入框，按节点名称列出 |
+
+### EXIF 字段
+
+`Make`、`Model`、`Lens Model`、`Focal Length`（mm）、`F Number`（f/）、`Exposure Time`（1/250）、`ISO`、`Date Taken`、`Exposure Compensation`、`Flash`、`White Balance`、`Image Width`、`Exif Image Width`、`Exif Image Height`、`GPS Latitude`、`GPS Longitude`、`Software`。
+
+缺失字段显示 `—`；没有可读元数据的 PNG 显示 `No metadata`，不影响预览。
+
+## 使用
+
+1. 启动 promp-t。
+2. 把一张图片拖进窗口。
+3. 在右侧面板查看元数据；展开底部 **Fields** 可增减字段。
+4. 使用方向键或在图片区域 / 页码区域滚动鼠标滚轮切换同文件夹内的图片。
+5. 点击元数据字段、文件名或目录路径即可复制对应内容。
+
+| 操作 | 快捷键 / 手势 |
+|---|---|
+| 上一张图片 | `←` / `↑` 或向上滚动滚轮 |
+| 下一张图片 | `→` / `↓` 或向下滚动滚轮 |
 
 ## 运行依赖
 
-构建产物为单文件可执行程序，已内嵌前端资源和 Rust 代码。最终用户不需要安装 Bun、Node.js、Rust、Python 或 exiftool，也不需要联网。
+发布产物是内嵌前端与 Rust 代码的单文件可执行程序。
 
 | 平台 | 运行依赖 |
 |---|---|
 | Windows | Windows 10/11 x64；Microsoft Edge WebView2 Runtime（Windows 11 通常自带，Windows 10 一般随 Edge 安装；缺失时需手动安装） |
-| macOS | 系统自带 WebKit（WKWebView），无需额外运行时 |
+| macOS | 系统自带 WebKit（`WKWebView`），无需额外运行时 |
 | Linux | WebKitGTK 4.1、GTK 3、librsvg2，以及可用的 X11 或 Wayland 会话；Debian/Ubuntu 可安装 `libwebkit2gtk-4.1-0 libgtk-3-0 librsvg2-2` |
 
 补充说明：
@@ -43,6 +121,23 @@
 - 剪贴板使用操作系统自带剪贴板；图片通过 Tauri 原生文件接口读取，不需要额外服务或命令行工具。
 - Linux 各发行版包名可能不同，例如 Fedora 对应 `webkit2gtk4.1`、`gtk3`、`librsvg2`。
 - HEIC / AVIF 能否预览取决于系统 WebView 的解码支持。
+
+## 常见问题
+
+**怎么查看 ComfyUI PNG 的提示词？**
+把 PNG 拖进 promp-t。如果图片保存了 `parameters` 元数据，Prompt 字段会直接显示；否则请在 **Fields** 中确认 **Workflow Parse** 已开启，它会按节点名称列出保存在 workflow 块中的文本输入框。
+
+**为什么有些 ComfyUI PNG 没有 Prompt 或 parameters？**
+ComfyUI 默认的保存节点不会写入 A1111 风格的 `parameters`。使用 ComfyUI 的 `basic_data_handling/save_IMAGE_to_file` 节点保存图片，可以把优化后的提示词、采样器、种子和尺寸写入 PNG。缺少参数元数据时 promp-t 会给出相应提示。
+
+**为什么 Workflow Parse 显示的提示词可能与最终成图不同？**
+Workflow Parse 列出的是 PNG 中实际保存的文本输入框内容。由 LLM 节点在运行时生成、且从未写回文本输入框的提示词无法从工作流图中还原。
+
+**promp-t 可以离线使用吗？会上传文件吗？**
+可以。promp-t 完全离线运行，只通过 Tauri 原生文件接口读取你拖入的文件；没有遥测、网络请求或云同步。
+
+**可以编辑 EXIF 或转换图片格式吗？**
+不可以。promp-t 刻意保持只读和专注：不支持 EXIF 写入、图库、RAW/视频、缩放或旋转。
 
 ## 开发环境
 
@@ -69,17 +164,18 @@
       xdg-utils
     ```
 
-## 开始
+### 快速开始
 
 ```bash
 bun install
 bun run tauri dev
 ```
 
-仅检查 TypeScript 或只构建前端：
+仅做前端类型检查、代码检查或构建：
 
 ```bash
 bunx tsc --noEmit
+bunx biome check src
 bun run build
 ```
 
@@ -89,14 +185,14 @@ bun run build
 bun run tauri build
 ```
 
-当前配置不生成安装程序，只输出单文件可执行程序：
+当前配置不生成安装包，只输出单文件可执行程序：
 
 - Windows：`src-tauri/target/release/promp-t.exe`
 - macOS / Linux：`src-tauri/target/release/promp-t`
 
 ### 发布
 
-推送 `v*` 标签（如 `v0.1.0`）会触发 `.github/workflows/release.yml`，在 Windows / macOS / Ubuntu 上构建单文件可执行程序并上传到 GitHub Release 草稿。
+推送 `v*` tag（例如 `v0.1.0`）会触发 `.github/workflows/release.yml`，在 Windows / macOS / Ubuntu 上构建单文件可执行程序并上传到 GitHub Release 草稿。
 
 产物体积记录（v0.1.0，Windows release）：
 
@@ -106,28 +202,22 @@ bun run tauri build
 | macOS | 待 GitHub Actions 构建后记录 | — |
 | Linux | 待 GitHub Actions 构建后记录 | — |
 
-## 使用
-
-1. 启动应用，把一张图片拖进窗口。
-2. 右侧面板显示已勾选字段；在面板底部 `Fields` 中可增减字段。
-3. 使用方向键，或在图片区域 / 页码区域滚动鼠标滚轮切换同文件夹内的图片。
-4. 点击元数据字段、文件名或路径可复制对应内容。
-
 ## 项目结构
 
 ```
 src/
-  App.tsx              状态、拖拽、键盘、滚轮与字段持久化
+  App.tsx              状态、拖拽、键盘、滚轮、文件夹监听与字段持久化
   App.css
   components/
     DropZone.tsx       空状态提示
     Preview.tsx        图片预览
-    ExifPanel.tsx      元数据显示、复制与字段勾选
+    ExifPanel.tsx      元数据显示、复制、字段勾选与保存节点提示
   lib/
-    files.ts           同级目录列表、扩展名过滤、自然排序
+    files.ts           同级目录列表、扩展名过滤、自然排序与列表协调
     exif.ts            标准 EXIF 字段定义与 exifr 封装
-    comfy.ts           ComfyUI PNG 元数据解析
-    metadata.ts        EXIF 与 ComfyUI 元数据整合
+    comfy.ts           ComfyUI PNG 文本块读取与 parameters 解析
+    comfyWorkflow.ts   workflow / prompt 图文本输入提取
+    metadata.ts        EXIF 与 ComfyUI 元数据整合及显示字段
     fields.ts          字段选择 localStorage 持久化
     clipboard.ts       剪贴板写入封装
 src-tauri/
@@ -138,9 +228,11 @@ src-tauri/
 
 ## 设计取舍
 
-- 用 exifr 在前端解析标准 EXIF，避免打包 exiftool，省去各平台二进制的维护。
+- 用 exifr 在前端解析标准 EXIF，避免在各平台打包 exiftool 二进制。
 - ComfyUI PNG 的 `parameters` 文本块自行解析，支持 `tEXt` 和未压缩 `iTXt`。
-- 拖拽使用 Tauri 的原生拖放事件以获取文件路径，这是实现“同文件夹翻页”的前提。
+- Workflow Parse 独立放在 `comfyWorkflow.ts`，将 `workflow` / `prompt` 图中的文本输入框作为可选字段展示。
+- 使用 Tauri 文件监听感知目录变化，并与当前选择做协调；窗口重新聚焦时补一次刷新作为兜底。
+- 拖拽使用 Tauri 原生拖放事件获取文件路径，这是实现“同文件夹翻页”的前提。
 - 预览用 `readFile` 生成 Blob URL，无需配置 asset 协议。
 - 使用官方 `@tauri-apps/plugin-clipboard-manager` 保证各平台 WebView 下剪贴板行为一致。
 - 刻意不做编辑、图库、RAW 支持，保持小而快。
@@ -148,10 +240,13 @@ src-tauri/
 ## 已知限制
 
 - 大图（几十 MB）会整文件读入内存。
-- HEIC / AVIF 能否在预览中显示取决于系统 WebView 的解码支持。
+- HEIC / AVIF 能否预览取决于系统 WebView 的解码支持。
 - ComfyUI 压缩的 `iTXt` / `zTXt` 文本块暂不支持解析。
-- 有些平台或应用会在分享/压缩时抹掉元数据，此时只能显示 `No metadata`。
+- Workflow Parse 只列出 PNG 中实际保存的文本输入框；由 LLM 节点动态生成且未写回 widget 的提示词无法还原。
+- 有些平台或应用会在分享/压缩时抹掉元数据，此时面板显示 `No metadata`。
 
 ## 许可证
 
 MIT
+
+如果这个小工具帮到了你，欢迎在 GitHub 点个 ⭐，让更多 ComfyUI 和 AI 绘画用户发现它。

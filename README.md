@@ -1,34 +1,114 @@
-# promp-t
+<p align="center">
+  <img src="design/logo-pt-128.png" width="96" height="96" alt="promp-t — local ComfyUI prompt, PNG metadata and EXIF viewer logo" />
+</p>
 
-A tiny local viewer for image EXIF and ComfyUI metadata. Drop an image to see its preview and selected metadata fields, then browse sibling images in the same folder in natural filename order.
+<h1 align="center">promp-t</h1>
+
+<p align="center">
+  <strong>A tiny, local, offline image metadata viewer for ComfyUI prompts, PNG metadata, and camera EXIF.</strong><br />
+  Drag in an image to read its prompt and generation settings, inspect every text input node from the ComfyUI workflow, browse sibling images with the keyboard, and click any value to copy it.
+</p>
+
+<p align="center">
+  <a href="https://github.com/deadlyedge/prompT/releases/latest"><img src="https://img.shields.io/badge/download-latest%20release-brightgreen" alt="Download latest release" /></a>
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" />
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-informational" alt="Windows, macOS and Linux" />
+  <img src="https://img.shields.io/badge/Tauri-v2-24C8DB?logo=tauri&logoColor=white" alt="Built with Tauri v2" />
+  <img src="https://img.shields.io/badge/offline-100%25%20local-success" alt="100% local and offline" />
+</p>
 
 [中文文档](documents/README.zh-CN.md)
 
-## Why this exists
+<p align="center">
+  <img src="data/screen2026-12-19.jpg" width="600" alt="promp-t screenshot — local ComfyUI PNG metadata viewer showing prompt, sampler settings and workflow text inputs" />
+</p>
 
-When using ComfyUI or other image generation tools, people often enhance prompts with LLMs or prompt-enhancement tools. The enhanced prompt is frequently not saved with the final image, so the prompt and the generated result can drift apart.
+## Download
 
-I use ComfyUI's `basic_data_handling/save_IMAGE_to_file` node to save images with the final prompt preserved. Such PNG metadata is only partially supported by tools like QuickLook and is still cumbersome to inspect, so I built this small viewer. I hope it helps you too.
+Grab a standalone executable from [GitHub Releases](https://github.com/deadlyedge/prompT/releases/latest):
 
-- Stack: Tauri v2 + React + TypeScript + exifr
-- Fully local: no files are uploaded
-- No exiftool dependency; renders with the system WebView; small single-file executable
+| Platform | Release asset |
+|---|---|
+| Windows | `promp-t-windows-x64.exe` |
+| macOS | `promp-t-macos-<arch>` |
+| Linux | `promp-t-linux-x64` |
+
+There is no installer and no account. Launch the executable and drag an image into the window. End users do **not** need Bun, Node.js, Rust, Python, exiftool, or network access — promp-t is fully offline and never uploads your files.
+
+## Why promp-t?
+
+When generating images with ComfyUI or other AI image tools, prompts are often rewritten by LLMs or prompt-enhancement nodes. Those optimized prompts are frequently not saved with the final image, so the prompt and the rendered result drift apart.
+
+I save images with ComfyUI's `basic_data_handling/save_IMAGE_to_file` node so the final prompt and sampler settings are written into the PNG. QuickLook and most image viewers only show limited metadata for those files, so I built this small viewer to make prompts easy to inspect, compare, and copy.
+
+promp-t is a focused desktop companion for:
+
+- **ComfyUI prompt viewer** — read the saved `Prompt`, `Negative Prompt`, `Steps`, `Sampler`, `Schedule Type`, `CFG Scale`, `Seed`, and `Size`.
+- **Workflow text inspector** — parse the PNG `workflow` / `prompt` chunks and list every text input widget by node name.
+- **PNG metadata viewer** — inspect ComfyUI `parameters`, `workflow`, and `prompt` chunks locally.
+- **EXIF viewer** — check camera, lens, exposure, date, GPS, and software fields.
+- **Prompt copy helper** — click any metadata field, filename, or folder path to copy it.
 
 ## Features
 
-- Drag an image in to view its preview and selected EXIF / ComfyUI metadata fields
-- Reads ComfyUI PNG metadata: `Prompt`, `Negative Prompt`, `Steps`, `Sampler`, `Schedule Type`, `CFG Scale`, `Seed`, `Size`
-- `←` / `↑` for previous image, `→` / `↓` for next image (natural filename order, no wrap-around)
-- Mouse wheel over the image area or bottom position area also flips images
-- Expandable `Fields` section in the panel; selections persist in `localStorage`
-- Click any metadata field, filename, or directory path to copy it; a green `Copied` or red `Failed` badge appears in the top-right of the EXIF panel
-- Shows the full filename and its directory path
-- Supported formats: JPG, PNG, WebP, HEIC, AVIF, TIFF (metadata availability depends on the file)
-- RAW images and videos are not supported
+### ComfyUI metadata
 
-## Runtime dependencies
+- Reads A1111-style ComfyUI `parameters` from PNG `tEXt` and uncompressed `iTXt` chunks: `Prompt`, `Negative Prompt`, `Steps`, `Sampler`, `Schedule Type`, `CFG Scale`, `Seed`, `Size`.
+- **Workflow Parse** field (enabled by default): extracts text inputs from the `workflow` (UI graph) or `prompt` (API graph) chunk and lists each one by node name — for example `Prompt #34`, `System Prompt #35`, `StringFormat #36`.
+  - Supports `widgets_values_named`, older positional `widgets_values`, and subgraph definitions.
+  - Skips muted/bypassed nodes, linked widget values (already overridden by a connection), Markdown notes, and JSON-style configuration strings.
+  - UTF-8 aware decoding (with Latin-1 fallback) for Chinese and other non-ASCII prompts.
+- If a PNG has workflow data but no saved `parameters`, the panel shows a hint recommending ComfyUI's `basic_data_handling/save_IMAGE_to_file` node instead of a wall of empty fields.
+- Toggle fields in the collapsible **Fields** section; selections persist in `localStorage`.
 
-The release artifact is a standalone executable with the frontend and Rust code embedded. End users do **not** need Bun, Node.js, Rust, Python, exiftool, or network access.
+### Image browsing and preview
+
+- Drag an image into the window to show a fitted preview and metadata for the same file.
+- Navigate siblings in the same folder in natural filename order (`img2` comes before `img10`):
+  - `←` / `↑` previous image, `→` / `↓` next image (no wrap-around).
+  - Mouse wheel over the image area or the bottom position indicator also navigates.
+- Folder watch: adding, deleting, or renaming images in the open folder refreshes the list automatically. The current image stays selected when possible; if it was deleted, the next image is selected (or the previous one at the end).
+- Responsive narrow layout: below 640px the metadata panel becomes a translucent overlay on the right while the preview fills the window and stays left-aligned.
+
+### Copy, formats and privacy
+
+- Click any metadata field, filename, or directory path to copy it; a `Copied` / `Failed` badge appears at the top-right of the panel.
+- Supported formats: JPG, PNG, WebP, HEIC, AVIF, TIFF (metadata and preview availability depend on the file and system codecs).
+- RAW images and videos are not supported.
+- Everything runs locally through Tauri's native filesystem and clipboard APIs. No telemetry, no network calls, no cloud sync.
+- Small single-file executable; the Windows release is about 3.7 MiB.
+
+## Metadata fields
+
+### ComfyUI fields
+
+| Field | Source |
+|---|---|
+| Prompt, Negative Prompt, Steps, Sampler, Schedule Type, CFG Scale, Seed, Size | ComfyUI `parameters` text |
+| Workflow Parse | Text input widgets from the `workflow` / `prompt` PNG chunks, listed by node name |
+
+### EXIF fields
+
+`Make`, `Model`, `Lens Model`, `Focal Length` (mm), `F Number` (f/), `Exposure Time` (1/250), `ISO`, `Date Taken`, `Exposure Compensation`, `Flash`, `White Balance`, `Image Width`, `Exif Image Width`, `Exif Image Height`, `GPS Latitude`, `GPS Longitude`, `Software`.
+
+Missing fields display `—`; a PNG with no readable metadata shows `No metadata` without breaking the preview.
+
+## Usage
+
+1. Launch promp-t.
+2. Drag an image into the window.
+3. Read the metadata in the right panel; expand **Fields** at the bottom to choose fields.
+4. Use arrow keys or the mouse wheel to browse sibling images in the same folder.
+5. Click a metadata field, filename, or folder path to copy its value.
+
+| Action | Shortcut / gesture |
+|---|---|
+| Previous image | `←` / `↑` or wheel up |
+| Next image | `→` / `↓` or wheel down |
+
+## Runtime requirements
+
+The release artifact is a standalone executable with the frontend and Rust code embedded.
 
 | Platform | Runtime requirements |
 |---|---|
@@ -42,7 +122,26 @@ Notes:
 - Package names vary across Linux distributions (for example, Fedora uses `webkit2gtk4.1`, `gtk3`, `librsvg2`).
 - HEIC / AVIF preview support depends on the system WebView's codecs.
 
-## Development requirements
+## FAQ
+
+**How do I view the prompt of a ComfyUI PNG?**
+Drag the PNG into promp-t. If the image was saved with `parameters` metadata, the Prompt field appears immediately. Otherwise make sure **Workflow Parse** is enabled in **Fields** — it lists the text inputs stored in the workflow chunk by node name.
+
+**Why does a ComfyUI PNG show no Prompt or parameters?**
+The default ComfyUI save node does not write A1111-style `parameters`. Save images with ComfyUI's `basic_data_handling/save_IMAGE_to_file` node to keep the optimized prompt, sampler, seed, and size in the PNG. promp-t shows a hint when parameter metadata is missing.
+
+**Why can Workflow Parse show a different prompt than the final image?**
+Workflow Parse lists the text input widgets actually stored in the PNG. Prompts generated at runtime by an LLM node and never written back to a text widget cannot be recovered from the workflow graph.
+
+**Does promp-t work offline? Is anything uploaded?**
+Yes, it works fully offline. promp-t reads dropped files through Tauri's native filesystem APIs; there is no telemetry, no network access, and no cloud sync.
+
+**Can it edit EXIF or convert images?**
+No. promp-t is intentionally read-only and focused: no EXIF writing, no gallery, no RAW/video support, no zoom or rotation.
+
+## Development
+
+### Requirements
 
 - [Bun](https://bun.sh) 1.4.x (verified with Bun 1.4.4; used for package management and scripts; Node.js / npm / yarn / pnpm are not required)
 - Rust stable (the project uses Rust 2024 edition, requiring Rust 1.85+; verified with 1.100.1)
@@ -67,21 +166,22 @@ Notes:
       xdg-utils
     ```
 
-## Getting started
+### Getting started
 
 ```bash
 bun install
 bun run tauri dev
 ```
 
-Type-check or build only the frontend:
+Type-check, lint, or build only the frontend:
 
 ```bash
 bunx tsc --noEmit
+bunx biome check src
 bun run build
 ```
 
-## Build
+### Build
 
 ```bash
 bun run tauri build
@@ -104,28 +204,22 @@ Recorded artifact size (v0.1.0, Windows release):
 | macOS | To be recorded after GitHub Actions build | — |
 | Linux | To be recorded after GitHub Actions build | — |
 
-## Usage
-
-1. Launch the app and drag an image into the window.
-2. The right panel shows selected metadata fields; expand `Fields` at the bottom to choose fields.
-3. Use the arrow keys, or the mouse wheel over the image / position area, to switch images in the same folder.
-4. Click a metadata field, filename, or path to copy its value.
-
 ## Project structure
 
 ```
 src/
-  App.tsx              State, drag-and-drop, keyboard, wheel, field persistence
+  App.tsx              State, drag-and-drop, keyboard, wheel, folder watch, field persistence
   App.css
   components/
     DropZone.tsx       Empty-state hint
     Preview.tsx        Image preview
-    ExifPanel.tsx      Metadata display, copy, and field selection
+    ExifPanel.tsx      Metadata display, copy, field selection, save-node hint
   lib/
-    files.ts           Sibling listing, extension filtering, natural sort
+    files.ts           Sibling listing, extension filtering, natural sort, listing reconciliation
     exif.ts            Standard EXIF fields and exifr wrapper
-    comfy.ts           ComfyUI PNG metadata parser
-    metadata.ts        EXIF + ComfyUI metadata orchestration
+    comfy.ts           ComfyUI PNG text chunk reader and parameters parser
+    comfyWorkflow.ts   Workflow/prompt graph text input extraction
+    metadata.ts        EXIF + ComfyUI metadata orchestration and display fields
     fields.ts          Field selection persistence in localStorage
     clipboard.ts       Clipboard write wrapper
 src-tauri/
@@ -138,6 +232,8 @@ src-tauri/
 
 - Standard EXIF is parsed on the frontend with exifr, avoiding a bundled exiftool binary on every platform.
 - ComfyUI PNG `parameters` text chunks are parsed in-house; `tEXt` and uncompressed `iTXt` chunks are supported.
+- Workflow Parse lives in a separate module (`comfyWorkflow.ts`) that reads `workflow` and `prompt` graphs and exposes text input widgets as optional fields.
+- Folder changes are detected with Tauri's filesystem watcher and reconciled against the current selection; window focus acts as a refresh fallback.
 - Native Tauri drag-and-drop events are used to obtain file paths, which is required for sibling navigation.
 - Previews use `readFile` + Blob URLs, avoiding asset protocol configuration.
 - The official `@tauri-apps/plugin-clipboard-manager` ensures consistent clipboard behavior across platform WebViews.
@@ -148,9 +244,12 @@ src-tauri/
 - Large images (tens of MB) are read into memory as a whole.
 - HEIC / AVIF preview depends on system WebView decoding support.
 - Compressed ComfyUI `iTXt` / `zTXt` text chunks are not supported yet.
+- Workflow Parse lists stored text widgets; prompts generated dynamically by LLM nodes and never saved as widget values cannot be recovered.
 - Some platforms or apps strip metadata when sharing or compressing images; the panel then shows `No metadata`.
 
 ## License
 
 MIT
+
+If promp-t saves you time, a ⭐ on GitHub helps other ComfyUI and AI-art users find it.
 
