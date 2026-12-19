@@ -94,7 +94,7 @@ src-tauri/
 - ComfyUI 字段与解析逻辑集中在 `lib/comfy.ts`，同时支持 PNG `tEXt` 与未压缩 `iTXt` 文本块。
 - `lib/metadata.ts` 统一整合 EXIF 与 ComfyUI 元数据。
 - 没有该字段则显示 `—`。
-- 勾选状态以 `string[]` 存入 `localStorage`，key 为 `exif-viewer:fields`。
+- 勾选状态以 `string[]` 存入 `localStorage`，key 为 `promp-t:fields`。
 - 格式化：`ExposureTime` 显示为 `1/250`，`FNumber` 显示为 `f/2.8`，`FocalLength` 加 `mm`。
 - 解析失败时显示 `No metadata`，预览仍然正常显示。
 - 测试文件在 `data/` 中。

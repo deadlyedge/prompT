@@ -93,7 +93,7 @@ src-tauri/
 - ComfyUI fields and parsing live in `lib/comfy.ts`, supporting PNG `tEXt` and uncompressed `iTXt` chunks.
 - `lib/metadata.ts` combines EXIF and ComfyUI metadata.
 - Missing fields display `—`.
-- Selection is stored as `string[]` in `localStorage` under `exif-viewer:fields`.
+- Selection is stored as `string[]` in `localStorage` under `promp-t:fields`.
 - Formatting: `ExposureTime` as `1/250`, `FNumber` as `f/2.8`, `FocalLength` with `mm`.
 - On parse failure show `No metadata`; preview still works.
 - Test files live in `data/`.

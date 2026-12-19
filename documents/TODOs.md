@@ -1,2 +1,3 @@
-- 有的comfy png文件并未保存单独的提示词，尝试从‘prompt’和‘workflow’字段中挖掘更多可用提示词信息。尤其是常用的文本输入节点。
-- 当文件夹中有文件被删除或添加，应该有刷新机制。
+- 拖入不支持的文件应有反馈，同时不应继续扫描该文件夹
+- fields 改名叫settings，尝试添加always on top开关在fields之前。如需保存设置，尝试%USERPROFILE%/.config/prompT或其他系统的用户文件夹。如果可能还是保存在localstorage。
+- 在exif区域最下方，path后面，添加一个区域，点击复制workflow+prompt。将正向提示词和负向提示词加入一个文本或说明节点，加入原workflow，并复制到剪贴板，可用于comfyui粘贴。

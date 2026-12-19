@@ -18,7 +18,7 @@
 ## 阶段 0:脚手架
 
 任务:
-1. `bun create tauri-app`,选 React + TypeScript,包管理选 bun,项目名 `mini-exif-viewer`。
+1. `bun create tauri-app`,选 React + TypeScript,包管理选 bun,项目名 `promp-t`。
 2. 安装依赖:`bun add exifr @tauri-apps/plugin-fs`。
 3. 在 `src-tauri` 中添加 fs 插件(`cargo add tauri-plugin-fs`),并在 `lib.rs` 中注册 `tauri_plugin_fs::init()`。
 4. 删除模板里的示例代码(greet 命令、logo、示例 CSS)。

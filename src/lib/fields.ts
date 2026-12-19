@@ -1,10 +1,10 @@
 import { WORKFLOW_PARSE_KEY } from './comfyWorkflow'
 import { ALL_FIELDS, INITIAL_FIELD_KEYS } from './metadata'
 
-export const FIELDS_STORAGE_KEY = 'exif-viewer:fields'
+export const FIELDS_STORAGE_KEY = 'promp-t:fields'
 
 // Older saved selections predate the Workflow Parse field, so enable it once.
-const WORKFLOW_DEFAULT_MIGRATION_KEY = 'exif-viewer:fields-workflow-default'
+const WORKFLOW_DEFAULT_MIGRATION_KEY = 'promp-t:fields-workflow-default'
 
 function defaultKeys(): string[] {
 	return [...INITIAL_FIELD_KEYS]
