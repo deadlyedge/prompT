@@ -5,6 +5,7 @@
 	color-scheme: light dark;
 	--bg: #f4f4f4;
 	--panel-bg: #ffffff;
+	--overlay-bg: rgba(255, 255, 255, 0.75);
 	--border: #dcdcdc;
 	--text: #1c1c1c;
 	--muted: #707070;
@@ -17,6 +18,7 @@
 	:root {
 		--bg: #1c1c1c;
 		--panel-bg: #242424;
+		--overlay-bg: rgba(36, 36, 36, 0.5);
 		--border: #383838;
 		--text: #e6e6e6;
 		--muted: #9b9b9b;
@@ -45,6 +47,7 @@ body {
 }
 
 .app {
+	position: relative;
 	display: flex;
 	height: 100vh;
 	overflow: hidden;
@@ -56,7 +59,7 @@ body {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	padding: 16px;
+	padding: 0px;
 }
 
 .preview-image {
@@ -247,4 +250,21 @@ button.exif-row {
 
 .field-option input {
 	margin: 0;
+}
+
+@media (max-width: 639px) {
+	.preview-area {
+		padding: 0;
+		justify-content: flex-start;
+	}
+
+	.exif-panel {
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 5;
+		background: var(--overlay-bg);
+		backdrop-filter: blur(5px);
+	}
 }

@@ -15,7 +15,7 @@
         "title": "promp-t",
         "width": 800,
         "height": 600,
-        "minWidth": 640,
+        "minWidth": 360,
         "minHeight": 480
       }
     ],
