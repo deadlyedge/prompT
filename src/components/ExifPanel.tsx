@@ -1,9 +1,4 @@
-import {
-	type WheelEvent as ReactWheelEvent,
-	useCallback,
-	useEffect,
-	useState,
-} from 'react'
+import { useCallback } from 'react'
 import {
 	EMPTY_VALUE,
 	FEEDBACK_COPIED,
@@ -14,30 +9,23 @@ import {
 	LOADING_TEXT,
 	type MetadataField,
 	type MetadataFieldGroup,
-	NAVIGATION_DELTA_NEXT,
-	NAVIGATION_DELTA_PREVIOUS,
 	PANEL_COPY_HINT,
 	PANEL_DROP_HINT,
 	PANEL_DROP_TITLE,
-	PANEL_FILENAME_LABEL,
 	PANEL_NO_METADATA,
-	PANEL_PATH_LABEL,
 	PANEL_SAVE_HINT_NODE,
 	PANEL_SAVE_HINT_PREFIX,
 	PANEL_SAVE_HINT_SUFFIX,
 	PANEL_TITLE_METADATA,
-	PANEL_WORKFLOW_ROW_LABEL,
-	PANEL_WORKFLOW_ROW_VALUE,
-	SETTINGS_ALWAYS_ON_TOP_LABEL,
-	SETTINGS_FIELDS_TITLE,
-	SETTINGS_TITLE,
 	WORKFLOW_COPY_STATUS_NO_WORKFLOW,
 } from '../constants'
 import { copyText } from '../lib/clipboard'
 import { formatValue } from '../lib/exif'
-import { basename, dirname } from '../lib/files'
+import { useWheelNavigation } from '../lib/wheelNavigation'
 import { buildWorkflowCopy } from '../lib/workflowCopy'
 import type { FeedbackKind } from './FeedbackBadge'
+import { FieldSettings } from './FieldSettings'
+import { FileInfoRows } from './FileInfoRows'
 
 interface ExifPanelProps {
 	fields: readonly MetadataField[]
@@ -74,14 +62,6 @@ export function ExifPanel({
 	position,
 	showSaveHint,
 }: ExifPanelProps) {
-	const selected = new Set(selectedKeys)
-	const hasFile = filePath !== null
-	const [settingsOpen, setSettingsOpen] = useState(!hasFile)
-
-	useEffect(() => {
-		setSettingsOpen(!hasFile)
-	}, [hasFile])
-
 	const handleCopy = useCallback(
 		(value: string) => {
 			if (value === EMPTY_VALUE || value === '') return
@@ -104,12 +84,7 @@ export function ExifPanel({
 			.catch(() => onFeedback(FEEDBACK_KIND_ERROR, FEEDBACK_FAILED))
 	}, [imageBytes, onFeedback])
 
-	const handlePositionWheel = (event: ReactWheelEvent<HTMLDivElement>) => {
-		if (event.deltaY === 0) return
-		onNavigate(
-			event.deltaY > 0 ? NAVIGATION_DELTA_NEXT : NAVIGATION_DELTA_PREVIOUS,
-		)
-	}
+	const handlePositionWheel = useWheelNavigation(onNavigate)
 
 	return (
 		<aside className="exif-panel">
@@ -178,84 +153,21 @@ export function ExifPanel({
 						<p className="panel-drop-hint">{PANEL_DROP_HINT}</p>
 					</>
 				)}
-				<details
-					className="field-settings"
-					open={settingsOpen}
-					onToggle={(event) => setSettingsOpen(event.currentTarget.open)}
-				>
-					<summary className="field-settings-title">{SETTINGS_TITLE}</summary>
-					<div className="field-options">
-						<label className="field-option">
-							<input
-								type="checkbox"
-								checked={alwaysOnTop}
-								onChange={(event) =>
-									onToggleAlwaysOnTop(event.currentTarget.checked)
-								}
-							/>
-							<span>{SETTINGS_ALWAYS_ON_TOP_LABEL}</span>
-						</label>
-						<div className="settings-divider" />
-						<div className="settings-section-title">
-							{SETTINGS_FIELDS_TITLE}
-						</div>
-						{fieldGroups.map((group) => (
-							<div
-								className={
-									group.separated
-										? 'settings-group settings-group-divided'
-										: 'settings-group'
-								}
-								key={group.key}
-							>
-								<div className="settings-group-title">{group.label}</div>
-								{group.fields.map((field) => (
-									<label className="field-option" key={field.key}>
-										<input
-											type="checkbox"
-											checked={selected.has(field.key)}
-											onChange={(event) =>
-												onToggleField(field.key, event.currentTarget.checked)
-											}
-										/>
-										<span>{field.label}</span>
-									</label>
-								))}
-							</div>
-						))}
-					</div>
-				</details>
+				<FieldSettings
+					hasFile={filePath !== null}
+					fieldGroups={fieldGroups}
+					selectedKeys={selectedKeys}
+					alwaysOnTop={alwaysOnTop}
+					onToggleAlwaysOnTop={onToggleAlwaysOnTop}
+					onToggleField={onToggleField}
+				/>
 				{filePath && (
-					<div className="exif-file-info">
-						<button
-							type="button"
-							className="exif-row exif-row-copyable"
-							title={PANEL_COPY_HINT}
-							onClick={() => handleCopy(basename(filePath))}
-						>
-							<span className="exif-row-label">{PANEL_FILENAME_LABEL}</span>
-							<span className="exif-row-value">{basename(filePath)}</span>
-						</button>
-						<button
-							type="button"
-							className="exif-row exif-row-copyable"
-							title={PANEL_COPY_HINT}
-							onClick={() => handleCopy(dirname(filePath))}
-						>
-							<span className="exif-row-label">{PANEL_PATH_LABEL}</span>
-							<span className="exif-row-value">{dirname(filePath)}</span>
-						</button>
-						<button
-							type="button"
-							className="exif-row exif-row-copyable"
-							title={PANEL_COPY_HINT}
-							disabled={imageBytes === null}
-							onClick={handleCopyWorkflow}
-						>
-							<span className="exif-row-label">{PANEL_WORKFLOW_ROW_LABEL}</span>
-							<span className="exif-row-value">{PANEL_WORKFLOW_ROW_VALUE}</span>
-						</button>
-					</div>
+					<FileInfoRows
+						filePath={filePath}
+						imageBytes={imageBytes}
+						onCopy={handleCopy}
+						onCopyWorkflow={handleCopyWorkflow}
+					/>
 				)}
 			</div>
 			{position && (

@@ -10,8 +10,9 @@
 	--text: #1c1c1c;
 	--muted: #707070;
 	--error: #c62828;
-	--success: #29b166;
+	--success: #18794e;
 	--badge-error: #ac213d;
+	--focus-ring: #1a73e8;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,8 +24,9 @@
 		--text: #e6e6e6;
 		--muted: #9b9b9b;
 		--error: #ff6b6b;
-		--success: #29b166;
+		--success: #18794e;
 		--badge-error: #ac213d;
+		--focus-ring: #8ab4f8;
 	}
 }
 
@@ -123,7 +125,7 @@ body {
 	max-width: min(480px, calc(100% - 32px));
 	padding: 4px 12px;
 	border-radius: 999px;
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 600;
 	line-height: 1.5;
 	color: #ffffff;
@@ -149,7 +151,7 @@ body {
 .exif-position {
 	padding: 10px 16px;
 	border-top: 1px solid var(--border);
-	font-size: 10px;
+	font-size: 11px;
 	color: var(--muted);
 	text-align: center;
 }
@@ -240,7 +242,7 @@ button.exif-row:disabled {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	font-size: 8px;
+	font-size: 10px;
 	color: var(--muted);
 	text-transform: lowercase;
 }
@@ -249,6 +251,12 @@ button.exif-row:disabled {
 	font-size: 13px;
 	white-space: pre-wrap;
 	word-break: break-word;
+}
+
+.exif-error,
+.exif-hint,
+.exif-row-value {
+	user-select: text;
 }
 
 .field-settings {
@@ -286,7 +294,7 @@ button.exif-row:disabled {
 }
 
 .settings-section-title {
-	font-size: 10px;
+	font-size: 11px;
 	font-weight: 600;
 	letter-spacing: 0.06em;
 	text-transform: uppercase;
@@ -307,7 +315,7 @@ button.exif-row:disabled {
 
 .settings-group-title {
 	padding-left: 2px;
-	font-size: 9px;
+	font-size: 10px;
 	font-weight: 600;
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
@@ -324,6 +332,13 @@ button.exif-row:disabled {
 
 .field-option input {
 	margin: 0;
+}
+
+button.exif-row:focus-visible,
+.field-settings-title:focus-visible,
+.field-option input:focus-visible {
+	outline: 2px solid var(--focus-ring);
+	outline-offset: 2px;
 }
 
 @media (max-width: 639px) {

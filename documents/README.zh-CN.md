@@ -237,7 +237,7 @@ bun run tauri build
 
 ```
 src/
-  App.tsx              状态、拖拽、键盘、滚轮、文件夹监听、反馈与设置
+  App.tsx              组合功能 hooks 与双栏布局
   App.css
   constants.ts         共享应用、格式、解析、字段与 UI 常量
   assets/
@@ -246,7 +246,17 @@ src/
     DropZone.tsx       空状态品牌区（图标、名称、说明）
     Preview.tsx        图片预览
     ExifPanel.tsx      常驻面板：拖入说明、元数据、Settings、文件信息、workflow 复制
+    FieldSettings.tsx  可折叠 Settings / Fields 勾选分组
+    FileInfoRows.tsx   Filename、Path 与 Workflow + Prompt 复制行
     FeedbackBadge.tsx  顶部居中 5 秒反馈 badge
+  hooks/
+    useFeedback.ts     临时反馈 badge 状态与计时器
+    useSelectedFields.ts  字段选择状态与 localStorage 持久化
+    useAlwaysOnTop.ts  Always on top 状态、Tauri 同步与持久化
+    useFolderListing.ts  同级列表、翻页、文件夹监听与焦点刷新
+    useImageLoader.ts  图片字节、预览 URL 与元数据加载
+    useDragDrop.ts     拖放注册与路径校验
+    useKeyboardNavigation.ts  全局方向键翻页
   lib/
     files.ts           同级目录列表、扩展名过滤、自然排序与列表协调
     exif.ts            标准 EXIF 解析与值格式化
@@ -257,6 +267,7 @@ src/
     fields.ts          字段选择 localStorage 持久化
     settings.ts        Always on top localStorage 持久化
     clipboard.ts       剪贴板写入封装
+    wheelNavigation.ts 滚轮手势节流与 deltaMode 归一化
 tests/
   *.test.ts            解析、元数据缓存、workflow 复制与路径辅助函数的 Bun 测试
 src-tauri/

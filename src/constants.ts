@@ -5,6 +5,12 @@ export const FEEDBACK_DURATION_MS = 5000
 export const FOLDER_WATCH_DELAY_MS = 300
 export const NAVIGATION_DELTA_PREVIOUS = -1
 export const NAVIGATION_DELTA_NEXT = 1
+export const WHEEL_NAVIGATION_THRESHOLD = 40
+export const WHEEL_GESTURE_IDLE_MS = 150
+export const WHEEL_LINE_DELTA_PX = 16
+export const WHEEL_PAGE_DELTA_PX = 400
+export const WHEEL_DELTA_MODE_LINE = 1
+export const WHEEL_DELTA_MODE_PAGE = 2
 
 // Persistence
 export const FIELDS_STORAGE_KEY = 'promp-t:fields'

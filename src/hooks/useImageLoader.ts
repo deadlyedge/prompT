@@ -1,0 +1,150 @@
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { readFile } from '@tauri-apps/plugin-fs'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { APP_NAME, ERROR_READ_FILE_PREFIX, ERROR_UNKNOWN } from '../constants'
+import { basename, mimeForPath } from '../lib/files'
+import { readMetadata } from '../lib/metadata'
+
+function describeError(error: unknown): string {
+	if (error instanceof Error) return error.message
+	if (typeof error === 'string') return error
+	return ERROR_UNKNOWN
+}
+
+export function useImageLoader(currentPath: string | undefined): {
+	filePath: string | null
+	previewUrl: string | null
+	imageBytes: Uint8Array<ArrayBuffer> | null
+	exif: Record<string, unknown> | null
+	error: string | null
+	loading: boolean
+	metadataLoading: boolean
+} {
+	const [filePath, setFilePath] = useState<string | null>(null)
+	const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+	const [imageBytes, setImageBytes] = useState<Uint8Array<ArrayBuffer> | null>(
+		null,
+	)
+	const [exif, setExif] = useState<Record<string, unknown> | null>(null)
+	const [error, setError] = useState<string | null>(null)
+	const [loading, setLoading] = useState(false)
+	const [metadataLoading, setMetadataLoading] = useState(false)
+	const requestIdRef = useRef(0)
+	const previewUrlRef = useRef<string | null>(null)
+
+	const clearPreview = useCallback(() => {
+		if (previewUrlRef.current) {
+			URL.revokeObjectURL(previewUrlRef.current)
+			previewUrlRef.current = null
+		}
+		setPreviewUrl(null)
+	}, [])
+
+	const replacePreview = useCallback((url: string) => {
+		if (previewUrlRef.current) {
+			URL.revokeObjectURL(previewUrlRef.current)
+		}
+		previewUrlRef.current = url
+		setPreviewUrl(url)
+	}, [])
+
+	useEffect(() => {
+		const requestId = ++requestIdRef.current
+		setError(null)
+		setExif(null)
+		setMetadataLoading(false)
+		clearPreview()
+
+		if (currentPath === undefined) {
+			setFilePath(null)
+			setImageBytes(null)
+			setLoading(false)
+			void getCurrentWindow()
+				.setTitle(APP_NAME)
+				.catch(() => {})
+			return () => {
+				requestIdRef.current++
+			}
+		}
+
+		setLoading(true)
+		setFilePath(currentPath)
+		setImageBytes(null)
+
+		void (async () => {
+			let bytes: Uint8Array<ArrayBuffer>
+			try {
+				bytes = await readFile(currentPath)
+			} catch (err) {
+				if (requestId === requestIdRef.current) {
+					setLoading(false)
+					setError(`${ERROR_READ_FILE_PREFIX}: ${describeError(err)}`)
+				}
+				return
+			}
+			if (requestId !== requestIdRef.current) return
+
+			void getCurrentWindow()
+				.setTitle(basename(currentPath))
+				.catch(() => {})
+			replacePreview(
+				URL.createObjectURL(
+					new Blob([bytes], { type: mimeForPath(currentPath) }),
+				),
+			)
+			setImageBytes(bytes)
+			setMetadataLoading(true)
+			setLoading(false)
+		})()
+
+		return () => {
+			requestIdRef.current++
+		}
+	}, [currentPath, clearPreview, replacePreview])
+
+	useEffect(() => {
+		if (imageBytes === null) {
+			setExif(null)
+			setMetadataLoading(false)
+			return
+		}
+		let cancelled = false
+		setExif(null)
+		setMetadataLoading(true)
+		void readMetadata(imageBytes)
+			.then((parsed) => {
+				if (!cancelled) {
+					setExif(parsed)
+					setMetadataLoading(false)
+				}
+			})
+			.catch(() => {
+				if (!cancelled) {
+					setExif(null)
+					setMetadataLoading(false)
+				}
+			})
+		return () => {
+			cancelled = true
+		}
+	}, [imageBytes])
+
+	useEffect(() => {
+		return () => {
+			if (previewUrlRef.current) {
+				URL.revokeObjectURL(previewUrlRef.current)
+				previewUrlRef.current = null
+			}
+		}
+	}, [])
+
+	return {
+		filePath,
+		previewUrl,
+		imageBytes,
+		exif,
+		error,
+		loading,
+		metadataLoading,
+	}
+}

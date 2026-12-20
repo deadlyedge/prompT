@@ -239,7 +239,7 @@ Recorded artifact size (v0.1.0, Windows release):
 
 ```
 src/
-  App.tsx              State, drag-and-drop, keyboard, wheel, folder watch, feedback, settings
+  App.tsx              Composes feature hooks and two-column layout
   App.css
   constants.ts         Shared app, format, parser, field, and UI constants
   assets/
@@ -248,7 +248,17 @@ src/
     DropZone.tsx       Empty-state brand panel (logo, name, tagline)
     Preview.tsx        Image preview
     ExifPanel.tsx      Always-visible panel: drop hint, metadata, Settings, file info, workflow copy
+    FieldSettings.tsx  Collapsible Settings/Fields checkbox groups
+    FileInfoRows.tsx   Filename, Path, and Workflow + Prompt copy rows
     FeedbackBadge.tsx  Top-center 5-second feedback badge
+  hooks/
+    useFeedback.ts     Transient feedback badge state and timer
+    useSelectedFields.ts  Field selection state and localStorage persistence
+    useAlwaysOnTop.ts  Always-on-top state, Tauri sync, and persistence
+    useFolderListing.ts  Sibling listing, navigation, folder watch, focus refresh
+    useImageLoader.ts  Image bytes, preview URL, and metadata loading
+    useDragDrop.ts     Drag-drop registration and path validation
+    useKeyboardNavigation.ts  Global arrow-key navigation
   lib/
     files.ts           Sibling listing, extension filtering, natural sort, listing reconciliation
     exif.ts            Standard EXIF parsing and value formatting
@@ -259,6 +269,7 @@ src/
     fields.ts          Field selection persistence in localStorage
     settings.ts        Always-on-top persistence in localStorage
     clipboard.ts       Clipboard write wrapper
+    wheelNavigation.ts Wheel gesture throttling and delta normalization
 tests/
   *.test.ts            Bun tests for parsing, metadata cache, workflow copy, and path helpers
 src-tauri/

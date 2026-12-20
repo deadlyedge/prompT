@@ -57,11 +57,22 @@ src/
     fields.ts     Field selection persistence in localStorage
     settings.ts   Always-on-top setting persistence in localStorage
     clipboard.ts  Clipboard write wrapper
+    wheelNavigation.ts  Wheel gesture throttling and delta normalization
   components/
     DropZone.tsx  Empty-state brand panel (logo, name, tagline)
     Preview.tsx
     ExifPanel.tsx  Always-visible panel: drop hint, metadata, Settings, file info
+    FieldSettings.tsx  Collapsible Settings/Fields checkbox groups
+    FileInfoRows.tsx  Filename, Path, and Workflow + Prompt copy rows
     FeedbackBadge.tsx  Top-center 5-second feedback badge
+  hooks/
+    useFeedback.ts  Transient feedback badge state and timer
+    useSelectedFields.ts  Field selection state and localStorage persistence
+    useAlwaysOnTop.ts  Always-on-top state, Tauri sync, and persistence
+    useFolderListing.ts  Sibling listing, navigation, folder watch, focus refresh
+    useImageLoader.ts  Image bytes, preview URL, and metadata loading
+    useDragDrop.ts  Drag-drop registration and path validation
+    useKeyboardNavigation.ts  Global arrow-key navigation
 tests/
   *.test.ts     Bun tests for parsing, metadata cache, workflow copy, and path helpers
 src-tauri/
@@ -86,7 +97,7 @@ src-tauri/
 - Sort with `localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })` so `img2` comes before `img10`.
 - Store `files: string[]` and `index: number`.
 - Keyboard: `ArrowLeft/ArrowUp` previous, `ArrowRight/ArrowDown` next; do not wrap past either end.
-- Mouse wheel over the image area and bottom position area also navigates.
+- Mouse wheel over the image area and bottom position area also navigates; wheel input is normalized by `deltaMode` and throttled per gesture so trackpad swipes do not jump multiple images.
 - Register `keydown` on `window` once and remove it on unmount.
 - Handle both `\` and `/` path separators (Windows/macOS/Linux).
 
@@ -143,6 +154,7 @@ src-tauri/
 - Enable `core:default`, `core:window:allow-set-title`, `core:window:allow-set-always-on-top`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`.
 - Keep the static fs scope narrow; on drop, dynamically allow the dropped file's parent directory (non-recursive) on the Rust side.
 - Do not enable shell, http, or file-write permissions.
+- Keep `app.security.csp` strict for production (`default-src 'self'`, `connect-src ipc: http://ipc.localhost`, `img-src 'self' blob: data:`); `devCsp` only relaxes Vite dev server/HMR.
 
 ## Development commands
 
