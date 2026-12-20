@@ -17,11 +17,11 @@ function replaceFirst(
 	replacement: string,
 ): void {
 	const source = readFileSync(path, 'utf8')
-	const next = source.replace(pattern, replacement)
-	if (next === source) {
+	if (!pattern.test(source)) {
 		throw new Error(`Version pattern not found in ${path}`)
 	}
-	writeFileSync(path, next)
+	const next = source.replace(pattern, replacement)
+	if (next !== source) writeFileSync(path, next)
 }
 
 // Cargo and Tauri require strict SemVer, which forbids leading zeros in numeric
