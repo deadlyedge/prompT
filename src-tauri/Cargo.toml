@@ -1,6 +1,6 @@
 [package]
 name = "promp-t"
-version = "0.1.0"
+version = "26.12.4"
 description = "A Tauri App for showing prompts of a comfy generated image"
 authors = ["xdream"]
 edition = "2024"
