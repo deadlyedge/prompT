@@ -1,10 +1,8 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { useEffect } from 'react'
-import {
-	FEEDBACK_KIND_ERROR,
-	FEEDBACK_UNSUPPORTED_FILE_TYPE,
-} from '../constants'
-import { getExtension, isFilePath, isSupportedImage } from '../lib/files'
+import { FEEDBACK_KIND_ERROR } from '../constants'
+import { validateDroppedPath } from '../lib/dropValidation'
+import { isFilePath } from '../lib/files'
 import type { ShowFeedback } from './useFeedback'
 
 export function useDragDrop(
@@ -16,22 +14,12 @@ export function useDragDrop(
 		let unlisten: (() => void) | undefined
 
 		const handleDrop = async (path: string) => {
-			if (!isSupportedImage(path)) {
-				const extension = getExtension(path)
-				showFeedback(
-					FEEDBACK_KIND_ERROR,
-					extension
-						? `${FEEDBACK_UNSUPPORTED_FILE_TYPE}: .${extension}`
-						: FEEDBACK_UNSUPPORTED_FILE_TYPE,
-				)
+			const result = await validateDroppedPath(path, isFilePath)
+			if (!result.ok) {
+				showFeedback(FEEDBACK_KIND_ERROR, result.message)
 				return
 			}
-			const isFile = await isFilePath(path).catch(() => false)
-			if (!isFile) {
-				showFeedback(FEEDBACK_KIND_ERROR, FEEDBACK_UNSUPPORTED_FILE_TYPE)
-				return
-			}
-			await selectDroppedFile(path)
+			await selectDroppedFile(result.path)
 		}
 
 		const setup = async () => {

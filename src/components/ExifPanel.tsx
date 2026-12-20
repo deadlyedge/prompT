@@ -160,6 +160,7 @@ export function ExifPanel({
 					alwaysOnTop={alwaysOnTop}
 					onToggleAlwaysOnTop={onToggleAlwaysOnTop}
 					onToggleField={onToggleField}
+					onCopy={handleCopy}
 				/>
 				{filePath && (
 					<FileInfoRows

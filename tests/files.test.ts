@@ -3,6 +3,7 @@ import { DEFAULT_MIME_TYPE, NATURAL_SORT_OPTIONS } from '../src/constants'
 import {
 	basename,
 	dirname,
+	findPathIndex,
 	getExtension,
 	isSupportedExtension,
 	isSupportedImage,
@@ -62,6 +63,14 @@ describe('image format helpers', () => {
 			a.localeCompare(b, undefined, NATURAL_SORT_OPTIONS),
 		)
 		expect(sorted).toEqual(['img1.png', 'img2.png', 'img10.png'])
+	})
+
+	test('findPathIndex prefers exact matches and unique case-insensitive matches', () => {
+		expect(findPathIndex(['C:/a.png', 'C:/b.png'], 'C:/b.png')).toBe(1)
+		expect(findPathIndex(['C:/A.png', 'C:/B.png'], 'c:/a.png')).toBe(0)
+		expect(findPathIndex(['C:/A.png', 'C:/a.png'], 'C:/a.png')).toBe(1)
+		expect(findPathIndex(['C:/A.png', 'C:/a.png'], 'c:/a.png')).toBe(-1)
+		expect(findPathIndex(['C:/A.png', 'C:/a.png'], 'C:/b.png')).toBe(-1)
 	})
 })
 

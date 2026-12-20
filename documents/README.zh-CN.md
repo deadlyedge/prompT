@@ -62,6 +62,7 @@ promp-t 适合这些场景：
   - 使用 UTF-8 解码（非法 UTF-8 时回退 Latin-1），正常显示中文及其他非 ASCII 提示词。
 - 如果 PNG 只有 workflow 数据、没有保存 `parameters`，面板会显示提示，建议使用 ComfyUI 的 `basic_data_handling/save_IMAGE_to_file` 节点，而不是显示一排空值。
 - **Settings** 区域包含 `Always on top` 开关与按 `Parameter`、`Workflow`、`General` 分组并带分割线的字段勾选列表；空状态默认展开，拖入图片后默认折叠。设置自动保存到 `localStorage`。
+- Settings 底部的 **About** 区域显示应用版本、GitHub 仓库地址与最新 Release 地址，点击一行即可复制。
 
 ### 空状态、反馈与设置
 
@@ -84,7 +85,7 @@ promp-t 适合这些场景：
 - 把图片拖入窗口即可显示自适应预览和同一文件的元数据。
 - 按自然文件名排序（`img2` 排在 `img10` 之前）浏览同目录图片：
   - `←` / `↑` 切换上一张，`→` / `↓` 切换下一张（首尾不循环）。
-  - 在图片区域或底部页码区域滚动鼠标滚轮也可翻页。
+  - 在图片区域或底部页码区域滚动鼠标滚轮也可翻页（按手势节流并归一化 `deltaMode`）。
 - 文件夹监听：当前目录新增、删除或重命名图片时会自动刷新列表。当前图片仍在时保持选中；被删除时自动选中下一位（末尾则回退到前一位）。
 - 窄屏适配：窗口宽度小于 640px 时，元数据面板以半透明浮层显示在右侧，预览图片撑满窗口并居左显示。
 
@@ -192,11 +193,10 @@ bun install
 bun run tauri dev
 ```
 
-仅做前端类型检查、代码检查或构建：
+仅做前端检查或构建：
 
 ```bash
-bunx tsc --noEmit
-bunx biome check src
+bun run check   # Biome + TypeScript + Bun 测试
 bun run build
 ```
 
@@ -215,6 +215,8 @@ bun run tauri build
 
 `.github/workflows/release.yml` 会在 Windows / macOS / Ubuntu 上构建单文件可执行程序并上传到 GitHub Release 草稿。
 
+每次推送到 `main` 还会运行 `.github/workflows/auto-version.yml`：根据已有 git tag 和 GitHub Release 计算下一个 `YY.MM.N` 版本，更新版本文件，并在有变化时以 `[skip ci]` 提交版本号更新。该工作流需要 Actions 具备向 `main` 推送的写权限。
+
 触发发布有两种方式：
 
 1. **手动触发并自动生成版本号** —— 在 `main` 分支打开 **Actions → Release → Run workflow**，版本号输入框留空即可。工作流会自动生成日历版本号 `YY.MM.N`（例如 `v26.12.1`），其中 `N` 取当月已有 `vYY.MM.*` tag 的最大序号 +1；也可以手动填写版本号覆盖（如 `26.12.2`）。该格式符合 SemVer，可直接用于 Cargo 与 Tauri；构建时会同步更新 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`，发布产物文件名也会带有版本号（如 `promp-t-26.12.1-windows-x64.exe`）。
@@ -225,11 +227,11 @@ bun run tauri build
    git push origin v0.2.0
    ```
 
-产物体积记录（v0.1.0，Windows release）：
+产物体积记录（Windows release）：
 
 | 平台 | 产物 | 大小 |
 |---|---|---|
-| Windows | `promp-t.exe` | 3.65 MiB（3,829,760 字节） |
+| Windows | `promp-t.exe` | 3.67 MiB（3,849,728 字节） |
 | macOS | 待 GitHub Actions 构建后记录 | — |
 | Linux | 待 GitHub Actions 构建后记录 | — |
 
@@ -239,14 +241,14 @@ bun run tauri build
 src/
   App.tsx              组合功能 hooks 与双栏布局
   App.css
-  constants.ts         共享应用、格式、解析、字段与 UI 常量
+  constants.ts         共享应用元数据、格式、解析、字段与 UI 文案
   assets/
     logo-pt-128.png    空状态图标
   components/
     DropZone.tsx       空状态品牌区（图标、名称、说明）
     Preview.tsx        图片预览
     ExifPanel.tsx      常驻面板：拖入说明、元数据、Settings、文件信息、workflow 复制
-    FieldSettings.tsx  可折叠 Settings / Fields 勾选分组
+    FieldSettings.tsx  可折叠 Settings / Fields 勾选分组与 About 信息
     FileInfoRows.tsx   Filename、Path 与 Workflow + Prompt 复制行
     FeedbackBadge.tsx  顶部居中 5 秒反馈 badge
   hooks/
@@ -258,7 +260,7 @@ src/
     useDragDrop.ts     拖放注册与路径校验
     useKeyboardNavigation.ts  全局方向键翻页
   lib/
-    files.ts           同级目录列表、扩展名过滤、自然排序与列表协调
+    files.ts           同级目录列表、路径/扩展名匹配、自然排序与列表协调
     exif.ts            标准 EXIF 解析与值格式化
     comfy.ts           ComfyUI PNG 文本块读取与 parameters 解析
     comfyWorkflow.ts   workflow / prompt 图文本输入提取
@@ -267,6 +269,7 @@ src/
     fields.ts          字段选择 localStorage 持久化
     settings.ts        Always on top localStorage 持久化
     clipboard.ts       剪贴板写入封装
+    dropValidation.ts  拖入路径校验（扩展名 + 真实文件检查）
     wheelNavigation.ts 滚轮手势节流与 deltaMode 归一化
 tests/
   *.test.ts            解析、元数据缓存、workflow 复制与路径辅助函数的 Bun 测试
@@ -278,17 +281,13 @@ src-tauri/
 
 ## 设计取舍
 
-- 用 exifr 在前端解析标准 EXIF，避免在各平台打包 exiftool 二进制。
-- ComfyUI PNG 的 `parameters` 文本块自行解析，支持 `tEXt` 和未压缩 `iTXt`。
-- Workflow Parse 独立放在 `comfyWorkflow.ts`，将 `workflow` / `prompt` 图中的文本输入框作为可选字段展示。
-- 使用 Tauri 文件监听感知目录变化，并与当前选择做协调；窗口重新聚焦时补一次刷新作为兜底。
-- 拖拽使用 Tauri 原生拖放事件获取文件路径，这是实现“同文件夹翻页”的前提。
-- 预览用 `readFile` 生成 Blob URL，无需配置 asset 协议。
-- 使用官方 `@tauri-apps/plugin-clipboard-manager` 保证各平台 WebView 下剪贴板行为一致。
-- 字段选择与 Always on top 都存在 `localStorage`，不写配置文件，保持单文件应用并避免申请写文件权限。
-- workflow 复制在内存中基于 PNG 块构建：提示词只取自 `parameters`，通过注入纯文本 `Note` 节点得到可粘贴回 ComfyUI 的结果，不修改图片文件。
-- 拖入不支持的文件与复制反馈共用顶部居中临时 badge；文件读取失败仍在面板内联显示。
-- 刻意不做编辑、图库、RAW 支持，保持小而快。
+- EXIF / ComfyUI 解析都放在前端（`exifr` + 自实现 PNG / workflow 解析），不打包 exiftool 或后端服务。
+- 拖拽与文件读取使用 Tauri 原生 API 获取真实路径，以支持同文件夹翻页；预览使用 Blob URL，无需配置 asset 协议。
+- 字段选择与 Always on top 存在 `localStorage`，不写配置文件，保持单文件应用并避免申请写文件权限。
+- 剪贴板使用官方 Tauri 插件，保证各平台 WebView 行为一致。
+- workflow 复制在内存中基于 PNG 块构建，只注入纯文本 `Note` 节点，不修改图片文件。
+- 目录变化使用 Tauri watch，窗口聚焦时兜底刷新；不支持的文件拖入使用临时 badge，文件读取失败则在面板内联显示。
+- 刻意不做编辑、图库、RAW / 视频和联网功能，保持小而快。
 
 ## 已知限制
 

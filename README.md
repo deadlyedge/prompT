@@ -62,6 +62,7 @@ promp-t is a focused desktop companion for:
   - UTF-8 aware decoding (with Latin-1 fallback) for Chinese and other non-ASCII prompts.
 - If a PNG has workflow data but no saved `parameters`, the panel shows a hint recommending ComfyUI's `basic_data_handling/save_IMAGE_to_file` node instead of a wall of empty fields.
 - **Settings** section contains the `Always on top` switch and field toggles grouped into `Parameter`, `Workflow`, and `General` with divider lines; it is expanded in the empty state and collapsed by default after an image is loaded. Settings persist in `localStorage`.
+- The Settings **About** section shows the app version, GitHub repository URL, and latest release URL; clicking a row copies it.
 
 ### Empty state, feedback and settings
 
@@ -84,7 +85,7 @@ promp-t is a focused desktop companion for:
 - Drag an image into the window to show a fitted preview and metadata for the same file.
 - Navigate siblings in the same folder in natural filename order (`img2` comes before `img10`):
   - `←` / `↑` previous image, `→` / `↓` next image (no wrap-around).
-  - Mouse wheel over the image area or the bottom position indicator also navigates.
+  - Mouse wheel over the image area or the bottom position indicator also navigates (throttled per gesture, with `deltaMode` normalization).
 - Folder watch: adding, deleting, or renaming images in the open folder refreshes the list automatically. The current image stays selected when possible; if it was deleted, the next image is selected (or the previous one at the end).
 - Responsive narrow layout: below 640px the metadata panel becomes a translucent overlay on the right while the preview fills the window and stays left-aligned.
 
@@ -194,11 +195,10 @@ bun install
 bun run tauri dev
 ```
 
-Type-check, lint, or build only the frontend:
+Type-check, lint, test, or build only the frontend:
 
 ```bash
-bunx tsc --noEmit
-bunx biome check src
+bun run check   # Biome + TypeScript + Bun tests
 bun run build
 ```
 
@@ -217,6 +217,8 @@ The current configuration does not create installers; it only outputs a standalo
 
 `.github/workflows/release.yml` builds standalone executables on Windows / macOS / Ubuntu and uploads them to a GitHub Release draft.
 
+Every push to `main` also runs `.github/workflows/auto-version.yml`: it computes the next `YY.MM.N` version from existing git tags and GitHub releases, updates the version files, and commits the bump with `[skip ci]` when needed. This requires Actions to have write permission to `main`.
+
 There are two ways to trigger a release:
 
 1. **Manual with automatic versioning** — open **Actions → Release → Run workflow** on `main` and leave the version input empty. The workflow auto-generates a calendar version `YY.MM.N` (for example `v26.12.1`), where `N` increments from the highest existing `vYY.MM.*` tag in the current month. You can also type a version such as `26.12.2` to override it. The format is valid SemVer and works directly with Cargo and Tauri; the build updates `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and `src-tauri/Cargo.lock`. Release assets include the version, for example `promp-t-26.12.1-windows-x64.exe`.
@@ -227,11 +229,11 @@ There are two ways to trigger a release:
    git push origin v0.2.0
    ```
 
-Recorded artifact size (v0.1.0, Windows release):
+Recorded artifact size (Windows release):
 
 | Platform | Artifact | Size |
 |---|---|---|
-| Windows | `promp-t.exe` | 3.65 MiB (3,829,760 bytes) |
+| Windows | `promp-t.exe` | 3.67 MiB (3,849,728 bytes) |
 | macOS | To be recorded after GitHub Actions build | — |
 | Linux | To be recorded after GitHub Actions build | — |
 
@@ -241,14 +243,14 @@ Recorded artifact size (v0.1.0, Windows release):
 src/
   App.tsx              Composes feature hooks and two-column layout
   App.css
-  constants.ts         Shared app, format, parser, field, and UI constants
+  constants.ts         Shared app metadata, formats, parsers, fields, and UI copy
   assets/
     logo-pt-128.png    Empty-state logo
   components/
     DropZone.tsx       Empty-state brand panel (logo, name, tagline)
     Preview.tsx        Image preview
     ExifPanel.tsx      Always-visible panel: drop hint, metadata, Settings, file info, workflow copy
-    FieldSettings.tsx  Collapsible Settings/Fields checkbox groups
+    FieldSettings.tsx  Collapsible Settings/Fields checkbox groups and About info
     FileInfoRows.tsx   Filename, Path, and Workflow + Prompt copy rows
     FeedbackBadge.tsx  Top-center 5-second feedback badge
   hooks/
@@ -260,7 +262,7 @@ src/
     useDragDrop.ts     Drag-drop registration and path validation
     useKeyboardNavigation.ts  Global arrow-key navigation
   lib/
-    files.ts           Sibling listing, extension filtering, natural sort, listing reconciliation
+    files.ts           Sibling listing, path/extension matching, natural sort, listing reconciliation
     exif.ts            Standard EXIF parsing and value formatting
     comfy.ts           ComfyUI PNG text chunk reader and parameters parser
     comfyWorkflow.ts   Workflow/prompt graph text input extraction
@@ -269,6 +271,7 @@ src/
     fields.ts          Field selection persistence in localStorage
     settings.ts        Always-on-top persistence in localStorage
     clipboard.ts       Clipboard write wrapper
+    dropValidation.ts  Dropped-path validation (extension + real file check)
     wheelNavigation.ts Wheel gesture throttling and delta normalization
 tests/
   *.test.ts            Bun tests for parsing, metadata cache, workflow copy, and path helpers
@@ -280,17 +283,13 @@ src-tauri/
 
 ## Design trade-offs
 
-- Standard EXIF is parsed on the frontend with exifr, avoiding a bundled exiftool binary on every platform.
-- ComfyUI PNG `parameters` text chunks are parsed in-house; `tEXt` and uncompressed `iTXt` chunks are supported.
-- Workflow Parse lives in a separate module (`comfyWorkflow.ts`) that reads `workflow` and `prompt` graphs and exposes text input widgets as optional fields.
-- Folder changes are detected with Tauri's filesystem watcher and reconciled against the current selection; window focus acts as a refresh fallback.
-- Native Tauri drag-and-drop events are used to obtain file paths, which is required for sibling navigation.
-- Previews use `readFile` + Blob URLs, avoiding asset protocol configuration.
-- The official `@tauri-apps/plugin-clipboard-manager` ensures consistent clipboard behavior across platform WebViews.
-- Field selection and Always on top are stored in `localStorage` instead of a config file, keeping the app single-file and avoiding file-write permissions.
-- Workflow copy is built in memory from PNG chunks: prompts come only from `parameters`, and a plain-text `Note` node is injected so the result can be pasted back into ComfyUI without touching the image.
-- Unsupported drops use the same transient top-center badge as copy feedback; file-read failures stay inline in the panel.
-- Editing, galleries, and RAW support are intentionally omitted to keep the app small and fast.
+- EXIF/ComfyUI parsing stays on the frontend (`exifr` + in-house PNG/workflow parsers), so no exiftool binary or backend service is bundled.
+- Tauri native drag-and-drop and filesystem APIs provide real paths for sibling navigation; previews use Blob URLs, avoiding asset protocol setup.
+- Field selection and Always on top live in `localStorage`, keeping the app single-file and avoiding file-write permissions.
+- Clipboard writes use the official Tauri clipboard plugin for consistent behavior across WebViews.
+- Workflow copy is built in memory from PNG chunks and injects only a plain-text `Note` node; the image is never modified.
+- Folder changes use Tauri watch with a focus-refresh fallback; unsupported drops use the transient badge while file-read failures stay inline.
+- Editing, galleries, RAW/video, and online features are intentionally omitted to keep the app small and fast.
 
 ## Known limitations
 

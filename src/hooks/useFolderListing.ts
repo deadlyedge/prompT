@@ -2,7 +2,12 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import { type UnwatchFn, watch } from '@tauri-apps/plugin-fs'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FOLDER_WATCH_DELAY_MS } from '../constants'
-import { basename, dirname, listImages, reconcileListing } from '../lib/files'
+import {
+	dirname,
+	findPathIndex,
+	listImages,
+	reconcileListing,
+} from '../lib/files'
 
 export function useFolderListing(): {
 	currentPath: string | undefined
@@ -60,10 +65,7 @@ export function useFolderListing(): {
 			try {
 				const listed = await listImages(targetFolder)
 				if (token !== dropTokenRef.current) return
-				const targetName = basename(path).toLowerCase()
-				const targetIndex = listed.findIndex(
-					(file) => basename(file).toLowerCase() === targetName,
-				)
+				const targetIndex = findPathIndex(listed, path)
 				if (targetIndex >= 0) {
 					filesRef.current = listed
 					indexRef.current = targetIndex

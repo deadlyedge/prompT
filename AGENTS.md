@@ -57,6 +57,7 @@ src/
     fields.ts     Field selection persistence in localStorage
     settings.ts   Always-on-top setting persistence in localStorage
     clipboard.ts  Clipboard write wrapper
+    dropValidation.ts  Dropped-path validation (extension + real file check)
     wheelNavigation.ts  Wheel gesture throttling and delta normalization
   components/
     DropZone.tsx  Empty-state brand panel (logo, name, tagline)
@@ -74,7 +75,7 @@ src/
     useDragDrop.ts  Drag-drop registration and path validation
     useKeyboardNavigation.ts  Global arrow-key navigation
 tests/
-  *.test.ts     Bun tests for parsing, metadata cache, workflow copy, and path helpers
+  *.test.ts     Bun tests for parsing, metadata cache, workflow copy, paths, and drop validation
 src-tauri/
   src/lib.rs
   capabilities/default.json
@@ -99,7 +100,7 @@ src-tauri/
 - Keyboard: `ArrowLeft/ArrowUp` previous, `ArrowRight/ArrowDown` next; do not wrap past either end.
 - Mouse wheel over the image area and bottom position area also navigates; wheel input is normalized by `deltaMode` and throttled per gesture so trackpad swipes do not jump multiple images.
 - Register `keydown` on `window` once and remove it on unmount.
-- Handle both `\` and `/` path separators (Windows/macOS/Linux).
+- Handle both `\` and `/` path separators (Windows/macOS/Linux); match paths exactly first, and accept a case-insensitive match only when unique.
 
 ### Preview
 
@@ -112,7 +113,7 @@ src-tauri/
 
 - Standard EXIF and ComfyUI field definitions live in `src/constants.ts`.
 - ComfyUI parsing lives in `lib/comfy.ts`, supporting PNG `tEXt` and uncompressed `iTXt` chunks.
-- `lib/metadata.ts` combines EXIF and ComfyUI metadata.
+- `lib/metadata.ts` combines EXIF and ComfyUI metadata; parse once per image byte buffer and cache in a `WeakMap`, with selected keys only filtering display fields. PNG text chunks are cached for workflow copy.
 - Missing fields display `—`.
 - Selection is stored as `string[]` in `localStorage` under `promp-t:fields`.
 - Formatting: `ExposureTime` as `1/250`, `FNumber` as `f/2.8`, `FocalLength` with `mm`.
@@ -133,7 +134,8 @@ src-tauri/
 - The right panel is always rendered. The empty state shows only the drop instruction (`Drop an image here` + supported formats) and the expanded Settings section; Metadata title, save hint, Filename/Path, workflow copy row, and bottom position are hidden.
 - Below 640px the panel stays a right-side translucent overlay in both empty and loaded states.
 - The collapsible `Fields` section is renamed to `Settings` (UI label only). It is expanded in the empty state and collapsed by default after an image is loaded; the user can still toggle it.
-- Inside Settings, `Always on top` sits above a `Fields` heading. Field toggles are grouped as `Parameter` (ComfyUI parameters), `Workflow` (`Workflow Parse`), and `General` (EXIF fields), separated by divider lines (`Always on top | Fields: Parameter / Workflow | General`).
+- Inside Settings, `Always on top` sits above a `Fields` heading. Field toggles are grouped as `Parameter`, `Workflow`, and `General` with divider lines.
+- Settings also includes an `About` section showing the app version, GitHub URL, and latest release URL; clicking a row copies the value.
 - Always on top uses `getCurrentWindow().setAlwaysOnTop` and persists in `localStorage` under `promp-t:always-on-top`; restore it on launch. On failure revert the checkbox and show an error badge.
 - Field selection keeps using `fields.ts` and `localStorage` key `promp-t:fields`. Do not write setting files to disk.
 
@@ -160,17 +162,18 @@ src-tauri/
 
 ```bash
 bun install
-bun run tauri dev      # Start frontend + Tauri dev window
-bun run tauri build    # Build standalone release executable
+bun run tauri dev      # Frontend + Tauri dev window
+bun run tauri build    # Standalone release executable
 bun run dev            # Frontend-only dev server
 bun run build          # Frontend build only
-bun run check          # Lint + type check + tests
-bun run test           # Bun unit tests
-bun run lint           # Biome checks (src and tests)
-bun run typecheck      # TypeScript type check
-bunx tsc --noEmit      # TypeScript type check
-bunx biome check src   # Code checks
+bun run lint           # Biome checks (src, tests, vite.config.ts, scripts)
+bun run typecheck      # tsc --noEmit
+bun run test           # bun test
+bun run check          # lint + typecheck + test
 ```
+
+- `scripts/next-version.ts` computes the next `YY.MM.N` from git tags and GitHub releases; `scripts/set-version.ts` writes it to the project files.
+- Push to `main` runs `.github/workflows/auto-version.yml`, which commits version bumps with `[skip ci]` when needed.
 
 ## Code conventions
 
@@ -190,8 +193,9 @@ bunx biome check src   # Code checks
 - [ ] In a multi-image folder, arrow keys and mouse wheel navigate in natural filename order without wrapping.
 - [ ] Toggling fields takes effect immediately and persists across restarts.
 - [ ] Clicking metadata fields, filename, or directory path copies the value.
-- [ ] Dropping an unsupported file shows a top-center error badge for 5 seconds and does not scan or switch folders.
+- [ ] Dropping an unsupported file or a directory shows a top-center error badge for 5 seconds and does not scan or switch folders.
 - [ ] Before any image is dropped, the preview shows logo + name + tagline and the panel shows drop instructions + expanded Settings.
+- [ ] Settings shows the app version, GitHub URL, and latest release URL; clicking a row copies it.
 - [ ] Always on top toggles window topmost state and persists across restarts.
 - [ ] `Workflow + Prompt` copies a workflow with a plain-text Note node containing prompts from `parameters`; prompt-less PNGs copy the original workflow unchanged; non-workflow images show `No Comfy workflow data`.
 - [ ] File-read failures still show inline in the panel, not through the badge.

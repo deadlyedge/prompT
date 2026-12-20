@@ -1,3 +1,3 @@
 # TODOs
 
-- app中添加github link等有用信息
+- [x] settings中添加显示github link，release version等有用信息

@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "typecheck": "tsc --noEmit",
-    "lint": "biome check src tests",
-    "format": "biome check --write src tests",
+    "lint": "biome check src tests vite.config.ts scripts",
+    "format": "biome check --write src tests vite.config.ts scripts",
     "test": "bun test",
     "check": "bun run lint && bun run typecheck && bun run test"
   },

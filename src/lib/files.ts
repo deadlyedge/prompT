@@ -8,6 +8,9 @@ import {
 	type SupportedExtension,
 } from '../constants'
 
+const TRAILING_SEPARATORS = /[\\/]+$/
+const WINDOWS_DRIVE_ROOT = /^[A-Za-z]:$/
+
 const SUPPORTED_EXTENSION_SET: ReadonlySet<string> = new Set(
 	SUPPORTED_EXTENSIONS,
 )
@@ -18,26 +21,31 @@ export function isSupportedExtension(
 	return SUPPORTED_EXTENSION_SET.has(extension)
 }
 
+interface SplitPath {
+	readonly clean: string
+	readonly separatorIndex: number
+}
+
+function splitPath(path: string): SplitPath {
+	const clean = path.replace(TRAILING_SEPARATORS, '')
+	return {
+		clean,
+		separatorIndex: Math.max(clean.lastIndexOf('/'), clean.lastIndexOf('\\')),
+	}
+}
+
 export function basename(path: string): string {
-	const trimmed = path.replace(/[\\/]+$/, '')
-	const separatorIndex = Math.max(
-		trimmed.lastIndexOf('/'),
-		trimmed.lastIndexOf('\\'),
-	)
-	return separatorIndex >= 0 ? trimmed.slice(separatorIndex + 1) : trimmed
+	const { clean, separatorIndex } = splitPath(path)
+	return separatorIndex >= 0 ? clean.slice(separatorIndex + 1) : clean
 }
 
 export function dirname(path: string): string {
-	const trimmed = path.replace(/[\\/]+$/, '')
-	const separatorIndex = Math.max(
-		trimmed.lastIndexOf('/'),
-		trimmed.lastIndexOf('\\'),
-	)
+	const { clean, separatorIndex } = splitPath(path)
 	if (separatorIndex < 0) return '.'
-	if (separatorIndex === 0) return trimmed.slice(0, 1)
-	const candidate = trimmed.slice(0, separatorIndex)
-	if (/^[A-Za-z]:$/.test(candidate)) {
-		return `${candidate}${trimmed[separatorIndex]}`
+	if (separatorIndex === 0) return clean.slice(0, 1)
+	const candidate = clean.slice(0, separatorIndex)
+	if (WINDOWS_DRIVE_ROOT.test(candidate)) {
+		return `${candidate}${clean.charAt(separatorIndex)}`
 	}
 	return candidate
 }
@@ -80,6 +88,32 @@ export async function isFilePath(path: string): Promise<boolean> {
 	return invoke<boolean>('path_is_file', { path })
 }
 
+function findUniqueIndex(
+	items: readonly string[],
+	predicate: (item: string) => boolean,
+): number {
+	let match = -1
+	for (let i = 0; i < items.length; i++) {
+		const item = items[i]
+		if (item === undefined || !predicate(item)) continue
+		if (match >= 0) return -1
+		match = i
+	}
+	return match
+}
+
+// Windows/macOS paths are usually case-insensitive. Only accept a unique
+// case-insensitive match to avoid selecting the wrong file on Linux.
+export function findPathIndex(
+	files: readonly string[],
+	targetPath: string,
+): number {
+	const exact = files.indexOf(targetPath)
+	if (exact >= 0) return exact
+	const lowered = targetPath.toLowerCase()
+	return findUniqueIndex(files, (file) => file.toLowerCase() === lowered)
+}
+
 export interface ListingState {
 	files: string[]
 	index: number
@@ -94,11 +128,7 @@ export function reconcileListing(
 ): ListingState {
 	const currentPath = currentFiles[currentIndex]
 	if (typeof currentPath === 'string') {
-		let nextIndex = nextFiles.indexOf(currentPath)
-		if (nextIndex < 0) {
-			const lowered = currentPath.toLowerCase()
-			nextIndex = nextFiles.findIndex((file) => file.toLowerCase() === lowered)
-		}
+		const nextIndex = findPathIndex(nextFiles, currentPath)
 		if (nextIndex >= 0) return { files: nextFiles, index: nextIndex }
 	}
 	if (nextFiles.length === 0) return { files: [], index: -1 }

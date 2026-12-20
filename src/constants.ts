@@ -1,6 +1,14 @@
+import packageJson from '../package.json'
+
 // Application identity, timing, and navigation
 export const APP_NAME = 'promp-t'
+export const APP_VERSION = packageJson.version
 export const APP_TAGLINE = 'View ComfyUI prompts and image metadata locally.'
+export const APP_REPO_URL = 'https://github.com/deadlyedge/prompT'
+export const APP_REPO_DISPLAY = 'github.com/deadlyedge/prompT'
+export const APP_RELEASES_URL = `${APP_REPO_URL}/releases/latest`
+export const APP_RELEASES_DISPLAY =
+	'github.com/deadlyedge/prompT/releases/latest'
 export const FEEDBACK_DURATION_MS = 5000
 export const FOLDER_WATCH_DELAY_MS = 300
 export const NAVIGATION_DELTA_PREVIOUS = -1
@@ -323,6 +331,10 @@ export const PANEL_WORKFLOW_ROW_VALUE = 'Copy ComfyUI workflow'
 export const SETTINGS_TITLE = 'Settings'
 export const SETTINGS_ALWAYS_ON_TOP_LABEL = 'Always on top'
 export const SETTINGS_FIELDS_TITLE = 'Fields'
+export const SETTINGS_ABOUT_TITLE = 'About'
+export const SETTINGS_VERSION_LABEL = 'Version'
+export const SETTINGS_GITHUB_LABEL = 'GitHub'
+export const SETTINGS_RELEASES_LABEL = 'Latest release'
 export const PREVIEW_FALLBACK_TEXT = 'Preview not available for this format'
 export const PREVIEW_UNAVAILABLE_TEXT = 'Preview unavailable'
 

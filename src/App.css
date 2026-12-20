@@ -293,6 +293,16 @@ button.exif-row:disabled {
 	background: var(--border);
 }
 
+.settings-info {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.settings-info .exif-row-value {
+	font-size: 11px;
+}
+
 .settings-section-title {
 	font-size: 11px;
 	font-weight: 600;

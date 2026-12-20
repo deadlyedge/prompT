@@ -27,10 +27,16 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+
       - name: Compute version
         id: version
         shell: bash
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           if [ -n "$INPUT_VERSION" ]; then
@@ -38,14 +44,7 @@ jobs:
           elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             VERSION="${GITHUB_REF_NAME#v}"
           else
-            PREFIX="$(date -u +%y.%m)"
-            LATEST="$(git tag -l "v${PREFIX}.*" | cut -d. -f3- | grep -E '^[0-9]+$' | sort -n | tail -n 1 || true)"
-            if [ -z "$LATEST" ]; then
-              NEXT=1
-            else
-              NEXT=$((10#$LATEST + 1))
-            fi
-            VERSION="${PREFIX}.${NEXT}"
+            VERSION="$(bun scripts/next-version.ts)"
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"

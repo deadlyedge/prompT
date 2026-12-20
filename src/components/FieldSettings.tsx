@@ -1,9 +1,19 @@
 import { useEffect, useState } from 'react'
 import {
+	APP_RELEASES_DISPLAY,
+	APP_RELEASES_URL,
+	APP_REPO_DISPLAY,
+	APP_REPO_URL,
+	APP_VERSION,
 	type MetadataFieldGroup,
+	PANEL_COPY_HINT,
+	SETTINGS_ABOUT_TITLE,
 	SETTINGS_ALWAYS_ON_TOP_LABEL,
 	SETTINGS_FIELDS_TITLE,
+	SETTINGS_GITHUB_LABEL,
+	SETTINGS_RELEASES_LABEL,
 	SETTINGS_TITLE,
+	SETTINGS_VERSION_LABEL,
 } from '../constants'
 
 interface FieldSettingsProps {
@@ -13,6 +23,7 @@ interface FieldSettingsProps {
 	alwaysOnTop: boolean
 	onToggleAlwaysOnTop: (checked: boolean) => void
 	onToggleField: (key: string, checked: boolean) => void
+	onCopy: (value: string) => void
 }
 
 export function FieldSettings({
@@ -22,7 +33,9 @@ export function FieldSettings({
 	alwaysOnTop,
 	onToggleAlwaysOnTop,
 	onToggleField,
+	onCopy,
 }: FieldSettingsProps) {
+	const versionLabel = `v${APP_VERSION}`
 	const selected = new Set(selectedKeys)
 	const [settingsOpen, setSettingsOpen] = useState(!hasFile)
 
@@ -74,6 +87,37 @@ export function FieldSettings({
 						))}
 					</div>
 				))}
+				<div className="settings-divider" />
+				<div className="settings-section-title">{SETTINGS_ABOUT_TITLE}</div>
+				<div className="settings-info">
+					<button
+						type="button"
+						className="exif-row exif-row-copyable"
+						title={PANEL_COPY_HINT}
+						onClick={() => onCopy(versionLabel)}
+					>
+						<span className="exif-row-label">{SETTINGS_VERSION_LABEL}</span>
+						<span className="exif-row-value">{versionLabel}</span>
+					</button>
+					<button
+						type="button"
+						className="exif-row exif-row-copyable"
+						title={PANEL_COPY_HINT}
+						onClick={() => onCopy(APP_REPO_URL)}
+					>
+						<span className="exif-row-label">{SETTINGS_GITHUB_LABEL}</span>
+						<span className="exif-row-value">{APP_REPO_DISPLAY}</span>
+					</button>
+					<button
+						type="button"
+						className="exif-row exif-row-copyable"
+						title={PANEL_COPY_HINT}
+						onClick={() => onCopy(APP_RELEASES_URL)}
+					>
+						<span className="exif-row-label">{SETTINGS_RELEASES_LABEL}</span>
+						<span className="exif-row-value">{APP_RELEASES_DISPLAY}</span>
+					</button>
+				</div>
 			</div>
 		</details>
 	)
