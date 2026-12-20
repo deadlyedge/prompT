@@ -14,7 +14,7 @@ export const STORAGE_FLAG_TRUE = '1'
 export const STORAGE_FLAG_FALSE = '0'
 
 // Supported image formats
-export const SUPPORTED_EXTENSIONS: readonly string[] = [
+export const SUPPORTED_EXTENSIONS = [
 	'jpg',
 	'jpeg',
 	'png',
@@ -23,9 +23,11 @@ export const SUPPORTED_EXTENSIONS: readonly string[] = [
 	'avif',
 	'tif',
 	'tiff',
-]
+] as const
 
-export const MIME_BY_EXTENSION: Record<string, string> = {
+export type SupportedExtension = (typeof SUPPORTED_EXTENSIONS)[number]
+
+export const MIME_BY_EXTENSION: Readonly<Record<SupportedExtension, string>> = {
 	jpg: 'image/jpeg',
 	jpeg: 'image/jpeg',
 	png: 'image/png',
@@ -38,22 +40,22 @@ export const MIME_BY_EXTENSION: Record<string, string> = {
 
 export const DEFAULT_MIME_TYPE = 'application/octet-stream'
 
-export const NATURAL_SORT_OPTIONS: Intl.CollatorOptions = {
+export const NATURAL_SORT_OPTIONS: Readonly<Intl.CollatorOptions> = {
 	numeric: true,
 	sensitivity: 'base',
 }
 
 // Field schema
-export interface ExifField {
-	key: string
-	label: string
+export interface MetadataField {
+	readonly key: string
+	readonly label: string
 }
 
-export interface FieldGroup {
-	key: string
-	label: string
-	fields: ExifField[]
-	separated?: boolean
+export interface MetadataFieldGroup {
+	readonly key: string
+	readonly label: string
+	readonly fields: readonly MetadataField[]
+	readonly separated?: boolean
 }
 
 export const EXIF_KEYS = {
@@ -76,7 +78,7 @@ export const EXIF_KEYS = {
 	software: 'Software',
 } as const
 
-export const EXIF_FIELDS: ExifField[] = [
+export const EXIF_FIELDS: readonly MetadataField[] = [
 	{ key: EXIF_KEYS.make, label: 'Make' },
 	{ key: EXIF_KEYS.model, label: 'Model' },
 	{ key: EXIF_KEYS.lensModel, label: 'Lens Model' },
@@ -96,7 +98,7 @@ export const EXIF_FIELDS: ExifField[] = [
 	{ key: EXIF_KEYS.software, label: 'Software' },
 ]
 
-export const DEFAULT_FIELD_KEYS: string[] = [
+export const DEFAULT_FIELD_KEYS: readonly string[] = [
 	EXIF_KEYS.make,
 	EXIF_KEYS.model,
 	EXIF_KEYS.lensModel,
@@ -121,7 +123,7 @@ export const COMFY_KEYS = {
 
 export const WORKFLOW_PARSE_KEY = COMFY_KEYS.workflowParse
 
-export const COMFY_FIELDS: ExifField[] = [
+export const COMFY_FIELDS: readonly MetadataField[] = [
 	{ key: COMFY_KEYS.prompt, label: 'Prompt' },
 	{ key: COMFY_KEYS.negativePrompt, label: 'Negative Prompt' },
 	{ key: COMFY_KEYS.steps, label: 'Steps' },
@@ -133,15 +135,20 @@ export const COMFY_FIELDS: ExifField[] = [
 	{ key: WORKFLOW_PARSE_KEY, label: 'Workflow Parse' },
 ]
 
-export const COMFY_FIELD_KEYS: string[] = COMFY_FIELDS.map((field) => field.key)
+export const COMFY_FIELD_KEYS: readonly string[] = COMFY_FIELDS.map(
+	(field) => field.key,
+)
 
 export const COMFY_FIELD_KEY_SET: ReadonlySet<string> = new Set(
 	COMFY_FIELD_KEYS,
 )
 
-export const ALL_FIELDS: ExifField[] = [...EXIF_FIELDS, ...COMFY_FIELDS]
+export const ALL_FIELDS: readonly MetadataField[] = [
+	...EXIF_FIELDS,
+	...COMFY_FIELDS,
+]
 
-export const FIELD_GROUPS: FieldGroup[] = [
+export const FIELD_GROUPS: readonly MetadataFieldGroup[] = [
 	{
 		key: 'parameter',
 		label: 'Parameter',
@@ -160,7 +167,7 @@ export const FIELD_GROUPS: FieldGroup[] = [
 	},
 ]
 
-export const INITIAL_FIELD_KEYS: string[] = [
+export const INITIAL_FIELD_KEYS: readonly string[] = [
 	...DEFAULT_FIELD_KEYS,
 	...COMFY_FIELD_KEYS,
 ]
@@ -225,7 +232,7 @@ export const WORKFLOW_IGNORED_NODE_TYPES: ReadonlySet<string> = new Set([
 export const WORKFLOW_IGNORED_NODE_MODES: ReadonlySet<number> = new Set([2, 4])
 
 // Native nodes serialize their text widgets even when node.inputs carries no widget descriptor.
-export const KNOWN_TEXT_WIDGETS: Record<string, string[]> = {
+export const KNOWN_TEXT_WIDGETS: Readonly<Record<string, readonly string[]>> = {
 	PrimitiveString: ['value'],
 	PrimitiveStringMultiline: ['value'],
 	CLIPTextEncode: ['text'],
@@ -241,9 +248,8 @@ export const KNOWN_TEXT_WIDGETS: Record<string, string[]> = {
 }
 
 // Older frontends only serialize widgets_values positionally; map the common text nodes best-effort.
-export const KNOWN_WIDGET_INDEX: Record<
-	string,
-	{ index: number; name: string }[]
+export const KNOWN_WIDGET_INDEX: Readonly<
+	Record<string, readonly { readonly index: number; readonly name: string }[]>
 > = {
 	PrimitiveString: [{ index: 0, name: 'value' }],
 	PrimitiveStringMultiline: [{ index: 0, name: 'value' }],
@@ -274,7 +280,7 @@ export const WORKFLOW_COPY_STATUS_OK = 'ok'
 export const WORKFLOW_COPY_STATUS_NO_WORKFLOW = 'no-workflow'
 export const NOTE_NODE_TYPE = 'Note'
 export const NOTE_NODE_TITLE = 'Prompt'
-export const NOTE_NODE_SIZE: [number, number] = [560, 480]
+export const NOTE_NODE_SIZE: readonly [number, number] = [560, 480]
 export const NOTE_NODE_GAP = 80
 export const NOTE_TEXT_PROMPT_PREFIX = 'Prompt:'
 export const NOTE_TEXT_NEGATIVE_PROMPT_PREFIX = 'Negative Prompt:'
@@ -294,6 +300,7 @@ export const ERROR_READ_FILE_PREFIX = 'Failed to read file'
 
 // UI copy
 export const EMPTY_VALUE = '—'
+export const LOADING_TEXT = 'Loading...'
 export const PANEL_TITLE_METADATA = 'Metadata'
 export const PANEL_NO_METADATA = 'No metadata'
 export const PANEL_SAVE_HINT_PREFIX =
@@ -311,6 +318,7 @@ export const SETTINGS_TITLE = 'Settings'
 export const SETTINGS_ALWAYS_ON_TOP_LABEL = 'Always on top'
 export const SETTINGS_FIELDS_TITLE = 'Fields'
 export const PREVIEW_FALLBACK_TEXT = 'Preview not available for this format'
+export const PREVIEW_UNAVAILABLE_TEXT = 'Preview unavailable'
 
 // Value formatting
 export const BOOLEAN_TRUE_LABEL = 'Yes'

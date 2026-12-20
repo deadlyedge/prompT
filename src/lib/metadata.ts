@@ -2,7 +2,7 @@ import {
 	COMFY_FIELD_KEYS,
 	COMFY_FIELDS,
 	EXIF_FIELDS,
-	type ExifField,
+	type MetadataField,
 	WORKFLOW_PARSE_KEY,
 } from '../constants'
 import { isComfyField, readComfyMetadata } from './comfy'
@@ -13,10 +13,10 @@ function hasFieldValue(record: Record<string, unknown>, key: string): boolean {
 	return value !== undefined && value !== null
 }
 
-function getWorkflowFields(record: Record<string, unknown>): ExifField[] {
+function getWorkflowFields(record: Record<string, unknown>): MetadataField[] {
 	const meta = record[WORKFLOW_PARSE_KEY]
 	if (!Array.isArray(meta)) return []
-	const fields: ExifField[] = []
+	const fields: MetadataField[] = []
 	for (const item of meta) {
 		if (typeof item !== 'object' || item === null) continue
 		const entry = item as Record<string, unknown>
@@ -44,8 +44,8 @@ export function shouldSuggestSaveNode(
 
 export function getDisplayFields(
 	record: Record<string, unknown>,
-	selectedKeys: string[],
-): ExifField[] {
+	selectedKeys: readonly string[],
+): MetadataField[] {
 	const selected = new Set(selectedKeys)
 	const selectedExifFields = EXIF_FIELDS.filter((field) =>
 		selected.has(field.key),

@@ -22,14 +22,17 @@ import {
 	FEEDBACK_UNSUPPORTED_FILE_TYPE,
 	FIELD_GROUPS,
 	FOLDER_WATCH_DELAY_MS,
+	LOADING_TEXT,
 	NAVIGATION_DELTA_NEXT,
 	NAVIGATION_DELTA_PREVIOUS,
+	PREVIEW_UNAVAILABLE_TEXT,
 } from './constants'
 import { loadSelectedFields, saveSelectedFields } from './lib/fields'
 import {
 	basename,
 	dirname,
 	getExtension,
+	isFilePath,
 	isSupportedImage,
 	listImages,
 	mimeForPath,
@@ -53,6 +56,8 @@ function App() {
 	const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 	const [exif, setExif] = useState<Record<string, unknown> | null>(null)
 	const [error, setError] = useState<string | null>(null)
+	const [loading, setLoading] = useState(false)
+	const [metadataLoading, setMetadataLoading] = useState(false)
 	const [files, setFiles] = useState<string[]>([])
 	const [index, setIndex] = useState(-1)
 	const [imageBytes, setImageBytes] = useState<Uint8Array<ArrayBuffer> | null>(
@@ -70,6 +75,7 @@ function App() {
 	const dropTokenRef = useRef(0)
 	const listTokenRef = useRef(0)
 	const previewUrlRef = useRef<string | null>(null)
+	const metadataImageRef = useRef<Uint8Array<ArrayBuffer> | null>(null)
 	const filesRef = useRef<string[]>([])
 	const indexRef = useRef(-1)
 	const folderRef = useRef<string | null>(null)
@@ -88,6 +94,14 @@ function App() {
 		}, FEEDBACK_DURATION_MS)
 	}, [])
 
+	const clearPreview = useCallback(() => {
+		if (previewUrlRef.current) {
+			URL.revokeObjectURL(previewUrlRef.current)
+			previewUrlRef.current = null
+		}
+		setPreviewUrl(null)
+	}, [])
+
 	const replacePreview = useCallback((url: string) => {
 		if (previewUrlRef.current) {
 			URL.revokeObjectURL(previewUrlRef.current)
@@ -102,23 +116,23 @@ function App() {
 	}, [])
 
 	const clearSelection = useCallback(() => {
+		requestIdRef.current++
 		filesRef.current = []
 		indexRef.current = -1
+		metadataImageRef.current = null
 		setFiles([])
 		setIndex(-1)
 		setFilePath(null)
 		setImageBytes(null)
 		setExif(null)
 		setError(null)
-		if (previewUrlRef.current) {
-			URL.revokeObjectURL(previewUrlRef.current)
-			previewUrlRef.current = null
-		}
-		setPreviewUrl(null)
+		setLoading(false)
+		setMetadataLoading(false)
+		clearPreview()
 		void getCurrentWindow()
 			.setTitle(APP_NAME)
 			.catch(() => {})
-	}, [])
+	}, [clearPreview])
 
 	const applyListing = useCallback(
 		(nextFiles: string[]) => {
@@ -158,19 +172,25 @@ function App() {
 		async (path: string) => {
 			const requestId = ++requestIdRef.current
 			setError(null)
+			setLoading(true)
+			setFilePath(path)
+			setImageBytes(null)
+			setExif(null)
+			setMetadataLoading(false)
+			clearPreview()
 
 			let bytes: Uint8Array<ArrayBuffer>
 			try {
 				bytes = await readFile(path)
 			} catch (err) {
 				if (requestId === requestIdRef.current) {
+					setLoading(false)
 					setError(`${ERROR_READ_FILE_PREFIX}: ${describeError(err)}`)
 				}
 				return
 			}
 			if (requestId !== requestIdRef.current) return
 
-			setFilePath(path)
 			void getCurrentWindow()
 				.setTitle(basename(path))
 				.catch(() => {})
@@ -178,8 +198,10 @@ function App() {
 				URL.createObjectURL(new Blob([bytes], { type: mimeForPath(path) })),
 			)
 			setImageBytes(bytes)
+			setMetadataLoading(true)
+			setLoading(false)
 		},
-		[replacePreview],
+		[clearPreview, replacePreview],
 	)
 
 	const selectDroppedFile = useCallback(
@@ -224,16 +246,30 @@ function App() {
 
 	useEffect(() => {
 		if (imageBytes === null) {
+			metadataImageRef.current = null
 			setExif(null)
+			setMetadataLoading(false)
 			return
+		}
+		const bytesChanged = metadataImageRef.current !== imageBytes
+		metadataImageRef.current = imageBytes
+		if (bytesChanged) {
+			setExif(null)
+			setMetadataLoading(true)
 		}
 		let cancelled = false
 		void readMetadata(imageBytes, selectedKeys)
 			.then((parsed) => {
-				if (!cancelled) setExif(parsed)
+				if (!cancelled) {
+					setExif(parsed)
+					setMetadataLoading(false)
+				}
 			})
 			.catch(() => {
-				if (!cancelled) setExif(null)
+				if (!cancelled) {
+					setExif(null)
+					setMetadataLoading(false)
+				}
 			})
 		return () => {
 			cancelled = true
@@ -293,22 +329,31 @@ function App() {
 		let disposed = false
 		let unlisten: (() => void) | undefined
 
+		const handleDrop = async (path: string) => {
+			if (!isSupportedImage(path)) {
+				const extension = getExtension(path)
+				showFeedback(
+					FEEDBACK_KIND_ERROR,
+					extension
+						? `${FEEDBACK_UNSUPPORTED_FILE_TYPE}: .${extension}`
+						: FEEDBACK_UNSUPPORTED_FILE_TYPE,
+				)
+				return
+			}
+			const isFile = await isFilePath(path).catch(() => false)
+			if (!isFile) {
+				showFeedback(FEEDBACK_KIND_ERROR, FEEDBACK_UNSUPPORTED_FILE_TYPE)
+				return
+			}
+			await selectDroppedFile(path)
+		}
+
 		const setup = async () => {
 			const off = await getCurrentWebview().onDragDropEvent((event) => {
 				if (event.payload.type !== 'drop') return
 				const path = event.payload.paths[0]
 				if (!path) return
-				if (!isSupportedImage(path)) {
-					const extension = getExtension(path)
-					showFeedback(
-						FEEDBACK_KIND_ERROR,
-						extension
-							? `${FEEDBACK_UNSUPPORTED_FILE_TYPE}: .${extension}`
-							: FEEDBACK_UNSUPPORTED_FILE_TYPE,
-					)
-					return
-				}
-				void selectDroppedFile(path)
+				void handleDrop(path)
 			})
 			if (disposed) {
 				off()
@@ -440,6 +485,10 @@ function App() {
 						url={previewUrl}
 						filename={filePath ? basename(filePath) : ''}
 					/>
+				) : loading ? (
+					<p className="preview-fallback">{LOADING_TEXT}</p>
+				) : filePath ? (
+					<p className="preview-fallback">{PREVIEW_UNAVAILABLE_TEXT}</p>
 				) : (
 					<DropZone />
 				)}
@@ -457,6 +506,7 @@ function App() {
 				imageBytes={imageBytes}
 				exif={exif}
 				error={error}
+				loading={loading || metadataLoading}
 				position={position}
 				showSaveHint={shouldSuggestSaveNode(exif)}
 			/>

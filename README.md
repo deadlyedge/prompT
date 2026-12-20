@@ -260,7 +260,7 @@ src/
     settings.ts        Always-on-top persistence in localStorage
     clipboard.ts       Clipboard write wrapper
 src-tauri/
-  src/lib.rs           Plugin registration and dropped-directory scope extension
+  src/lib.rs           Plugin registration, dropped-path type check, and dropped-directory scope extension
   capabilities/default.json
   tauri.conf.json
 ```

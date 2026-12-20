@@ -6,13 +6,14 @@ import {
 } from 'react'
 import {
 	EMPTY_VALUE,
-	type ExifField,
 	FEEDBACK_COPIED,
 	FEEDBACK_FAILED,
 	FEEDBACK_KIND_ERROR,
 	FEEDBACK_KIND_SUCCESS,
 	FEEDBACK_NO_WORKFLOW,
-	type FieldGroup,
+	LOADING_TEXT,
+	type MetadataField,
+	type MetadataFieldGroup,
 	NAVIGATION_DELTA_NEXT,
 	NAVIGATION_DELTA_PREVIOUS,
 	PANEL_COPY_HINT,
@@ -39,9 +40,9 @@ import { buildWorkflowCopy } from '../lib/workflowCopy'
 import type { FeedbackKind } from './FeedbackBadge'
 
 interface ExifPanelProps {
-	fields: ExifField[]
-	fieldGroups: FieldGroup[]
-	selectedKeys: string[]
+	fields: readonly MetadataField[]
+	fieldGroups: readonly MetadataFieldGroup[]
+	selectedKeys: readonly string[]
 	onToggleField: (key: string, checked: boolean) => void
 	alwaysOnTop: boolean
 	onToggleAlwaysOnTop: (checked: boolean) => void
@@ -51,6 +52,7 @@ interface ExifPanelProps {
 	imageBytes: Uint8Array<ArrayBuffer> | null
 	exif: Record<string, unknown> | null
 	error: string | null
+	loading: boolean
 	position: string | null
 	showSaveHint: boolean
 }
@@ -68,6 +70,7 @@ export function ExifPanel({
 	imageBytes,
 	exif,
 	error,
+	loading,
 	position,
 	showSaveHint,
 }: ExifPanelProps) {
@@ -125,7 +128,9 @@ export function ExifPanel({
 								{PANEL_SAVE_HINT_SUFFIX}
 							</p>
 						)}
-						{exif === null ? (
+						{loading ? (
+							<p className="exif-empty">{LOADING_TEXT}</p>
+						) : exif === null ? (
 							error ? null : (
 								<p className="exif-empty">{PANEL_NO_METADATA}</p>
 							)
@@ -244,6 +249,7 @@ export function ExifPanel({
 							type="button"
 							className="exif-row exif-row-copyable"
 							title={PANEL_COPY_HINT}
+							disabled={imageBytes === null}
 							onClick={handleCopyWorkflow}
 						>
 							<span className="exif-row-label">{PANEL_WORKFLOW_ROW_LABEL}</span>

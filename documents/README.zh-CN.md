@@ -239,6 +239,7 @@ bun run tauri build
 src/
   App.tsx              状态、拖拽、键盘、滚轮、文件夹监听、反馈与设置
   App.css
+  constants.ts         共享应用、格式、解析、字段与 UI 常量
   assets/
     logo-pt-128.png    空状态图标
   components/
@@ -248,7 +249,7 @@ src/
     FeedbackBadge.tsx  顶部居中 5 秒反馈 badge
   lib/
     files.ts           同级目录列表、扩展名过滤、自然排序与列表协调
-    exif.ts            标准 EXIF 字段定义与 exifr 封装
+    exif.ts            标准 EXIF 解析与值格式化
     comfy.ts           ComfyUI PNG 文本块读取与 parameters 解析
     comfyWorkflow.ts   workflow / prompt 图文本输入提取
     workflowCopy.ts    工作流复制内容构建（注入纯文本 Note 节点）
@@ -257,7 +258,7 @@ src/
     settings.ts        Always on top localStorage 持久化
     clipboard.ts       剪贴板写入封装
 src-tauri/
-  src/lib.rs           Tauri 插件注册与拖入目录作用域扩展
+  src/lib.rs           Tauri 插件注册、拖入路径类型检查与拖入目录作用域扩展
   capabilities/default.json
   tauri.conf.json
 ```

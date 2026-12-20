@@ -2,6 +2,7 @@ import {
 	API_TEXT_INPUT_NAMES,
 	KNOWN_TEXT_WIDGETS,
 	KNOWN_WIDGET_INDEX,
+	type MetadataField,
 	WORKFLOW_FALLBACK_NODE_NAME,
 	WORKFLOW_FIELD_PREFIX,
 	WORKFLOW_IGNORED_NODE_MODES,
@@ -12,16 +13,11 @@ import {
 	WORKFLOW_STRING_TYPE,
 } from '../constants'
 
-export interface WorkflowTextField {
-	key: string
-	label: string
-	value: string
+export interface WorkflowTextField extends MetadataField {
+	readonly value: string
 }
 
-export interface WorkflowFieldMeta {
-	key: string
-	label: string
-}
+export type WorkflowFieldMeta = MetadataField
 
 interface WidgetDescriptor {
 	label: string | null

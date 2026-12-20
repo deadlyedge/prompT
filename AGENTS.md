@@ -25,7 +25,7 @@ Core features:
 
 ## Tech stack
 
-- Tauri v2 (Rust side stays small: plugin registration and dynamic dropped-directory scope extension)
+- Tauri v2 (Rust side stays small: plugin registration, dropped-path type check command, and dynamic dropped-directory scope extension)
 - React 19 / TypeScript / Vite
 - Package manager and scripts: bun
 - Standard EXIF parsing: `exifr` (frontend, no exiftool)

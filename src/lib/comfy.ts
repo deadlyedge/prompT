@@ -97,7 +97,9 @@ export function readPngTextChunks(bytes: Uint8Array): PngTextChunks | null {
 		const typeOffset = offset + PNG_CHUNK_TYPE_OFFSET
 		let type = ''
 		for (let i = 0; i < PNG_CHUNK_TYPE_LENGTH; i++) {
-			type += String.fromCharCode(bytes[typeOffset + i])
+			const byte = bytes[typeOffset + i]
+			if (byte === undefined) return null
+			type += String.fromCharCode(byte)
 		}
 		const dataStart = offset + PNG_CHUNK_DATA_OFFSET
 		const dataEnd = dataStart + length

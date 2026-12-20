@@ -227,6 +227,11 @@ button.exif-row {
 	text-align: left;
 }
 
+button.exif-row:disabled {
+	cursor: default;
+	opacity: 0.5;
+}
+
 .exif-row-copyable {
 	cursor: pointer;
 }

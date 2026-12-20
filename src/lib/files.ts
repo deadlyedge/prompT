@@ -1,10 +1,22 @@
+import { invoke } from '@tauri-apps/api/core'
 import { readDir } from '@tauri-apps/plugin-fs'
 import {
 	DEFAULT_MIME_TYPE,
 	MIME_BY_EXTENSION,
 	NATURAL_SORT_OPTIONS,
 	SUPPORTED_EXTENSIONS,
+	type SupportedExtension,
 } from '../constants'
+
+const SUPPORTED_EXTENSION_SET: ReadonlySet<string> = new Set(
+	SUPPORTED_EXTENSIONS,
+)
+
+export function isSupportedExtension(
+	extension: string,
+): extension is SupportedExtension {
+	return SUPPORTED_EXTENSION_SET.has(extension)
+}
 
 export function basename(path: string): string {
 	const trimmed = path.replace(/[\\/]+$/, '')
@@ -45,11 +57,14 @@ export function getExtension(path: string): string {
 }
 
 export function isSupportedImage(path: string): boolean {
-	return SUPPORTED_EXTENSIONS.includes(getExtension(path))
+	return isSupportedExtension(getExtension(path))
 }
 
 export function mimeForPath(path: string): string {
-	return MIME_BY_EXTENSION[getExtension(path)] ?? DEFAULT_MIME_TYPE
+	const extension = getExtension(path)
+	return isSupportedExtension(extension)
+		? MIME_BY_EXTENSION[extension]
+		: DEFAULT_MIME_TYPE
 }
 
 export async function listImages(dir: string): Promise<string[]> {
@@ -59,6 +74,10 @@ export async function listImages(dir: string): Promise<string[]> {
 		.map((entry) => entry.name)
 	names.sort((a, b) => a.localeCompare(b, undefined, NATURAL_SORT_OPTIONS))
 	return names.map((name) => joinPath(dir, name))
+}
+
+export async function isFilePath(path: string): Promise<boolean> {
+	return invoke<boolean>('path_is_file', { path })
 }
 
 export interface ListingState {
