@@ -257,6 +257,8 @@ src/
     fields.ts          字段选择 localStorage 持久化
     settings.ts        Always on top localStorage 持久化
     clipboard.ts       剪贴板写入封装
+tests/
+  *.test.ts            解析、元数据缓存、workflow 复制与路径辅助函数的 Bun 测试
 src-tauri/
   src/lib.rs           Tauri 插件注册、拖入路径类型检查与拖入目录作用域扩展
   capabilities/default.json

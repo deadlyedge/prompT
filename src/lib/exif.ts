@@ -12,10 +12,10 @@ import {
 
 export async function readExif(
 	bytes: Uint8Array,
-	keys: string[],
+	keys: readonly string[],
 ): Promise<Record<string, unknown> | null> {
 	try {
-		const parsed: unknown = await exifr.parse(bytes, { pick: keys })
+		const parsed: unknown = await exifr.parse(bytes, { pick: [...keys] })
 		if (typeof parsed !== 'object' || parsed === null) return null
 		const record = parsed as Record<string, unknown>
 		const hasValue = keys.some(

@@ -130,7 +130,7 @@ export function ExifPanel({
 						)}
 						{loading ? (
 							<p className="exif-empty">{LOADING_TEXT}</p>
-						) : exif === null ? (
+						) : exif === null || fields.length === 0 ? (
 							error ? null : (
 								<p className="exif-empty">{PANEL_NO_METADATA}</p>
 							)

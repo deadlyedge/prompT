@@ -98,6 +98,10 @@ export const EXIF_FIELDS: readonly MetadataField[] = [
 	{ key: EXIF_KEYS.software, label: 'Software' },
 ]
 
+export const EXIF_FIELD_KEYS: readonly string[] = EXIF_FIELDS.map(
+	(field) => field.key,
+)
+
 export const DEFAULT_FIELD_KEYS: readonly string[] = [
 	EXIF_KEYS.make,
 	EXIF_KEYS.model,
@@ -137,10 +141,6 @@ export const COMFY_FIELDS: readonly MetadataField[] = [
 
 export const COMFY_FIELD_KEYS: readonly string[] = COMFY_FIELDS.map(
 	(field) => field.key,
-)
-
-export const COMFY_FIELD_KEY_SET: ReadonlySet<string> = new Set(
-	COMFY_FIELD_KEYS,
 )
 
 export const ALL_FIELDS: readonly MetadataField[] = [

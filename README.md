@@ -259,6 +259,8 @@ src/
     fields.ts          Field selection persistence in localStorage
     settings.ts        Always-on-top persistence in localStorage
     clipboard.ts       Clipboard write wrapper
+tests/
+  *.test.ts            Bun tests for parsing, metadata cache, workflow copy, and path helpers
 src-tauri/
   src/lib.rs           Plugin registration, dropped-path type check, and dropped-directory scope extension
   capabilities/default.json

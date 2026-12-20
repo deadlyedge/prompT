@@ -75,7 +75,6 @@ function App() {
 	const dropTokenRef = useRef(0)
 	const listTokenRef = useRef(0)
 	const previewUrlRef = useRef<string | null>(null)
-	const metadataImageRef = useRef<Uint8Array<ArrayBuffer> | null>(null)
 	const filesRef = useRef<string[]>([])
 	const indexRef = useRef(-1)
 	const folderRef = useRef<string | null>(null)
@@ -119,7 +118,6 @@ function App() {
 		requestIdRef.current++
 		filesRef.current = []
 		indexRef.current = -1
-		metadataImageRef.current = null
 		setFiles([])
 		setIndex(-1)
 		setFilePath(null)
@@ -246,19 +244,14 @@ function App() {
 
 	useEffect(() => {
 		if (imageBytes === null) {
-			metadataImageRef.current = null
 			setExif(null)
 			setMetadataLoading(false)
 			return
 		}
-		const bytesChanged = metadataImageRef.current !== imageBytes
-		metadataImageRef.current = imageBytes
-		if (bytesChanged) {
-			setExif(null)
-			setMetadataLoading(true)
-		}
 		let cancelled = false
-		void readMetadata(imageBytes, selectedKeys)
+		setExif(null)
+		setMetadataLoading(true)
+		void readMetadata(imageBytes)
 			.then((parsed) => {
 				if (!cancelled) {
 					setExif(parsed)
@@ -274,7 +267,7 @@ function App() {
 		return () => {
 			cancelled = true
 		}
-	}, [imageBytes, selectedKeys])
+	}, [imageBytes])
 
 	useEffect(() => {
 		saveSelectedFields(selectedKeys)

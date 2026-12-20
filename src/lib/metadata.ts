@@ -1,12 +1,18 @@
 import {
 	COMFY_FIELD_KEYS,
 	COMFY_FIELDS,
+	EXIF_FIELD_KEYS,
 	EXIF_FIELDS,
 	type MetadataField,
 	WORKFLOW_PARSE_KEY,
 } from '../constants'
-import { isComfyField, readComfyMetadata } from './comfy'
+import { readComfyMetadata } from './comfy'
 import { readExif } from './exif'
+
+const metadataCache = new WeakMap<
+	Uint8Array,
+	Promise<Record<string, unknown> | null>
+>()
 
 function hasFieldValue(record: Record<string, unknown>, key: string): boolean {
 	const value = record[key]
@@ -72,21 +78,25 @@ export function getDisplayFields(
 	return []
 }
 
-export async function readMetadata(
+async function parseMetadata(
 	bytes: Uint8Array,
-	keys: string[],
 ): Promise<Record<string, unknown> | null> {
 	const record: Record<string, unknown> = {}
-	const exifKeys = keys.filter((key) => !isComfyField(key))
-	const comfyKeys = keys.filter((key) => isComfyField(key))
-	if (exifKeys.length > 0) {
-		const exifRecord = await readExif(bytes, exifKeys)
-		if (exifRecord) Object.assign(record, exifRecord)
-	}
-	if (comfyKeys.length > 0) {
-		const comfyRecord = readComfyMetadata(bytes, comfyKeys)
-		if (comfyRecord) Object.assign(record, comfyRecord)
-	}
-	const hasValue = keys.some((key) => hasFieldValue(record, key))
-	return hasValue ? record : null
+	// Start EXIF parsing first, then read PNG chunks while exifr works.
+	const exifPromise = readExif(bytes, EXIF_FIELD_KEYS)
+	const comfyRecord = readComfyMetadata(bytes, COMFY_FIELD_KEYS)
+	if (comfyRecord) Object.assign(record, comfyRecord)
+	const exifRecord = await exifPromise
+	if (exifRecord) Object.assign(record, exifRecord)
+	return Object.keys(record).length > 0 ? record : null
+}
+
+export function readMetadata(
+	bytes: Uint8Array,
+): Promise<Record<string, unknown> | null> {
+	const cached = metadataCache.get(bytes)
+	if (cached !== undefined) return cached
+	const pending = parseMetadata(bytes).catch(() => null)
+	metadataCache.set(bytes, pending)
+	return pending
 }

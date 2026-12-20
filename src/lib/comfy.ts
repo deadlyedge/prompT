@@ -1,5 +1,4 @@
 import {
-	COMFY_FIELD_KEY_SET,
 	COMFY_KEYS,
 	COMFY_NEGATIVE_PROMPT_PREFIX,
 	COMFY_PARAMETER_CRLF,
@@ -32,10 +31,6 @@ import {
 	extractWorkflowTextFields,
 	type WorkflowFieldMeta,
 } from './comfyWorkflow'
-
-export function isComfyField(key: string): boolean {
-	return COMFY_FIELD_KEY_SET.has(key)
-}
 
 const utf8StrictDecoder = new TextDecoder(TEXT_ENCODING_UTF8, { fatal: true })
 const latin1Decoder = new TextDecoder(TEXT_ENCODING_LATIN1)
@@ -79,7 +74,17 @@ export interface PngTextChunks {
 	workflow: string | null
 }
 
+const pngTextChunkCache = new WeakMap<Uint8Array, PngTextChunks | null>()
+
 export function readPngTextChunks(bytes: Uint8Array): PngTextChunks | null {
+	const cached = pngTextChunkCache.get(bytes)
+	if (cached !== undefined) return cached
+	const chunks = parsePngTextChunks(bytes)
+	pngTextChunkCache.set(bytes, chunks)
+	return chunks
+}
+
+function parsePngTextChunks(bytes: Uint8Array): PngTextChunks | null {
 	if (bytes.length < PNG_SIGNATURE.length) return null
 	for (let i = 0; i < PNG_SIGNATURE.length; i++) {
 		if (bytes[i] !== PNG_SIGNATURE[i]) return null
@@ -187,7 +192,7 @@ export function parseComfyParameters(
 
 export function readComfyMetadata(
 	bytes: Uint8Array,
-	keys: string[],
+	keys: readonly string[],
 ): Record<string, unknown> | null {
 	const chunks = readPngTextChunks(bytes)
 	if (chunks === null) return null

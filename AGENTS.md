@@ -62,6 +62,8 @@ src/
     Preview.tsx
     ExifPanel.tsx  Always-visible panel: drop hint, metadata, Settings, file info
     FeedbackBadge.tsx  Top-center 5-second feedback badge
+tests/
+  *.test.ts     Bun tests for parsing, metadata cache, workflow copy, and path helpers
 src-tauri/
   src/lib.rs
   capabilities/default.json
@@ -150,6 +152,10 @@ bun run tauri dev      # Start frontend + Tauri dev window
 bun run tauri build    # Build standalone release executable
 bun run dev            # Frontend-only dev server
 bun run build          # Frontend build only
+bun run check          # Lint + type check + tests
+bun run test           # Bun unit tests
+bun run lint           # Biome checks (src and tests)
+bun run typecheck      # TypeScript type check
 bunx tsc --noEmit      # TypeScript type check
 bunx biome check src   # Code checks
 ```
