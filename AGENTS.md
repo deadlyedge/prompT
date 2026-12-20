@@ -80,6 +80,7 @@ src-tauri/
   src/lib.rs
   capabilities/default.json
   tauri.conf.json
+  tauri.macos.conf.json  macOS app + DMG bundle target
 ```
 
 ## Key design
@@ -170,10 +171,12 @@ bun run lint           # Biome checks (src, tests, vite.config.ts, scripts)
 bun run typecheck      # tsc --noEmit
 bun run test           # bun test
 bun run check          # lint + typecheck + test
+bun run release        # Local release: sync versions, commit, push main + v* tag
 ```
 
 - `scripts/next-version.ts` computes the next `YY.MM.N` from git tags and GitHub releases; `scripts/set-version.ts` writes it to the project files.
-- Push to `main` runs `.github/workflows/auto-version.yml`, which commits version bumps with `[skip ci]` when needed.
+- `scripts/release.ts` (`bun run release`, supports `--dry-run` and `--version <version>`) fetches origin tags and GitHub releases, syncs version files, commits, and pushes `main` plus a `v<version>` tag to trigger `.github/workflows/release.yml`.
+- Release builds run on Windows and macOS only: Windows produces `promp-t.exe`, macOS produces a DMG via `src-tauri/tauri.macos.conf.json`. Linux builds are intentionally omitted.
 
 ## Code conventions
 

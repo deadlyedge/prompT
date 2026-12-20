@@ -1,5 +1,29 @@
 import { describe, expect, test } from 'bun:test'
-import { nextCalendarVersion } from '../src/lib/version'
+import {
+	nextCalendarVersion,
+	normalizeVersion,
+	toSemver,
+} from '../src/lib/version'
+
+describe('normalizeVersion', () => {
+	test('strips optional v prefix and normalizes leading zeros', () => {
+		expect(normalizeVersion('v26.12.2')).toBe('26.12.2')
+		expect(normalizeVersion('26.12.0001')).toBe('26.12.1')
+		expect(normalizeVersion('26.01.01-beta.1')).toBe('26.1.1-beta.1')
+	})
+
+	test('rejects empty or non-semver input', () => {
+		expect(normalizeVersion('')).toBeNull()
+		expect(normalizeVersion('latest')).toBeNull()
+		expect(normalizeVersion('1.2')).toBeNull()
+	})
+})
+
+describe('toSemver', () => {
+	test('keeps prerelease suffixes', () => {
+		expect(toSemver('26.12.3-rc.1')).toBe('26.12.3-rc.1')
+	})
+})
 
 describe('nextCalendarVersion', () => {
 	test('increments the highest version for the current UTC month', () => {

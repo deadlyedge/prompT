@@ -206,34 +206,28 @@ bun run build
 bun run tauri build
 ```
 
-当前配置不生成安装包，只输出单文件可执行程序：
-
-- Windows：`src-tauri/target/release/promp-t.exe`
-- macOS / Linux：`src-tauri/target/release/promp-t`
+- Windows：单文件可执行程序 `src-tauri/target/release/promp-t.exe`
+- macOS：应用包与 DMG 安装包 `src-tauri/target/release/bundle/dmg/promp-t_<version>_<arch>.dmg`（由 `src-tauri/tauri.macos.conf.json` 配置）
 
 ### 发布
 
-`.github/workflows/release.yml` 会在 Windows / macOS / Ubuntu 上构建单文件可执行程序并上传到 GitHub Release 草稿。
+在本地执行发布：
 
-每次推送到 `main` 还会运行 `.github/workflows/auto-version.yml`：根据已有 git tag 和 GitHub Release 计算下一个 `YY.MM.N` 版本，更新版本文件，并在有变化时以 `[skip ci]` 提交版本号更新。该工作流需要 Actions 具备向 `main` 推送的写权限。
+```bash
+bun run release --dry-run   # 预览版本号与执行步骤
+bun run release             # 同步版本文件、提交并推送 main 和发布 tag
+```
 
-触发发布有两种方式：
+`scripts/release.ts` 要求当前位于 `main` 分支、工作区干净，且本地不落后于 `origin/main`。脚本会读取远程 tag（`git ls-remote --tags origin`）、GitHub Release 和当前 `package.json` 版本，按当前 UTC 月份计算下一个 `YY.MM.N` 版本号，同步更新 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`，提交 `chore: release v<version>`，推送 `main` 并推送 `v<version>` tag。推送 tag 会触发 `.github/workflows/release.yml`，执行检查并构建 Windows 可执行文件与 macOS DMG，随后上传到 GitHub Release 草稿。可用 `--version 26.12.5` 手动指定版本号。
 
-1. **手动触发并自动生成版本号** —— 在 `main` 分支打开 **Actions → Release → Run workflow**，版本号输入框留空即可。工作流会自动生成日历版本号 `YY.MM.N`（例如 `v26.12.1`），其中 `N` 取当月已有 `vYY.MM.*` tag 的最大序号 +1；也可以手动填写版本号覆盖（如 `26.12.2`）。该格式符合 SemVer，可直接用于 Cargo 与 Tauri；构建时会同步更新 `package.json`、`src-tauri/tauri.conf.json`、`src-tauri/Cargo.toml`、`src-tauri/Cargo.lock`，发布产物文件名也会带有版本号（如 `promp-t-26.12.1-windows-x64.exe`）。
-2. **推送 tag** —— tag 名称即为发布版本号：
-
-   ```bash
-   git tag -a v0.2.0 -m "promp-t v0.2.0"
-   git push origin v0.2.0
-   ```
+也可以手动触发发布：在 **Actions → Release → Run workflow** 中运行，或直接推送 `v*` tag。暂不构建 Linux 版本。
 
 产物体积记录（Windows release）：
 
 | 平台 | 产物 | 大小 |
 |---|---|---|
 | Windows | `promp-t.exe` | 3.67 MiB（3,849,728 字节） |
-| macOS | 待 GitHub Actions 构建后记录 | — |
-| Linux | 待 GitHub Actions 构建后记录 | — |
+| macOS | DMG（待 GitHub Actions 构建后记录） | — |
 
 ## 项目结构
 
@@ -271,12 +265,15 @@ src/
     clipboard.ts       剪贴板写入封装
     dropValidation.ts  拖入路径校验（扩展名 + 真实文件检查）
     wheelNavigation.ts 滚轮手势节流与 deltaMode 归一化
+    version.ts         日历版本号计算与 SemVer 规范化
+    release.ts         发布脚本使用的 GitHub 远程地址与发布 tag 解析
 tests/
   *.test.ts            解析、元数据缓存、workflow 复制与路径辅助函数的 Bun 测试
 src-tauri/
   src/lib.rs           Tauri 插件注册、拖入路径类型检查与拖入目录作用域扩展
   capabilities/default.json
   tauri.conf.json
+  tauri.macos.conf.json  macOS 应用包 + DMG 打包目标
 ```
 
 ## 设计取舍

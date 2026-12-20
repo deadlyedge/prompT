@@ -1,3 +1,17 @@
+export function toSemver(releaseVersion: string): string | null {
+	const match = /^(\d+)\.(\d+)\.(\d+)([-+].*)?$/.exec(releaseVersion)
+	if (!match) return null
+	const stripZeros = (part: string | undefined): string =>
+		(part ?? '').replace(/^0+(?=\d)/, '')
+	return `${stripZeros(match[1])}.${stripZeros(match[2])}.${stripZeros(match[3])}${match[4] ?? ''}`
+}
+
+export function normalizeVersion(rawVersion: string): string | null {
+	const trimmed = rawVersion.trim()
+	if (trimmed === '') return null
+	return toSemver(trimmed.replace(/^v/i, ''))
+}
+
 export function nextCalendarVersion(
 	now: Date,
 	versions: readonly string[],

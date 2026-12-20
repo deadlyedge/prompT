@@ -208,34 +208,28 @@ bun run build
 bun run tauri build
 ```
 
-The current configuration does not create installers; it only outputs a standalone executable:
-
-- Windows: `src-tauri/target/release/promp-t.exe`
-- macOS / Linux: `src-tauri/target/release/promp-t`
+- Windows: standalone executable at `src-tauri/target/release/promp-t.exe`
+- macOS: app bundle and DMG at `src-tauri/target/release/bundle/dmg/promp-t_<version>_<arch>.dmg` (configured in `src-tauri/tauri.macos.conf.json`)
 
 ### Release
 
-`.github/workflows/release.yml` builds standalone executables on Windows / macOS / Ubuntu and uploads them to a GitHub Release draft.
+Cut a release locally with:
 
-Every push to `main` also runs `.github/workflows/auto-version.yml`: it computes the next `YY.MM.N` version from existing git tags and GitHub releases, updates the version files, and commits the bump with `[skip ci]` when needed. This requires Actions to have write permission to `main`.
+```bash
+bun run release --dry-run   # preview the version and steps
+bun run release             # sync version files, commit, push main and the release tag
+```
 
-There are two ways to trigger a release:
+`scripts/release.ts` requires a clean working tree on `main` that is not behind `origin/main`. It reads remote tags (`git ls-remote --tags origin`), GitHub releases, and the current `package.json` version, computes the next `YY.MM.N` version from the current UTC month, updates `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and `src-tauri/Cargo.lock`, commits `chore: release v<version>`, pushes `main`, and pushes the `v<version>` tag. Pushing the tag triggers `.github/workflows/release.yml`, which runs checks and builds the Windows executable and macOS DMG, uploading both to a GitHub Release draft. Use `--version 26.12.5` to override the computed version.
 
-1. **Manual with automatic versioning** — open **Actions → Release → Run workflow** on `main` and leave the version input empty. The workflow auto-generates a calendar version `YY.MM.N` (for example `v26.12.1`), where `N` increments from the highest existing `vYY.MM.*` tag in the current month. You can also type a version such as `26.12.2` to override it. The format is valid SemVer and works directly with Cargo and Tauri; the build updates `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and `src-tauri/Cargo.lock`. Release assets include the version, for example `promp-t-26.12.1-windows-x64.exe`.
-2. **Tag push** — push a tag, and the tag name becomes the release version:
-
-   ```bash
-   git tag -a v0.2.0 -m "promp-t v0.2.0"
-   git push origin v0.2.0
-   ```
+You can also trigger a release manually with **Actions → Release → Run workflow** or by pushing a `v*` tag. Linux builds are intentionally omitted.
 
 Recorded artifact size (Windows release):
 
 | Platform | Artifact | Size |
 |---|---|---|
 | Windows | `promp-t.exe` | 3.67 MiB (3,849,728 bytes) |
-| macOS | To be recorded after GitHub Actions build | — |
-| Linux | To be recorded after GitHub Actions build | — |
+| macOS | DMG (to be recorded after GitHub Actions build) | — |
 
 ## Project structure
 
@@ -273,12 +267,15 @@ src/
     clipboard.ts       Clipboard write wrapper
     dropValidation.ts  Dropped-path validation (extension + real file check)
     wheelNavigation.ts Wheel gesture throttling and delta normalization
+    version.ts         Calendar version computation and SemVer normalization
+    release.ts         GitHub remote and release tag parsing for the release script
 tests/
   *.test.ts            Bun tests for parsing, metadata cache, workflow copy, and path helpers
 src-tauri/
   src/lib.rs           Plugin registration, dropped-path type check, and dropped-directory scope extension
   capabilities/default.json
   tauri.conf.json
+  tauri.macos.conf.json  macOS app + DMG bundle target
 ```
 
 ## Design trade-offs

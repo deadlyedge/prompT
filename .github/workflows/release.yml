@@ -75,7 +75,6 @@ jobs:
         platform:
           - windows-latest
           - macos-latest
-          - ubuntu-22.04
     runs-on: ${{ matrix.platform }}
     steps:
       - name: Checkout
@@ -97,23 +96,6 @@ jobs:
         with:
           workspaces: './src-tauri -> target'
 
-      - name: Install Linux dependencies
-        if: matrix.platform == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            build-essential \
-            curl \
-            wget \
-            file \
-            libxdo-dev \
-            libssl-dev \
-            libayatana-appindicator3-dev \
-            librsvg2-dev \
-            patchelf \
-            xdg-utils
-
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
 
@@ -130,9 +112,10 @@ jobs:
             cp "src-tauri/target/release/promp-t.exe" "release-assets/promp-t-${VERSION}-windows-x64.exe"
           elif [ "${{ matrix.platform }}" = "macos-latest" ]; then
             arch="$(echo "${RUNNER_ARCH}" | tr '[:upper:]' '[:lower:]')"
-            cp "src-tauri/target/release/promp-t" "release-assets/promp-t-${VERSION}-macos-${arch}"
+            cp src-tauri/target/release/bundle/dmg/*.dmg "release-assets/promp-t-${VERSION}-macos-${arch}.dmg"
           else
-            cp "src-tauri/target/release/promp-t" "release-assets/promp-t-${VERSION}-linux-x64"
+            echo "Unsupported platform: ${{ matrix.platform }}" >&2
+            exit 1
           fi
 
       - name: Upload build artifact
@@ -162,10 +145,9 @@ jobs:
           TAG: ${{ needs.prepare.outputs.tag }}
           VERSION: ${{ needs.prepare.outputs.version }}
         run: |
-          chmod +x release-assets/promp-t-linux-* release-assets/promp-t-macos-* 2>/dev/null || true
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
             --draft \
             --target "$GITHUB_SHA" \
             --title "promp-t $TAG" \
-            --notes "Standalone executables for Windows, macOS, and Linux. Version: $VERSION."
+            --notes "Windows executable and macOS DMG. Version: $VERSION."
           gh release upload "$TAG" release-assets/* --clobber
