@@ -153,6 +153,14 @@ export function ExifPanel({
 						<p className="panel-drop-hint">{PANEL_DROP_HINT}</p>
 					</>
 				)}
+				{filePath && (
+					<FileInfoRows
+						filePath={filePath}
+						imageBytes={imageBytes}
+						onCopy={handleCopy}
+						onCopyWorkflow={handleCopyWorkflow}
+					/>
+				)}
 				<FieldSettings
 					hasFile={filePath !== null}
 					fieldGroups={fieldGroups}
@@ -162,14 +170,6 @@ export function ExifPanel({
 					onToggleField={onToggleField}
 					onCopy={handleCopy}
 				/>
-				{filePath && (
-					<FileInfoRows
-						filePath={filePath}
-						imageBytes={imageBytes}
-						onCopy={handleCopy}
-						onCopyWorkflow={handleCopyWorkflow}
-					/>
-				)}
 			</div>
 			{position && (
 				<div className="exif-position" onWheel={handlePositionWheel}>

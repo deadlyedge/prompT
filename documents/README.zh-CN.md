@@ -222,6 +222,20 @@ bun run release             # 同步版本文件、提交并推送 main 和发�
 
 也可以手动触发发布：在 **Actions → Release → Run workflow** 中运行，或直接推送 `v*` tag。暂不构建 Linux 版本。
 
+#### 下载后的系统警告（macOS / Windows）
+
+GitHub Actions 产物未使用付费代码签名证书，因此从 GitHub 下载的文件首次运行时会触发系统警告；本地编译的产物没有下载来源标记，不会弹窗。
+
+- **macOS**：DMG 使用 ad-hoc 签名但未公证，Gatekeeper 可能提示“promp-t 已损坏，无法打开”或“无法打开 promp-t，因为无法验证开发者”。请右键 `promp-t.app` 选择 **打开**（或在 **系统设置 → 隐私与安全性 → 仍要打开** 中放行），也可以移除隔离属性：
+
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/promp-t.app
+  ```
+
+- **Windows**：`.exe` 未签名，SmartScreen 可能提示“Windows 已保护你的电脑”。点击 **更多信息 → 仍要运行**。
+
+彻底消除这些警告需要 Apple Developer ID 证书与公证（macOS）以及 Authenticode 代码签名证书（Windows），本项目暂未配置。
+
 产物体积记录（Windows release）：
 
 | 平台 | 产物 | 大小 |
@@ -295,6 +309,7 @@ src-tauri/
 - `Workflow + Prompt` 依赖 PNG 的 UI `workflow` 块；只有 API `prompt` 块的图片会显示 `No Comfy workflow data`。
 - Always on top 取决于系统窗口管理器，部分 Wayland 合成器可能忽略该设置。
 - 有些平台或应用会在分享/压缩时抹掉元数据，此时面板显示 `No metadata`。
+- GitHub Release 下载的产物未签名（macOS 为 ad-hoc 签名且未公证），首次运行会有 Gatekeeper / SmartScreen 警告；放行方法见[下载后的系统警告](#下载后的系统警告macos--windows)。
 
 ## 许可证
 

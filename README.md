@@ -224,6 +224,20 @@ bun run release             # sync version files, commit, push main and the rele
 
 You can also trigger a release manually with **Actions → Release → Run workflow** or by pushing a `v*` tag. Linux builds are intentionally omitted.
 
+#### Download warnings (macOS / Windows)
+
+GitHub Actions artifacts are not signed with a paid code-signing certificate, so files downloaded from GitHub can trigger system warnings on first launch. Locally built binaries are not downloaded and therefore do not trigger them.
+
+- **macOS:** the DMG is ad-hoc signed and not notarized, so Gatekeeper may show `promp-t is damaged and can't be opened` or `promp-t cannot be opened because the developer cannot be verified`. Right-click `promp-t.app` and choose **Open** (or use **System Settings → Privacy & Security → Open Anyway**), or remove the quarantine flag:
+
+  ```bash
+  xattr -dr com.apple.quarantine /Applications/promp-t.app
+  ```
+
+- **Windows:** the `.exe` is unsigned, so SmartScreen may show `Windows protected your PC`. Click **More info → Run anyway**.
+
+Fully removing these warnings requires an Apple Developer ID certificate plus notarization (macOS) and an Authenticode signing certificate (Windows), which this project does not configure.
+
 Recorded artifact size (Windows release):
 
 | Platform | Artifact | Size |
@@ -297,6 +311,7 @@ src-tauri/
 - `Workflow + Prompt` requires the PNG UI `workflow` chunk; images with only the API `prompt` chunk show `No Comfy workflow data`.
 - Always on top depends on the OS window manager; some Wayland compositors may ignore it.
 - Some platforms or apps strip metadata when sharing or compressing images; the panel then shows `No metadata`.
+- GitHub Release downloads are unsigned (macOS ad-hoc signed, not notarized), so Gatekeeper / SmartScreen warns on first launch; see [Download warnings](#download-warnings-macos--windows) for how to allow them.
 
 ## License
 

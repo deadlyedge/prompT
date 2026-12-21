@@ -149,5 +149,5 @@ jobs:
             --draft \
             --target "$GITHUB_SHA" \
             --title "promp-t $TAG" \
-            --notes "Windows executable and macOS DMG. Version: $VERSION."
+            --notes "Windows executable and macOS DMG. Version: $VERSION. Unsigned builds: on macOS right-click the app and choose Open or run xattr -dr com.apple.quarantine /Applications/promp-t.app; on Windows choose More info -> Run anyway."
           gh release upload "$TAG" release-assets/* --clobber
