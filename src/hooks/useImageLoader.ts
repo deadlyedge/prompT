@@ -15,7 +15,7 @@ export function useImageLoader(currentPath: string | undefined): {
 	filePath: string | null
 	previewUrl: string | null
 	imageBytes: Uint8Array<ArrayBuffer> | null
-	exif: Record<string, unknown> | null
+	metadata: Record<string, unknown> | null
 	error: string | null
 	loading: boolean
 	metadataLoading: boolean
@@ -25,7 +25,7 @@ export function useImageLoader(currentPath: string | undefined): {
 	const [imageBytes, setImageBytes] = useState<Uint8Array<ArrayBuffer> | null>(
 		null,
 	)
-	const [exif, setExif] = useState<Record<string, unknown> | null>(null)
+	const [metadata, setMetadata] = useState<Record<string, unknown> | null>(null)
 	const [error, setError] = useState<string | null>(null)
 	const [loading, setLoading] = useState(false)
 	const [metadataLoading, setMetadataLoading] = useState(false)
@@ -51,7 +51,7 @@ export function useImageLoader(currentPath: string | undefined): {
 	useEffect(() => {
 		const requestId = ++requestIdRef.current
 		setError(null)
-		setExif(null)
+		setMetadata(null)
 		setMetadataLoading(false)
 		clearPreview()
 
@@ -104,23 +104,23 @@ export function useImageLoader(currentPath: string | undefined): {
 
 	useEffect(() => {
 		if (imageBytes === null) {
-			setExif(null)
+			setMetadata(null)
 			setMetadataLoading(false)
 			return
 		}
 		let cancelled = false
-		setExif(null)
+		setMetadata(null)
 		setMetadataLoading(true)
 		void readMetadata(imageBytes)
 			.then((parsed) => {
 				if (!cancelled) {
-					setExif(parsed)
+					setMetadata(parsed)
 					setMetadataLoading(false)
 				}
 			})
 			.catch(() => {
 				if (!cancelled) {
-					setExif(null)
+					setMetadata(null)
 					setMetadataLoading(false)
 				}
 			})
@@ -142,7 +142,7 @@ export function useImageLoader(currentPath: string | undefined): {
 		filePath,
 		previewUrl,
 		imageBytes,
-		exif,
+		metadata,
 		error,
 		loading,
 		metadataLoading,

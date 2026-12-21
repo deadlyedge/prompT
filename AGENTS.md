@@ -52,6 +52,7 @@ src/
     files.ts      Sibling listing, extension filtering, natural sorting
     exif.ts       Standard EXIF parsing and value formatting
     comfy.ts      ComfyUI PNG metadata parser
+    modelInfo.ts  ComfyUI prompt graph model info parser
     comfyWorkflow.ts  Workflow/prompt graph text input extraction
     workflowCopy.ts   Workflow copy payload builder (Note injection)
     metadata.ts   EXIF + ComfyUI metadata orchestration
@@ -116,8 +117,12 @@ src-tauri/
 
 - Standard EXIF and ComfyUI field definitions live in `src/constants.ts`.
 - ComfyUI parsing lives in `lib/comfy.ts`, supporting PNG `tEXt` and uncompressed `iTXt` chunks.
+- `lib/modelInfo.ts` reads the PNG `prompt` chunk (API graph) for model info: `Model` (`ckpt_name`, `unet_name`, `gguf_name`), `CLIP` (`clip_name`, `clip_name1`–`clip_name3`), `VAE` (`vae_name`), and `LoRA` (`lora_name`, entries in `loras` JSON). Values are deduplicated, keep first-seen order, and join with `, `.
 - `lib/metadata.ts` combines EXIF and ComfyUI metadata; parse once per image byte buffer and cache in a `WeakMap`, with selected keys only filtering display fields. PNG text chunks are cached for workflow copy.
-- Missing fields display `—`.
+- `Generation Parameters` is one selectable field; when selected it expands present fields in order: Steps, Sampler, Schedule Type, CFG Scale, Seed, Size, Model, CLIP, VAE, LoRA. Missing generation fields are omitted (no `—` placeholders). `Prompt` and `Negative Prompt` stay separate toggles.
+- Legacy individual generation-field selections in `promp-t:fields` migrate once to `Generation Parameters`.
+- Model info from the `prompt` chunk is not treated as saved `parameters` for the save-node hint.
+- Missing selected EXIF / Prompt / Workflow fields display `—`; missing generation parameters are omitted.
 - Selection is stored as `string[]` in `localStorage` under `promp-t:fields`.
 - Formatting: `ExposureTime` as `1/250`, `FNumber` as `f/2.8`, `FocalLength` with `mm`.
 - On parse failure show `No metadata`; preview still works.
@@ -194,9 +199,9 @@ bun run release        # Local release: sync versions, commit, push main + v* ta
 ## Acceptance criteria
 
 - [ ] Dragging a JPG shows preview and selected fields.
-- [ ] Dragging a ComfyUI PNG shows Prompt, Steps, Sampler, CFG Scale, Seed, Size, etc.
+- [ ] Dragging a ComfyUI PNG shows Prompt, Steps, Sampler, CFG Scale, Seed, Size, and model info when the prompt chunk provides it.
 - [ ] In a multi-image folder, arrow keys and mouse wheel navigate in natural filename order without wrapping.
-- [ ] Toggling fields takes effect immediately and persists across restarts.
+- [ ] Toggling fields takes effect immediately and persists across restarts; legacy per-parameter selections migrate to `Generation Parameters`.
 - [ ] Clicking metadata fields, filename, or directory path copies the value.
 - [ ] Dropping an unsupported file or a directory shows a top-center error badge for 5 seconds and does not scan or switch folders.
 - [ ] Before any image is dropped, the preview shows logo + name + tagline and the panel shows drop instructions + expanded Settings.

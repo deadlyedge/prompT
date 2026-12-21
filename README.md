@@ -43,7 +43,7 @@ I save images with ComfyUI's `basic_data_handling/save_IMAGE_to_file` node so th
 
 promp-t is a focused desktop companion for:
 
-- **ComfyUI prompt viewer** — read the saved `Prompt`, `Negative Prompt`, `Steps`, `Sampler`, `Schedule Type`, `CFG Scale`, `Seed`, and `Size`.
+- **ComfyUI prompt viewer** — read the saved `Prompt`, `Negative Prompt`, `Steps`, `Sampler`, `Schedule Type`, `CFG Scale`, `Seed`, and `Size`, plus `Model`, `CLIP`, `VAE`, and `LoRA` info from the API `prompt` graph when available.
 - **Workflow text inspector** — parse the PNG `workflow` / `prompt` chunks and list every text input widget by node name.
 - **PNG metadata viewer** — inspect ComfyUI `parameters`, `workflow`, and `prompt` chunks locally.
 - **EXIF viewer** — check camera, lens, exposure, date, GPS, and software fields.
@@ -56,12 +56,13 @@ promp-t is a focused desktop companion for:
 ### ComfyUI metadata
 
 - Reads A1111-style ComfyUI `parameters` from PNG `tEXt` and uncompressed `iTXt` chunks: `Prompt`, `Negative Prompt`, `Steps`, `Sampler`, `Schedule Type`, `CFG Scale`, `Seed`, `Size`.
+- Reads model info from the PNG `prompt` chunk (API graph): `Model` (`ckpt_name` / `unet_name` / `gguf_name`), `CLIP` (`clip_name*`), `VAE` (`vae_name`), and `LoRA` (`lora_name` and `loras` JSON names), deduplicated in first-seen order.
 - **Workflow Parse** field (enabled by default): extracts text inputs from the `workflow` (UI graph) or `prompt` (API graph) chunk and lists each one by node name — for example `Prompt #34`, `System Prompt #35`, `StringFormat #36`.
   - Supports `widgets_values_named`, older positional `widgets_values`, and subgraph definitions.
   - Skips muted/bypassed nodes, linked widget values (already overridden by a connection), Markdown notes, and JSON-style configuration strings.
   - UTF-8 aware decoding (with Latin-1 fallback) for Chinese and other non-ASCII prompts.
 - If a PNG has workflow data but no saved `parameters`, the panel shows a hint recommending ComfyUI's `basic_data_handling/save_IMAGE_to_file` node instead of a wall of empty fields.
-- **Settings** section contains the `Always on top` switch and field toggles grouped into `Parameter`, `Workflow`, and `General` with divider lines; it is expanded in the empty state and collapsed by default after an image is loaded. Settings persist in `localStorage`.
+- **Settings** section contains the `Always on top` switch and field toggles grouped into `Parameter` (`Prompt`, `Negative Prompt`, `Generation Parameters`), `Workflow`, and `General` with divider lines; `Generation Parameters` controls Steps, Sampler, Schedule Type, CFG Scale, Seed, Size, Model, CLIP, VAE, and LoRA together, and legacy per-parameter selections migrate automatically. It is expanded in the empty state and collapsed by default after an image is loaded. Settings persist in `localStorage`.
 - The Settings **About** section shows the app version, GitHub repository URL, and latest release URL; clicking the version copies it, while GitHub and latest release open in the default browser.
 
 ### Empty state, feedback and settings
@@ -103,14 +104,16 @@ promp-t is a focused desktop companion for:
 
 | Field | Source |
 |---|---|
-| Prompt, Negative Prompt, Steps, Sampler, Schedule Type, CFG Scale, Seed, Size | ComfyUI `parameters` text |
+| Prompt, Negative Prompt | ComfyUI `parameters` text |
+| Steps, Sampler, Schedule Type, CFG Scale, Seed, Size | ComfyUI `parameters` text (`Generation Parameters`) |
+| Model, CLIP, VAE, LoRA | ComfyUI `prompt` API graph model loaders (`Generation Parameters`) |
 | Workflow Parse | Text input widgets from the `workflow` / `prompt` PNG chunks, listed by node name |
 
 ### EXIF fields
 
 `Make`, `Model`, `Lens Model`, `Focal Length` (mm), `F Number` (f/), `Exposure Time` (1/250), `ISO`, `Date Taken`, `Exposure Compensation`, `Flash`, `White Balance`, `Image Width`, `Exif Image Width`, `Exif Image Height`, `GPS Latitude`, `GPS Longitude`, `Software`.
 
-Missing fields display `—`; a PNG with no readable metadata shows `No metadata` without breaking the preview.
+Missing selected EXIF / Prompt / Workflow fields display `—`; missing generation parameters are omitted. A PNG with no readable metadata shows `No metadata` without breaking the preview.
 
 ## Usage
 
@@ -273,6 +276,7 @@ src/
     files.ts           Sibling listing, path/extension matching, natural sort, listing reconciliation
     exif.ts            Standard EXIF parsing and value formatting
     comfy.ts           ComfyUI PNG text chunk reader and parameters parser
+    modelInfo.ts       ComfyUI prompt graph model info parser
     comfyWorkflow.ts   Workflow/prompt graph text input extraction
     workflowCopy.ts    Workflow copy payload builder (plain-text Note injection)
     metadata.ts        EXIF + ComfyUI metadata orchestration and display fields
@@ -310,6 +314,7 @@ src-tauri/
 - HEIC / AVIF preview depends on system WebView decoding support.
 - Compressed ComfyUI `iTXt` / `zTXt` text chunks are not supported yet.
 - Workflow Parse lists stored text widgets; prompts generated dynamically by LLM nodes and never saved as widget values cannot be recovered.
+- Model info requires the PNG API `prompt` chunk; images without it do not show Model / CLIP / VAE / LoRA values.
 - `Workflow + Prompt` requires the PNG UI `workflow` chunk; images with only the API `prompt` chunk hide the copy row.
 - Always on top depends on the OS window manager; some Wayland compositors may ignore it.
 - Some platforms or apps strip metadata when sharing or compressing images; the panel then shows `No metadata`.

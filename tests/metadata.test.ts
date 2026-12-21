@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { COMFY_KEYS, EXIF_KEYS, WORKFLOW_PARSE_KEY } from '../src/constants'
+import {
+	COMFY_KEYS,
+	EXIF_KEYS,
+	GENERATION_PARAMS_KEY,
+	WORKFLOW_PARSE_KEY,
+} from '../src/constants'
 import {
 	getDisplayFields,
 	readMetadata,
@@ -66,6 +71,61 @@ describe('metadata cache and display fields', () => {
 		expect(shouldSuggestSaveNode(record)).toBe(true)
 		expect(getDisplayFields(record, [EXIF_KEYS.make])).toEqual([])
 		expect(getDisplayFields(record, [WORKFLOW_PARSE_KEY])).toHaveLength(1)
+	})
+
+	test('expands Generation Parameters only when selected and omits missing fields', async () => {
+		const bytes = buildTestPng([
+			{
+				keyword: 'parameters',
+				value: 'a cat\nSteps: 20, Sampler: euler, Seed: 1',
+			},
+		])
+		const record = await readMetadata(bytes)
+		if (record === null) throw new Error('expected metadata')
+
+		expect(getDisplayFields(record, [GENERATION_PARAMS_KEY])).toEqual([
+			{ key: COMFY_KEYS.steps, label: 'Steps' },
+			{ key: COMFY_KEYS.sampler, label: 'Sampler' },
+			{ key: COMFY_KEYS.seed, label: 'Seed' },
+		])
+		expect(
+			getDisplayFields(record, [COMFY_KEYS.prompt, GENERATION_PARAMS_KEY]),
+		).toEqual([
+			{ key: COMFY_KEYS.prompt, label: 'Prompt' },
+			{ key: COMFY_KEYS.steps, label: 'Steps' },
+			{ key: COMFY_KEYS.sampler, label: 'Sampler' },
+			{ key: COMFY_KEYS.seed, label: 'Seed' },
+		])
+		expect(getDisplayFields(record, [COMFY_KEYS.steps])).toEqual([])
+	})
+
+	test('reads prompt model info without counting it as saved parameters', async () => {
+		const prompt = JSON.stringify({
+			'1': { inputs: { unet_name: 'model.safetensors' } },
+			'2': { inputs: { clip_name: 'clip.safetensors' } },
+			'3': { inputs: { vae_name: 'vae.safetensors' } },
+			'4': {
+				inputs: { loras: JSON.stringify([{ name: 'lora.safetensors' }]) },
+			},
+		})
+		const bytes = buildTestPng([
+			{ keyword: 'workflow', value: workflow },
+			{ keyword: 'prompt', value: prompt, type: 'iTXt' },
+		])
+		const record = await readMetadata(bytes)
+		if (record === null) throw new Error('expected metadata')
+
+		expect(record[COMFY_KEYS.model]).toBe('model.safetensors')
+		expect(record[COMFY_KEYS.clip]).toBe('clip.safetensors')
+		expect(record[COMFY_KEYS.vae]).toBe('vae.safetensors')
+		expect(record[COMFY_KEYS.lora]).toBe('lora.safetensors')
+		expect(shouldSuggestSaveNode(record)).toBe(true)
+		expect(getDisplayFields(record, [GENERATION_PARAMS_KEY])).toEqual([
+			{ key: COMFY_KEYS.model, label: 'Model' },
+			{ key: COMFY_KEYS.clip, label: 'CLIP' },
+			{ key: COMFY_KEYS.vae, label: 'VAE' },
+			{ key: COMFY_KEYS.lora, label: 'LoRA' },
+		])
 	})
 
 	test('returns null for images without metadata', async () => {

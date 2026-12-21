@@ -156,4 +156,29 @@ describe('readComfyMetadata', () => {
 			[COMFY_KEYS.steps]: '20',
 		})
 	})
+
+	test('merges model info from the prompt chunk when requested', () => {
+		const prompt = JSON.stringify({
+			'1': { inputs: { ckpt_name: 'checkpoint.safetensors' } },
+			'2': {
+				inputs: { loras: JSON.stringify([{ name: 'lora.safetensors' }]) },
+			},
+		})
+		const bytes = buildTestPng([
+			{ keyword: PNG_TEXT_KEY_PROMPT, value: prompt },
+			{ keyword: PNG_TEXT_KEY_PARAMETERS, value: 'Steps: 12, Seed: 7' },
+		])
+
+		expect(
+			readComfyMetadata(bytes, [
+				COMFY_KEYS.steps,
+				COMFY_KEYS.model,
+				COMFY_KEYS.lora,
+			]),
+		).toEqual({
+			[COMFY_KEYS.steps]: '12',
+			[COMFY_KEYS.model]: 'checkpoint.safetensors',
+			[COMFY_KEYS.lora]: 'lora.safetensors',
+		})
+	})
 })

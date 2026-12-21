@@ -23,6 +23,8 @@ export const WHEEL_DELTA_MODE_PAGE = 2
 // Persistence
 export const FIELDS_STORAGE_KEY = 'promp-t:fields'
 export const WORKFLOW_DEFAULT_MIGRATION_KEY = 'promp-t:fields-workflow-default'
+export const GENERATION_PARAMS_MIGRATION_KEY =
+	'promp-t:fields-generation-params'
 export const ALWAYS_ON_TOP_STORAGE_KEY = 'promp-t:always-on-top'
 export const STORAGE_FLAG_TRUE = '1'
 export const STORAGE_FLAG_FALSE = '0'
@@ -136,26 +138,82 @@ export const COMFY_KEYS = {
 	cfg: 'ComfyCfg',
 	seed: 'ComfySeed',
 	size: 'ComfySize',
+	model: 'ComfyModel',
+	clip: 'ComfyClip',
+	vae: 'ComfyVae',
+	lora: 'ComfyLora',
+	generationParams: 'ComfyGenerationParams',
 	workflowParse: 'ComfyWorkflow',
 } as const
 
 export const WORKFLOW_PARSE_KEY = COMFY_KEYS.workflowParse
+export const GENERATION_PARAMS_KEY = COMFY_KEYS.generationParams
 
-export const COMFY_FIELDS: readonly MetadataField[] = [
+export const COMFY_PROMPT_FIELDS: readonly MetadataField[] = [
 	{ key: COMFY_KEYS.prompt, label: 'Prompt' },
 	{ key: COMFY_KEYS.negativePrompt, label: 'Negative Prompt' },
+]
+
+export const COMFY_GENERATION_PARAMETER_FIELDS: readonly MetadataField[] = [
 	{ key: COMFY_KEYS.steps, label: 'Steps' },
 	{ key: COMFY_KEYS.sampler, label: 'Sampler' },
 	{ key: COMFY_KEYS.schedule, label: 'Schedule Type' },
 	{ key: COMFY_KEYS.cfg, label: 'CFG Scale' },
 	{ key: COMFY_KEYS.seed, label: 'Seed' },
 	{ key: COMFY_KEYS.size, label: 'Size' },
+	{ key: COMFY_KEYS.model, label: 'Model' },
+	{ key: COMFY_KEYS.clip, label: 'CLIP' },
+	{ key: COMFY_KEYS.vae, label: 'VAE' },
+	{ key: COMFY_KEYS.lora, label: 'LoRA' },
+]
+
+export const COMFY_MODEL_INFO_FIELD_KEYS: readonly string[] = [
+	COMFY_KEYS.model,
+	COMFY_KEYS.clip,
+	COMFY_KEYS.vae,
+	COMFY_KEYS.lora,
+]
+
+export const LEGACY_GENERATION_PARAMS_KEYS: readonly string[] = [
+	COMFY_KEYS.steps,
+	COMFY_KEYS.sampler,
+	COMFY_KEYS.schedule,
+	COMFY_KEYS.cfg,
+	COMFY_KEYS.seed,
+	COMFY_KEYS.size,
+]
+
+// Keys parsed from the parameters chunk that count as saved parameters
+// (model info comes from the prompt chunk and does not imply parameters).
+export const COMFY_PARAMETER_DATA_KEYS: readonly string[] = [
+	COMFY_KEYS.prompt,
+	COMFY_KEYS.negativePrompt,
+	...LEGACY_GENERATION_PARAMS_KEYS,
+]
+
+export const COMFY_FIELDS: readonly MetadataField[] = [
+	...COMFY_PROMPT_FIELDS,
+	{ key: GENERATION_PARAMS_KEY, label: 'Generation Parameters' },
 	{ key: WORKFLOW_PARSE_KEY, label: 'Workflow Parse' },
 ]
 
 export const COMFY_FIELD_KEYS: readonly string[] = COMFY_FIELDS.map(
 	(field) => field.key,
 )
+
+export const COMFY_DATA_FIELDS: readonly MetadataField[] = [
+	...COMFY_PROMPT_FIELDS,
+	...COMFY_GENERATION_PARAMETER_FIELDS,
+]
+
+export const COMFY_DATA_FIELD_KEYS: readonly string[] = COMFY_DATA_FIELDS.map(
+	(field) => field.key,
+)
+
+export const COMFY_PARSE_KEYS: readonly string[] = [
+	...COMFY_DATA_FIELD_KEYS,
+	WORKFLOW_PARSE_KEY,
+]
 
 export const ALL_FIELDS: readonly MetadataField[] = [
 	...EXIF_FIELDS,
@@ -227,6 +285,25 @@ export const COMFY_PARAMETER_FIELD_MAP: ReadonlyArray<
 	['seed', COMFY_KEYS.seed],
 	['size', COMFY_KEYS.size],
 ]
+
+// ComfyUI API "prompt" graph model inputs
+export const COMFY_MODEL_INPUT_FIELD_MAP: ReadonlyArray<
+	readonly [string, string]
+> = [
+	['ckpt_name', COMFY_KEYS.model],
+	['unet_name', COMFY_KEYS.model],
+	['gguf_name', COMFY_KEYS.model],
+	['clip_name', COMFY_KEYS.clip],
+	['clip_name1', COMFY_KEYS.clip],
+	['clip_name2', COMFY_KEYS.clip],
+	['clip_name3', COMFY_KEYS.clip],
+	['vae_name', COMFY_KEYS.vae],
+	['lora_name', COMFY_KEYS.lora],
+]
+
+export const COMFY_LORA_INPUT_NAME = 'loras'
+export const COMFY_LORA_NAME_KEY = 'name'
+export const COMFY_MODEL_VALUE_SEPARATOR = ', '
 
 // ComfyUI workflow graph parsing
 export const WORKFLOW_FIELD_PREFIX = `${WORKFLOW_PARSE_KEY}:`

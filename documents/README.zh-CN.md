@@ -43,7 +43,7 @@
 
 promp-t 适合这些场景：
 
-- **ComfyUI 提示词查看器** —— 读取保存的 `Prompt`、`Negative Prompt`、`Steps`、`Sampler`、`Schedule Type`、`CFG Scale`、`Seed`、`Size`。
+- **ComfyUI 提示词查看器** —— 读取保存的 `Prompt`、`Negative Prompt`、`Steps`、`Sampler`、`Schedule Type`、`CFG Scale`、`Seed`、`Size`，并在存在 API `prompt` 图时显示 `Model`、`CLIP`、`VAE`、`LoRA` 模型信息。
 - **工作流文本检查器** —— 解析 PNG 的 `workflow` / `prompt` 块，按节点名称列出所有文本输入框。
 - **PNG 元数据查看器** —— 在本地查看 ComfyUI 的 `parameters`、`workflow`、`prompt` 元数据。
 - **EXIF 查看器** —— 查看相机、镜头、曝光、拍摄时间、GPS、软件等字段。
@@ -56,12 +56,13 @@ promp-t 适合这些场景：
 ### ComfyUI 元数据
 
 - 从 PNG `tEXt` 和未压缩 `iTXt` 块读取 A1111 风格的 ComfyUI `parameters`：`Prompt`、`Negative Prompt`、`Steps`、`Sampler`、`Schedule Type`、`CFG Scale`、`Seed`、`Size`。
+- 从 PNG `prompt` 块（API 图）读取模型信息：`Model`（`ckpt_name` / `unet_name` / `gguf_name`）、`CLIP`（`clip_name*`）、`VAE`（`vae_name`）与 `LoRA`（`lora_name` 及 `loras` JSON 中的名称），按首次出现顺序去重。
 - **Workflow Parse** 字段（默认开启）：从 `workflow`（UI 图）或 `prompt`（API 图）块提取文本输入框，按节点名称逐条列出，例如 `Prompt #34`、`System Prompt #35`、`StringFormat #36`。
   - 支持 `widgets_values_named`、旧版位置式 `widgets_values`，以及 subgraph 定义中的节点。
   - 跳过 muted/bypassed 节点、已被连线覆盖的旧 widget 值、Markdown 说明节点和 JSON 风格的配置字符串。
   - 使用 UTF-8 解码（非法 UTF-8 时回退 Latin-1），正常显示中文及其他非 ASCII 提示词。
 - 如果 PNG 只有 workflow 数据、没有保存 `parameters`，面板会显示提示，建议使用 ComfyUI 的 `basic_data_handling/save_IMAGE_to_file` 节点，而不是显示一排空值。
-- **Settings** 区域包含 `Always on top` 开关与按 `Parameter`、`Workflow`、`General` 分组并带分割线的字段勾选列表；空状态默认展开，拖入图片后默认折叠。设置自动保存到 `localStorage`。
+- **Settings** 区域包含 `Always on top` 开关与按 `Parameter`（`Prompt`、`Negative Prompt`、`Generation Parameters`）、`Workflow`、`General` 分组并带分割线的字段勾选列表；`Generation Parameters` 统一控制 Steps、Sampler、Schedule Type、CFG Scale、Seed、Size、Model、CLIP、VAE、LoRA，旧的逐项勾选会自动迁移。空状态默认展开，拖入图片后默认折叠。设置自动保存到 `localStorage`。
 - Settings 底部的 **About** 区域显示应用版本、GitHub 仓库地址与最新 Release 地址；点击版本号可复制，点击 GitHub 与最新 Release 会在默认浏览器中打开链接。
 
 ### 空状态、反馈与设置
@@ -103,14 +104,16 @@ promp-t 适合这些场景：
 
 | 字段 | 来源 |
 |---|---|
-| Prompt、Negative Prompt、Steps、Sampler、Schedule Type、CFG Scale、Seed、Size | ComfyUI `parameters` 文本 |
+| Prompt、Negative Prompt | ComfyUI `parameters` 文本 |
+| Steps、Sampler、Schedule Type、CFG Scale、Seed、Size | ComfyUI `parameters` 文本（`Generation Parameters`） |
+| Model、CLIP、VAE、LoRA | ComfyUI `prompt` API 图中的模型加载节点（`Generation Parameters`） |
 | Workflow Parse | 从 `workflow` / `prompt` PNG 块提取的文本输入框，按节点名称列出 |
 
 ### EXIF 字段
 
 `Make`、`Model`、`Lens Model`、`Focal Length`（mm）、`F Number`（f/）、`Exposure Time`（1/250）、`ISO`、`Date Taken`、`Exposure Compensation`、`Flash`、`White Balance`、`Image Width`、`Exif Image Width`、`Exif Image Height`、`GPS Latitude`、`GPS Longitude`、`Software`。
 
-缺失字段显示 `—`；没有可读元数据的 PNG 显示 `No metadata`，不影响预览。
+缺失的已选 EXIF / Prompt / Workflow 字段显示 `—`；缺失的生成参数不显示。没有可读元数据的 PNG 显示 `No metadata`，不影响预览。
 
 ## 使用
 
@@ -271,6 +274,7 @@ src/
     files.ts           同级目录列表、路径/扩展名匹配、自然排序与列表协调
     exif.ts            标准 EXIF 解析与值格式化
     comfy.ts           ComfyUI PNG 文本块读取与 parameters 解析
+    modelInfo.ts       ComfyUI prompt 图模型信息解析
     comfyWorkflow.ts   workflow / prompt 图文本输入提取
     workflowCopy.ts    工作流复制内容构建（注入纯文本 Note 节点）
     metadata.ts        EXIF 与 ComfyUI 元数据整合及显示字段
@@ -308,6 +312,7 @@ src-tauri/
 - HEIC / AVIF 能否预览取决于系统 WebView 的解码支持。
 - ComfyUI 压缩的 `iTXt` / `zTXt` 文本块暂不支持解析。
 - Workflow Parse 只列出 PNG 中实际保存的文本输入框；由 LLM 节点动态生成且未写回 widget 的提示词无法还原。
+- 模型信息依赖 PNG 的 API `prompt` 块；缺少该块的图片不会显示 Model / CLIP / VAE / LoRA 值。
 - `Workflow + Prompt` 依赖 PNG 的 UI `workflow` 块；只有 API `prompt` 块的图片不显示复制行。
 - Always on top 取决于系统窗口管理器，部分 Wayland 合成器可能忽略该设置。
 - 有些平台或应用会在分享/压缩时抹掉元数据，此时面板显示 `No metadata`。

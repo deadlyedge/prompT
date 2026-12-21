@@ -29,7 +29,7 @@ function App() {
 		filePath,
 		previewUrl,
 		imageBytes,
-		exif,
+		metadata,
 		error,
 		loading,
 		metadataLoading,
@@ -39,7 +39,7 @@ function App() {
 	useKeyboardNavigation(navigate)
 	const handlePreviewWheel = useWheelNavigation(navigate)
 
-	const displayFields = exif ? getDisplayFields(exif, selectedKeys) : []
+	const displayFields = metadata ? getDisplayFields(metadata, selectedKeys) : []
 
 	return (
 		<div className="app">
@@ -68,11 +68,11 @@ function App() {
 				onFeedback={showFeedback}
 				filePath={filePath}
 				imageBytes={imageBytes}
-				exif={exif}
+				metadata={metadata}
 				error={error}
 				loading={loading || metadataLoading}
 				position={position}
-				showSaveHint={shouldSuggestSaveNode(exif)}
+				showSaveHint={shouldSuggestSaveNode(metadata)}
 			/>
 			<FeedbackBadge feedback={feedback} />
 		</div>

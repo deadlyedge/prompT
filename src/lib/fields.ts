@@ -1,7 +1,10 @@
 import {
 	ALL_FIELDS,
 	FIELDS_STORAGE_KEY,
+	GENERATION_PARAMS_KEY,
+	GENERATION_PARAMS_MIGRATION_KEY,
 	INITIAL_FIELD_KEYS,
+	LEGACY_GENERATION_PARAMS_KEYS,
 	STORAGE_FLAG_TRUE,
 	WORKFLOW_DEFAULT_MIGRATION_KEY,
 	WORKFLOW_PARSE_KEY,
@@ -11,13 +14,12 @@ function defaultKeys(): string[] {
 	return [...INITIAL_FIELD_KEYS]
 }
 
-// Older saved selections predate the Workflow Parse field, so enable it once.
-function takeMigrationFlag(): boolean {
+function takeMigrationFlag(storageKey: string): boolean {
 	try {
-		if (localStorage.getItem(WORKFLOW_DEFAULT_MIGRATION_KEY) !== null) {
+		if (localStorage.getItem(storageKey) !== null) {
 			return false
 		}
-		localStorage.setItem(WORKFLOW_DEFAULT_MIGRATION_KEY, STORAGE_FLAG_TRUE)
+		localStorage.setItem(storageKey, STORAGE_FLAG_TRUE)
 		return true
 	} catch {
 		return false
@@ -32,8 +34,24 @@ function withWorkflowKey(keys: string[]): string[] {
 	)
 }
 
+// Older saved selections toggled generation parameters individually; fold them
+// into the single Generation Parameters option.
+function withGenerationParamsKey(keys: readonly string[]): string[] {
+	const hasLegacyKey = keys.some((key) =>
+		LEGACY_GENERATION_PARAMS_KEYS.includes(key),
+	)
+	if (!hasLegacyKey) return [...keys]
+	const selected = new Set(keys)
+	for (const key of LEGACY_GENERATION_PARAMS_KEYS) selected.delete(key)
+	selected.add(GENERATION_PARAMS_KEY)
+	return [...selected]
+}
+
 export function loadSelectedFields(): string[] {
-	const migrate = takeMigrationFlag()
+	const migrateWorkflow = takeMigrationFlag(WORKFLOW_DEFAULT_MIGRATION_KEY)
+	const migrateGenerationParams = takeMigrationFlag(
+		GENERATION_PARAMS_MIGRATION_KEY,
+	)
 	let raw: string | null
 	try {
 		raw = localStorage.getItem(FIELDS_STORAGE_KEY)
@@ -47,12 +65,20 @@ export function loadSelectedFields(): string[] {
 		if (!parsed.every((item): item is string => typeof item === 'string')) {
 			return defaultKeys()
 		}
-		const stored = new Set(parsed)
-		const normalized = ALL_FIELDS.filter((field) => stored.has(field.key)).map(
+		const migrated = migrateGenerationParams
+			? withGenerationParamsKey(parsed)
+			: parsed
+		const stored = new Set(migrated)
+		let normalized = ALL_FIELDS.filter((field) => stored.has(field.key)).map(
 			(field) => field.key,
 		)
 		if (parsed.length > 0 && normalized.length === 0) return defaultKeys()
-		if (migrate && normalized.length > 0) return withWorkflowKey(normalized)
+		if (migrateWorkflow && normalized.length > 0) {
+			normalized = withWorkflowKey(normalized)
+		}
+		if ((migrateWorkflow || migrateGenerationParams) && normalized.length > 0) {
+			saveSelectedFields(normalized)
+		}
 		return normalized
 	} catch {
 		return defaultKeys()

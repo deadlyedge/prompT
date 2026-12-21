@@ -1,5 +1,6 @@
 import {
 	COMFY_KEYS,
+	COMFY_MODEL_INFO_FIELD_KEYS,
 	COMFY_NEGATIVE_PROMPT_PREFIX,
 	COMFY_PARAMETER_CRLF,
 	COMFY_PARAMETER_FIELD_MAP,
@@ -31,6 +32,7 @@ import {
 	extractWorkflowTextFields,
 	type WorkflowFieldMeta,
 } from './comfyWorkflow'
+import { parseModelInfo } from './modelInfo'
 
 const utf8StrictDecoder = new TextDecoder(TEXT_ENCODING_UTF8, { fatal: true })
 const latin1Decoder = new TextDecoder(TEXT_ENCODING_LATIN1)
@@ -203,6 +205,21 @@ export function readComfyMetadata(
 		for (const key of keys) {
 			const value = parsed[key]
 			if (value !== undefined) record[key] = value
+		}
+	}
+
+	if (chunks.prompt !== null) {
+		const wantsModelInfo = COMFY_MODEL_INFO_FIELD_KEYS.some((key) =>
+			keys.includes(key),
+		)
+		if (wantsModelInfo) {
+			const modelInfo = parseModelInfo(chunks.prompt)
+			if (modelInfo !== null) {
+				for (const key of keys) {
+					const value = modelInfo[key]
+					if (value !== undefined) record[key] = value
+				}
+			}
 		}
 	}
 

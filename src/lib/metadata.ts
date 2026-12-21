@@ -1,8 +1,11 @@
 import {
-	COMFY_FIELD_KEYS,
-	COMFY_FIELDS,
+	COMFY_GENERATION_PARAMETER_FIELDS,
+	COMFY_PARAMETER_DATA_KEYS,
+	COMFY_PARSE_KEYS,
+	COMFY_PROMPT_FIELDS,
 	EXIF_FIELD_KEYS,
 	EXIF_FIELDS,
+	GENERATION_PARAMS_KEY,
 	type MetadataField,
 	WORKFLOW_PARSE_KEY,
 } from '../constants'
@@ -36,9 +39,7 @@ function getWorkflowFields(record: Record<string, unknown>): MetadataField[] {
 }
 
 function hasParameterValue(record: Record<string, unknown>): boolean {
-	return COMFY_FIELD_KEYS.some(
-		(key) => key !== WORKFLOW_PARSE_KEY && hasFieldValue(record, key),
-	)
+	return COMFY_PARAMETER_DATA_KEYS.some((key) => hasFieldValue(record, key))
 }
 
 export function shouldSuggestSaveNode(
@@ -56,21 +57,29 @@ export function getDisplayFields(
 	const selectedExifFields = EXIF_FIELDS.filter((field) =>
 		selected.has(field.key),
 	)
-	const selectedComfyFields = COMFY_FIELDS.filter(
-		(field) => field.key !== WORKFLOW_PARSE_KEY && selected.has(field.key),
+	const selectedPromptFields = COMFY_PROMPT_FIELDS.filter((field) =>
+		selected.has(field.key),
 	)
+	const generationFields = selected.has(GENERATION_PARAMS_KEY)
+		? COMFY_GENERATION_PARAMETER_FIELDS.filter((field) =>
+				hasFieldValue(record, field.key),
+			)
+		: []
 	const workflowFields = selected.has(WORKFLOW_PARSE_KEY)
 		? getWorkflowFields(record)
 		: []
 	const hasExif = selectedExifFields.some((field) =>
 		hasFieldValue(record, field.key),
 	)
-	const hasStaticComfy = selectedComfyFields.some((field) =>
+	const hasPrompt = selectedPromptFields.some((field) =>
 		hasFieldValue(record, field.key),
 	)
-	const hasComfy = hasStaticComfy || workflowFields.length > 0
 	// Without saved parameters, avoid a column of "—" rows from workflow-only records.
-	const comfyFields = hasStaticComfy ? selectedComfyFields : []
+	const comfyFields = [
+		...(hasPrompt ? selectedPromptFields : []),
+		...generationFields,
+	]
+	const hasComfy = comfyFields.length > 0 || workflowFields.length > 0
 	if (hasExif && hasComfy)
 		return [...selectedExifFields, ...comfyFields, ...workflowFields]
 	if (hasComfy) return [...comfyFields, ...workflowFields]
@@ -84,7 +93,7 @@ async function parseMetadata(
 	const record: Record<string, unknown> = {}
 	// Start EXIF parsing first, then read PNG chunks while exifr works.
 	const exifPromise = readExif(bytes, EXIF_FIELD_KEYS)
-	const comfyRecord = readComfyMetadata(bytes, COMFY_FIELD_KEYS)
+	const comfyRecord = readComfyMetadata(bytes, COMFY_PARSE_KEYS)
 	if (comfyRecord) Object.assign(record, comfyRecord)
 	const exifRecord = await exifPromise
 	if (exifRecord) Object.assign(record, exifRecord)

@@ -40,7 +40,7 @@ interface ExifPanelProps {
 	onFeedback: (kind: FeedbackKind, text: string) => void
 	filePath: string | null
 	imageBytes: Uint8Array<ArrayBuffer> | null
-	exif: Record<string, unknown> | null
+	metadata: Record<string, unknown> | null
 	error: string | null
 	loading: boolean
 	position: string | null
@@ -58,7 +58,7 @@ export function ExifPanel({
 	onFeedback,
 	filePath,
 	imageBytes,
-	exif,
+	metadata,
 	error,
 	loading,
 	position,
@@ -121,14 +121,14 @@ export function ExifPanel({
 						)}
 						{loading ? (
 							<p className="exif-empty">{LOADING_TEXT}</p>
-						) : exif === null || fields.length === 0 ? (
+						) : metadata === null || fields.length === 0 ? (
 							error ? null : (
 								<p className="exif-empty">{PANEL_NO_METADATA}</p>
 							)
 						) : (
 							<div className="exif-list">
 								{fields.map((field) => {
-									const value = formatValue(field.key, exif[field.key])
+									const value = formatValue(field.key, metadata[field.key])
 									const copyable = value !== EMPTY_VALUE && value !== ''
 									const content = (
 										<>
