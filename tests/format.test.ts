@@ -5,7 +5,7 @@ import {
 	EMPTY_VALUE,
 	EXIF_KEYS,
 } from '../src/constants'
-import { formatValue } from '../src/lib/exif'
+import { formatValue } from '../src/lib/format'
 
 describe('formatValue', () => {
 	test('formats empty values', () => {

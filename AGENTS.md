@@ -50,7 +50,8 @@ src/
     logo-pt-128.png     App logo shown in the empty state
   lib/
     files.ts      Sibling listing, extension filtering, natural sorting
-    exif.ts       Standard EXIF parsing and value formatting
+    exif.ts       Standard EXIF parsing
+    format.ts     Shared metadata value formatting
     comfy.ts      ComfyUI PNG metadata parser
     modelInfo.ts  ComfyUI prompt graph model info parser
     comfyWorkflow.ts  Workflow/prompt graph text input extraction
@@ -65,7 +66,7 @@ src/
   components/
     DropZone.tsx  Empty-state brand panel (logo, name, tagline)
     Preview.tsx
-    ExifPanel.tsx  Always-visible panel: drop hint, metadata, Settings, file info
+    MetadataPanel.tsx  Always-visible panel: drop hint, metadata, Settings, file info
     FieldSettings.tsx  Collapsible Settings/Fields checkbox groups
     FileInfoRows.tsx  Filename, Path, and Workflow + Prompt copy rows
     FeedbackBadge.tsx  Top-center 5-second feedback badge

@@ -95,30 +95,32 @@ export function FieldSettings({
 				<div className="settings-info">
 					<button
 						type="button"
-						className="exif-row exif-row-copyable"
+						className="metadata-row metadata-row-copyable"
 						title={PANEL_COPY_HINT}
 						onClick={() => onCopy(versionLabel)}
 					>
-						<span className="exif-row-label">{SETTINGS_VERSION_LABEL}</span>
-						<span className="exif-row-value">{versionLabel}</span>
+						<span className="metadata-row-label">{SETTINGS_VERSION_LABEL}</span>
+						<span className="metadata-row-value">{versionLabel}</span>
 					</button>
 					<button
 						type="button"
-						className="exif-row exif-row-copyable"
+						className="metadata-row metadata-row-copyable"
 						title={PANEL_OPEN_HINT}
 						onClick={() => onOpenUrl(APP_REPO_URL)}
 					>
-						<span className="exif-row-label">{SETTINGS_GITHUB_LABEL}</span>
-						<span className="exif-row-value">{APP_REPO_DISPLAY}</span>
+						<span className="metadata-row-label">{SETTINGS_GITHUB_LABEL}</span>
+						<span className="metadata-row-value">{APP_REPO_DISPLAY}</span>
 					</button>
 					<button
 						type="button"
-						className="exif-row exif-row-copyable"
+						className="metadata-row metadata-row-copyable"
 						title={PANEL_OPEN_HINT}
 						onClick={() => onOpenUrl(APP_RELEASES_URL)}
 					>
-						<span className="exif-row-label">{SETTINGS_RELEASES_LABEL}</span>
-						<span className="exif-row-value">{APP_RELEASES_DISPLAY}</span>
+						<span className="metadata-row-label">
+							{SETTINGS_RELEASES_LABEL}
+						</span>
+						<span className="metadata-row-value">{APP_RELEASES_DISPLAY}</span>
 					</button>
 				</div>
 			</div>

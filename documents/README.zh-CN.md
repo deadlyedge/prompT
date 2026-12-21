@@ -259,7 +259,7 @@ src/
   components/
     DropZone.tsx       空状态品牌区（图标、名称、说明）
     Preview.tsx        图片预览
-    ExifPanel.tsx      常驻面板：拖入说明、元数据、Settings、文件信息、workflow 复制
+    MetadataPanel.tsx  常驻面板：拖入说明、元数据、Settings、文件信息、workflow 复制
     FieldSettings.tsx  可折叠 Settings / Fields 勾选分组与 About 信息
     FileInfoRows.tsx   Filename、Path 与 Workflow + Prompt 复制行
     FeedbackBadge.tsx  顶部居中 5 秒反馈 badge
@@ -273,7 +273,8 @@ src/
     useKeyboardNavigation.ts  全局方向键翻页
   lib/
     files.ts           同级目录列表、路径/扩展名匹配、自然排序与列表协调
-    exif.ts            标准 EXIF 解析与值格式化
+    exif.ts            标准 EXIF 解析
+    format.ts          通用元数据值格式化
     comfy.ts           ComfyUI PNG 文本块读取与 parameters 解析
     modelInfo.ts       ComfyUI prompt 图模型信息解析
     comfyWorkflow.ts   workflow / prompt 图文本输入提取

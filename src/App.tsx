@@ -1,7 +1,7 @@
 import './App.css'
 import { DropZone } from './components/DropZone'
-import { ExifPanel } from './components/ExifPanel'
 import { FeedbackBadge } from './components/FeedbackBadge'
+import { MetadataPanel } from './components/MetadataPanel'
 import { Preview } from './components/Preview'
 import {
 	FIELD_GROUPS,
@@ -57,7 +57,7 @@ function App() {
 					<DropZone />
 				)}
 			</main>
-			<ExifPanel
+			<MetadataPanel
 				fields={displayFields}
 				fieldGroups={FIELD_GROUPS}
 				selectedKeys={selectedKeys}

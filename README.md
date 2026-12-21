@@ -261,7 +261,7 @@ src/
   components/
     DropZone.tsx       Empty-state brand panel (logo, name, tagline)
     Preview.tsx        Image preview
-    ExifPanel.tsx      Always-visible panel: drop hint, metadata, Settings, file info, workflow copy
+    MetadataPanel.tsx  Always-visible panel: drop hint, metadata, Settings, file info, workflow copy
     FieldSettings.tsx  Collapsible Settings/Fields checkbox groups and About info
     FileInfoRows.tsx   Filename, Path, and Workflow + Prompt copy rows
     FeedbackBadge.tsx  Top-center 5-second feedback badge
@@ -275,7 +275,8 @@ src/
     useKeyboardNavigation.ts  Global arrow-key navigation
   lib/
     files.ts           Sibling listing, path/extension matching, natural sort, listing reconciliation
-    exif.ts            Standard EXIF parsing and value formatting
+    exif.ts            Standard EXIF parsing
+    format.ts          Shared metadata value formatting
     comfy.ts           ComfyUI PNG text chunk reader and parameters parser
     modelInfo.ts       ComfyUI prompt graph model info parser
     comfyWorkflow.ts   Workflow/prompt graph text input extraction

@@ -21,34 +21,34 @@ export function FileInfoRows({
 	onCopyWorkflow,
 }: FileInfoRowsProps) {
 	return (
-		<div className="exif-file-info">
+		<div className="metadata-file-info">
 			<button
 				type="button"
-				className="exif-row exif-row-copyable"
+				className="metadata-row metadata-row-copyable"
 				title={PANEL_COPY_HINT}
 				onClick={() => onCopy(basename(filePath))}
 			>
-				<span className="exif-row-label">{PANEL_FILENAME_LABEL}</span>
-				<span className="exif-row-value">{basename(filePath)}</span>
+				<span className="metadata-row-label">{PANEL_FILENAME_LABEL}</span>
+				<span className="metadata-row-value">{basename(filePath)}</span>
 			</button>
 			<button
 				type="button"
-				className="exif-row exif-row-copyable"
+				className="metadata-row metadata-row-copyable"
 				title={PANEL_COPY_HINT}
 				onClick={() => onCopy(dirname(filePath))}
 			>
-				<span className="exif-row-label">{PANEL_PATH_LABEL}</span>
-				<span className="exif-row-value">{dirname(filePath)}</span>
+				<span className="metadata-row-label">{PANEL_PATH_LABEL}</span>
+				<span className="metadata-row-value">{dirname(filePath)}</span>
 			</button>
 			{workflowAvailable && (
 				<button
 					type="button"
-					className="exif-row exif-row-copyable"
+					className="metadata-row metadata-row-copyable"
 					title={PANEL_COPY_HINT}
 					onClick={onCopyWorkflow}
 				>
-					<span className="exif-row-label">{PANEL_WORKFLOW_ROW_LABEL}</span>
-					<span className="exif-row-value">{PANEL_WORKFLOW_ROW_VALUE}</span>
+					<span className="metadata-row-label">{PANEL_WORKFLOW_ROW_LABEL}</span>
+					<span className="metadata-row-value">{PANEL_WORKFLOW_ROW_VALUE}</span>
 				</button>
 			)}
 		</div>

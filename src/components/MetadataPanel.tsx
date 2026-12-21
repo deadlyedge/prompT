@@ -21,7 +21,7 @@ import {
 	WORKFLOW_COPY_STATUS_NO_WORKFLOW,
 } from '../constants'
 import { copyText } from '../lib/clipboard'
-import { formatValue } from '../lib/exif'
+import { formatValue } from '../lib/format'
 import { openExternalUrl } from '../lib/opener'
 import { useWheelNavigation } from '../lib/wheelNavigation'
 import { buildWorkflowCopy, hasCopyableWorkflow } from '../lib/workflowCopy'
@@ -60,15 +60,15 @@ interface MetadataRowProps {
 function MetadataRow({ field, value, onCopy }: MetadataRowProps) {
 	const content = (
 		<>
-			<span className="exif-row-label">{field.label}</span>
-			<span className="exif-row-value">{value}</span>
+			<span className="metadata-row-label">{field.label}</span>
+			<span className="metadata-row-value">{value}</span>
 		</>
 	)
 	if (value !== EMPTY_VALUE && value !== '') {
 		return (
 			<button
 				type="button"
-				className="exif-row exif-row-copyable"
+				className="metadata-row metadata-row-copyable"
 				title={PANEL_COPY_HINT}
 				onClick={() => onCopy(value)}
 			>
@@ -76,10 +76,10 @@ function MetadataRow({ field, value, onCopy }: MetadataRowProps) {
 			</button>
 		)
 	}
-	return <div className="exif-row">{content}</div>
+	return <div className="metadata-row">{content}</div>
 }
 
-interface ExifPanelProps {
+interface MetadataPanelProps {
 	fields: readonly MetadataField[]
 	fieldGroups: readonly MetadataFieldGroup[]
 	selectedKeys: readonly string[]
@@ -97,7 +97,7 @@ interface ExifPanelProps {
 	showSaveHint: boolean
 }
 
-export function ExifPanel({
+export function MetadataPanel({
 	fields,
 	fieldGroups,
 	selectedKeys,
@@ -113,7 +113,7 @@ export function ExifPanel({
 	loading,
 	position,
 	showSaveHint,
-}: ExifPanelProps) {
+}: MetadataPanelProps) {
 	const handleCopy = useCallback(
 		(value: string) => {
 			if (value === EMPTY_VALUE || value === '') return
@@ -154,30 +154,30 @@ export function ExifPanel({
 	const fieldBlocks = metadata === null ? [] : groupDisplayFields(fields)
 
 	return (
-		<aside className="exif-panel">
-			<div className="exif-content">
+		<aside className="metadata-panel">
+			<div className="metadata-content">
 				{filePath ? (
 					<>
-						<h2 className="exif-title">{PANEL_TITLE_METADATA}</h2>
+						<h2 className="metadata-title">{PANEL_TITLE_METADATA}</h2>
 						{error && (
-							<p className="exif-error" role="alert">
+							<p className="metadata-error" role="alert">
 								{error}
 							</p>
 						)}
 						{showSaveHint && (
-							<p className="exif-hint">
+							<p className="metadata-hint">
 								{PANEL_SAVE_HINT_PREFIX} <code>{PANEL_SAVE_HINT_NODE}</code>{' '}
 								{PANEL_SAVE_HINT_SUFFIX}
 							</p>
 						)}
 						{loading ? (
-							<p className="exif-empty">{LOADING_TEXT}</p>
+							<p className="metadata-empty">{LOADING_TEXT}</p>
 						) : metadata === null || fields.length === 0 ? (
 							error ? null : (
-								<p className="exif-empty">{PANEL_NO_METADATA}</p>
+								<p className="metadata-empty">{PANEL_NO_METADATA}</p>
 							)
 						) : (
-							<div className="exif-list">
+							<div className="metadata-list">
 								{fieldBlocks.map((block) => {
 									if (block.kind === 'badges') {
 										return (
@@ -227,7 +227,7 @@ export function ExifPanel({
 				) : (
 					<>
 						{error && (
-							<p className="exif-error" role="alert">
+							<p className="metadata-error" role="alert">
 								{error}
 							</p>
 						)}
@@ -255,7 +255,7 @@ export function ExifPanel({
 				/>
 			</div>
 			{position && (
-				<div className="exif-position" onWheel={handlePositionWheel}>
+				<div className="metadata-position" onWheel={handlePositionWheel}>
 					{position}
 				</div>
 			)}

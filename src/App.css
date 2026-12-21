@@ -105,7 +105,7 @@ body {
 	object-fit: contain;
 }
 
-.exif-panel {
+.metadata-panel {
 	position: relative;
 	width: 280px;
 	flex-shrink: 0;
@@ -142,13 +142,13 @@ body {
 	background: var(--badge-error);
 }
 
-.exif-content {
+.metadata-content {
 	flex: 1;
 	padding: 16px;
 	overflow-y: auto;
 }
 
-.exif-position {
+.metadata-position {
 	padding: 10px 16px;
 	border-top: 1px solid var(--border);
 	font-size: 11px;
@@ -156,7 +156,7 @@ body {
 	text-align: center;
 }
 
-.exif-title {
+.metadata-title {
 	margin: 0 0 12px;
 	font-size: 12px;
 	font-weight: 600;
@@ -165,14 +165,14 @@ body {
 	color: var(--muted);
 }
 
-.exif-error {
+.metadata-error {
 	margin: 0 0 12px;
 	font-size: 12px;
 	color: var(--error);
 	word-break: break-word;
 }
 
-.exif-empty {
+.metadata-empty {
 	margin: 0;
 	font-size: 13px;
 	color: var(--muted);
@@ -191,7 +191,7 @@ body {
 	color: var(--muted);
 }
 
-.exif-hint {
+.metadata-hint {
 	margin: 0 0 12px;
 	font-size: 12px;
 	line-height: 1.5;
@@ -199,25 +199,25 @@ body {
 	overflow-wrap: anywhere;
 }
 
-.exif-hint code {
+.metadata-hint code {
 	font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 	font-size: 11px;
 }
 
-.exif-list {
+.metadata-list {
 	margin: 0;
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
 }
 
-.exif-row {
+.metadata-row {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
 }
 
-button.exif-row {
+button.metadata-row {
 	appearance: none;
 	width: 100%;
 	margin: 0;
@@ -229,16 +229,16 @@ button.exif-row {
 	text-align: left;
 }
 
-button.exif-row:disabled {
+button.metadata-row:disabled {
 	cursor: default;
 	opacity: 0.5;
 }
 
-.exif-row-copyable {
+.metadata-row-copyable {
 	cursor: pointer;
 }
 
-.exif-row-label {
+.metadata-row-label {
 	display: flex;
 	align-items: center;
 	gap: 6px;
@@ -247,7 +247,7 @@ button.exif-row:disabled {
 	text-transform: lowercase;
 }
 
-.exif-row-value {
+.metadata-row-value {
 	font-size: 13px;
 	white-space: pre-wrap;
 	word-break: break-word;
@@ -295,9 +295,9 @@ button.exif-row:disabled {
 	user-select: text;
 }
 
-.exif-error,
-.exif-hint,
-.exif-row-value {
+.metadata-error,
+.metadata-hint,
+.metadata-row-value {
 	user-select: text;
 }
 
@@ -314,7 +314,7 @@ button.exif-row:disabled {
 	user-select: none;
 }
 
-.exif-file-info {
+.metadata-file-info {
 	margin-top: 16px;
 	padding-top: 12px;
 	border-top: 1px solid var(--border);
@@ -341,7 +341,7 @@ button.exif-row:disabled {
 	gap: 6px;
 }
 
-.settings-info .exif-row-value {
+.settings-info .metadata-row-value {
 	font-size: 11px;
 }
 
@@ -386,7 +386,7 @@ button.exif-row:disabled {
 	margin: 0;
 }
 
-button.exif-row:focus-visible,
+button.metadata-row:focus-visible,
 .param-badge:focus-visible,
 .field-settings-title:focus-visible,
 .field-option input:focus-visible {
@@ -400,7 +400,7 @@ button.exif-row:focus-visible,
 		justify-content: flex-start;
 	}
 
-	.exif-panel {
+	.metadata-panel {
 		position: absolute;
 		top: 0;
 		right: 0;

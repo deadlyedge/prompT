@@ -53,7 +53,7 @@
 
 ## 阶段 6：空状态、Settings 与 Always on top
 
-- `ExifPanel` 常驻渲染；空状态左侧显示 logo、`promp-t` 与一行说明，右侧只显示拖入说明和展开的 `Settings`；窄屏保持右侧半透明浮层。
+- `MetadataPanel` 常驻渲染；空状态左侧显示 logo、`promp-t` 与一行说明，右侧只显示拖入说明和展开的 `Settings`；窄屏保持右侧半透明浮层。
 - `Fields` 折叠区改名 `Settings`，字段按 `Parameter` / `Workflow` / `General` 分组并带分割线；空状态展开、拖入图片后默认折叠；`About` 展示版本、GitHub 与最新 Release。
 - 新增 `Always on top` 开关与 `localStorage` 持久化，启动时恢复；权限新增 `core:window:allow-set-always-on-top`，不写配置文件。
 
@@ -61,7 +61,7 @@
 
 - `lib/comfy.ts` 缓存 PNG 文本块；新增 `lib/workflowCopy.ts`，只读取 `workflow`（UI 图）chunk，并从 `parameters` 提取正向/负向提示词。
 - 有提示词时深拷贝 workflow 并追加纯文本 `Note` 节点（计算新 id、放在根节点包围盒外），保留原节点、连线、groups、subgraphs 与 extra；无提示词时原样复制；没有合法 UI workflow 时返回 `no-workflow` 并显示 `No Comfy workflow data`。
-- `ExifPanel` 增加 `Workflow + Prompt` 复制行；全流程不修改图片或磁盘文件。
+- `MetadataPanel` 增加 `Workflow + Prompt` 复制行；全流程不修改图片或磁盘文件。
 
 ## 后续整理（代码审查与维护）
 
