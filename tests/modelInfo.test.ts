@@ -29,10 +29,10 @@ describe('parseModelInfo', () => {
 
 		expect(parseModelInfo(prompt)).toEqual({
 			[COMFY_KEYS.model]: 'model-a.safetensors',
-			[COMFY_KEYS.clip]: 'clip-a.safetensors, clip-b.safetensors',
+			[COMFY_KEYS.clip]: 'clip-a.safetensors\nclip-b.safetensors',
 			[COMFY_KEYS.vae]: 'vae-a.safetensors',
 			[COMFY_KEYS.lora]:
-				'lora-a.safetensors, lora-b.safetensors, lora-c.safetensors',
+				'lora-a.safetensors\nlora-b.safetensors\nlora-c.safetensors',
 		})
 	})
 
@@ -52,7 +52,7 @@ describe('parseModelInfo', () => {
 		})
 
 		expect(parseModelInfo(prompt)).toEqual({
-			[COMFY_KEYS.model]: 'checkpoint.safetensors, model.gguf',
+			[COMFY_KEYS.model]: 'checkpoint.safetensors\nmodel.gguf',
 			[COMFY_KEYS.clip]: 'clip-c.safetensors',
 			[COMFY_KEYS.lora]: 'lora-json.safetensors',
 		})

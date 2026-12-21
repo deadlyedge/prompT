@@ -56,12 +56,13 @@ promp-t 适合这些场景：
 ### ComfyUI 元数据
 
 - 从 PNG `tEXt` 和未压缩 `iTXt` 块读取 A1111 风格的 ComfyUI `parameters`：`Prompt`、`Negative Prompt`、`Steps`、`Sampler`、`Schedule Type`、`CFG Scale`、`Seed`、`Size`。
-- 从 PNG `prompt` 块（API 图）读取模型信息：`Model`（`ckpt_name` / `unet_name` / `gguf_name`）、`CLIP`（`clip_name*`）、`VAE`（`vae_name`）与 `LoRA`（`lora_name` 及 `loras` JSON 中的名称），按首次出现顺序去重。
+- 从 PNG `prompt` 块（API 图）读取模型信息：`Model`（`ckpt_name` / `unet_name` / `gguf_name`）、`CLIP`（`clip_name*`）、`VAE`（`vae_name`）与 `LoRA`（`lora_name` 及 `loras` JSON 中的名称），按首次出现顺序去重并分行显示。
 - **Workflow Parse** 字段（默认开启）：从 `workflow`（UI 图）或 `prompt`（API 图）块提取文本输入框，按节点名称逐条列出，例如 `Prompt #34`、`System Prompt #35`、`StringFormat #36`。
   - 支持 `widgets_values_named`、旧版位置式 `widgets_values`，以及 subgraph 定义中的节点。
   - 跳过 muted/bypassed 节点、已被连线覆盖的旧 widget 值、Markdown 说明节点和 JSON 风格的配置字符串。
   - 使用 UTF-8 解码（非法 UTF-8 时回退 Latin-1），正常显示中文及其他非 ASCII 提示词。
 - 如果 PNG 只有 workflow 数据、没有保存 `parameters`，面板会显示提示，建议使用 ComfyUI 的 `basic_data_handling/save_IMAGE_to_file` 节点，而不是显示一排空值。
+- Steps、Sampler、Schedule Type、CFG Scale、Seed、Size 以紧凑可换行的迷你 badge 显示在提示词下方，点击任意 badge 可复制其 value；`Model`、`CLIP`、`VAE`、`LoRA` 保持普通行显示，多个 CLIP 或 LoRA 值分行排列。
 - **Settings** 区域包含 `Always on top` 开关与按 `Parameter`（`Prompt`、`Negative Prompt`、`Generation Parameters`）、`Workflow`、`General` 分组并带分割线的字段勾选列表；`Generation Parameters` 统一控制 Steps、Sampler、Schedule Type、CFG Scale、Seed、Size、Model、CLIP、VAE、LoRA，旧的逐项勾选会自动迁移。空状态默认展开，拖入图片后默认折叠。设置自动保存到 `localStorage`。
 - Settings 底部的 **About** 区域显示应用版本、GitHub 仓库地址与最新 Release 地址；点击版本号可复制，点击 GitHub 与最新 Release 会在默认浏览器中打开链接。
 
@@ -92,7 +93,7 @@ promp-t 适合这些场景：
 
 ### 复制、格式与隐私
 
-- 点击任意元数据字段、文件名或目录路径即可复制，窗口顶部居中显示 5 秒的 `Copied` / `Failed` badge。
+- 点击任意元数据字段（包括生成参数 badge）、文件名或目录路径即可复制，窗口顶部居中显示 5 秒的 `Copied` / `Failed` badge。
 - 支持格式：JPG、PNG、WebP、HEIC、AVIF、TIFF（能否预览和读取元数据取决于文件本身及系统解码支持）。
 - 不支持 RAW 和视频。
 - 全部通过 Tauri 原生文件系统、剪贴板与 opener 接口在本地完成，无遥测、无网络请求、无云同步；GitHub 与 Release 链接会在系统默认浏览器中打开。

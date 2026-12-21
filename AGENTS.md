@@ -117,9 +117,10 @@ src-tauri/
 
 - Standard EXIF and ComfyUI field definitions live in `src/constants.ts`.
 - ComfyUI parsing lives in `lib/comfy.ts`, supporting PNG `tEXt` and uncompressed `iTXt` chunks.
-- `lib/modelInfo.ts` reads the PNG `prompt` chunk (API graph) for model info: `Model` (`ckpt_name`, `unet_name`, `gguf_name`), `CLIP` (`clip_name`, `clip_name1`–`clip_name3`), `VAE` (`vae_name`), and `LoRA` (`lora_name`, entries in `loras` JSON). Values are deduplicated, keep first-seen order, and join with `, `.
+- `lib/modelInfo.ts` reads the PNG `prompt` chunk (API graph) for model info: `Model` (`ckpt_name`, `unet_name`, `gguf_name`), `CLIP` (`clip_name`, `clip_name1`–`clip_name3`), `VAE` (`vae_name`), and `LoRA` (`lora_name`, entries in `loras` JSON). Values are deduplicated, keep first-seen order, and are separated by newlines.
 - `lib/metadata.ts` combines EXIF and ComfyUI metadata; parse once per image byte buffer and cache in a `WeakMap`, with selected keys only filtering display fields. PNG text chunks are cached for workflow copy.
 - `Generation Parameters` is one selectable field; when selected it expands present fields in order: Steps, Sampler, Schedule Type, CFG Scale, Seed, Size, Model, CLIP, VAE, LoRA. Missing generation fields are omitted (no `—` placeholders). `Prompt` and `Negative Prompt` stay separate toggles.
+- Steps, Sampler, Schedule Type, CFG Scale, Seed, and Size render as compact wrapping mini badges in one group after Prompt rows; clicking a badge copies its value. `Model`, `CLIP`, `VAE`, and `LoRA` render as standard rows with multiple values on separate lines. Prompt, Negative Prompt, EXIF, and Workflow Parse also keep standard rows.
 - Legacy individual generation-field selections in `promp-t:fields` migrate once to `Generation Parameters`.
 - Model info from the `prompt` chunk is not treated as saved `parameters` for the save-node hint.
 - Missing selected EXIF / Prompt / Workflow fields display `—`; missing generation parameters are omitted.
@@ -202,6 +203,7 @@ bun run release        # Local release: sync versions, commit, push main + v* ta
 - [ ] Dragging a ComfyUI PNG shows Prompt, Steps, Sampler, CFG Scale, Seed, Size, and model info when the prompt chunk provides it.
 - [ ] In a multi-image folder, arrow keys and mouse wheel navigate in natural filename order without wrapping.
 - [ ] Toggling fields takes effect immediately and persists across restarts; legacy per-parameter selections migrate to `Generation Parameters`.
+- [ ] Steps/Sampler/Schedule Type/CFG Scale/Seed/Size render as compact clickable mini badges; clicking a badge copies its value. Model/CLIP/VAE/LoRA render as standard rows with multiple values on separate lines, and Prompt/Negative Prompt/EXIF/Workflow Parse remain standard rows.
 - [ ] Clicking metadata fields, filename, or directory path copies the value.
 - [ ] Dropping an unsupported file or a directory shows a top-center error badge for 5 seconds and does not scan or switch folders.
 - [ ] Before any image is dropped, the preview shows logo + name + tagline and the panel shows drop instructions + expanded Settings.

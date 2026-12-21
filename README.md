@@ -56,12 +56,13 @@ promp-t is a focused desktop companion for:
 ### ComfyUI metadata
 
 - Reads A1111-style ComfyUI `parameters` from PNG `tEXt` and uncompressed `iTXt` chunks: `Prompt`, `Negative Prompt`, `Steps`, `Sampler`, `Schedule Type`, `CFG Scale`, `Seed`, `Size`.
-- Reads model info from the PNG `prompt` chunk (API graph): `Model` (`ckpt_name` / `unet_name` / `gguf_name`), `CLIP` (`clip_name*`), `VAE` (`vae_name`), and `LoRA` (`lora_name` and `loras` JSON names), deduplicated in first-seen order.
+- Reads model info from the PNG `prompt` chunk (API graph): `Model` (`ckpt_name` / `unet_name` / `gguf_name`), `CLIP` (`clip_name*`), `VAE` (`vae_name`), and `LoRA` (`lora_name` and `loras` JSON names), deduplicated in first-seen order and shown on separate lines.
 - **Workflow Parse** field (enabled by default): extracts text inputs from the `workflow` (UI graph) or `prompt` (API graph) chunk and lists each one by node name — for example `Prompt #34`, `System Prompt #35`, `StringFormat #36`.
   - Supports `widgets_values_named`, older positional `widgets_values`, and subgraph definitions.
   - Skips muted/bypassed nodes, linked widget values (already overridden by a connection), Markdown notes, and JSON-style configuration strings.
   - UTF-8 aware decoding (with Latin-1 fallback) for Chinese and other non-ASCII prompts.
 - If a PNG has workflow data but no saved `parameters`, the panel shows a hint recommending ComfyUI's `basic_data_handling/save_IMAGE_to_file` node instead of a wall of empty fields.
+- Steps, Sampler, Schedule Type, CFG Scale, Seed, and Size appear as compact wrapping mini badges below the prompt; clicking a badge copies its value. `Model`, `CLIP`, `VAE`, and `LoRA` remain standard rows, with multiple CLIP or LoRA values on separate lines.
 - **Settings** section contains the `Always on top` switch and field toggles grouped into `Parameter` (`Prompt`, `Negative Prompt`, `Generation Parameters`), `Workflow`, and `General` with divider lines; `Generation Parameters` controls Steps, Sampler, Schedule Type, CFG Scale, Seed, Size, Model, CLIP, VAE, and LoRA together, and legacy per-parameter selections migrate automatically. It is expanded in the empty state and collapsed by default after an image is loaded. Settings persist in `localStorage`.
 - The Settings **About** section shows the app version, GitHub repository URL, and latest release URL; clicking the version copies it, while GitHub and latest release open in the default browser.
 
@@ -92,7 +93,7 @@ promp-t is a focused desktop companion for:
 
 ### Copy, formats and privacy
 
-- Click any metadata field, filename, or directory path to copy it; a top-center `Copied` / `Failed` badge appears for 5 seconds.
+- Click any metadata field (including generation parameter badges), filename, or directory path to copy it; a top-center `Copied` / `Failed` badge appears for 5 seconds.
 - Supported formats: JPG, PNG, WebP, HEIC, AVIF, TIFF (metadata and preview availability depend on the file and system codecs).
 - RAW images and videos are not supported.
 - Everything runs locally through Tauri's native filesystem, clipboard, and opener APIs. No telemetry, no network calls, no cloud sync; GitHub and release links open in your default browser.

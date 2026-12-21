@@ -10,7 +10,7 @@
 |---|---|---|
 | 8 | 隐藏无 workflow 的复制行；About 链接用浏览器打开 | 条件显示 `Workflow + Prompt`；GitHub/Release 行打开外部浏览器 |
 | 9 | 从 prompt 读取模型信息并统一生成参数选项 | 单一 `Generation Parameters` 开关、Model/CLIP/VAE/LoRA 字段与旧设置迁移 |
-| 10 | 生成参数改为 mini badge 展示 | 可换行的紧凑 badge，点击仍复制 value |
+| 10 | 生成参数改为 mini badge 展示 | Steps/Sampler/Seed 等可换行紧凑 badge，Model/CLIP/VAE/LoRA 保持普通行并分行展示 |
 
 ---
 
@@ -86,9 +86,9 @@
 
 任务：
 1. **展示结构**
-   - 为显示字段增加变体标记（例如 `MetadataField` 增加可选 `variant?: 'badge'`，或定义 `DisplayField`）；`getDisplayFields` 将阶段 9 的生成参数字段标记为 badge。
-   - `ExifPanel` 将连续的 badge 字段渲染到一个 `.param-badges` 容器中（自动换行），位于 `Prompt` / `Negative Prompt` 文本行之后、`Workflow Parse` 与 EXIF 文本行之前；不再为每个生成参数占一整行。
-   - 每个 badge 使用 `<button type="button">`，显示 `Label` 与 `Value`（如 `Steps 6`、`Seed 55324353247312`、`Model minimax...`），`title` 沿用 `Click to copy`；缺失值不渲染 badge。
+   - 为显示字段增加变体标记（例如 `MetadataField` 增加可选 `variant?: 'badge'`，或定义 `DisplayField`）；`getDisplayFields` 将 Steps、Sampler、Schedule Type、CFG Scale、Seed、Size 标记为 badge，Model、CLIP、VAE、LoRA 保持普通行（不设 variant）。
+   - `ExifPanel` 将连续的 badge 字段渲染到一个 `.param-badges` 容器中（自动换行），位于 `Prompt` / `Negative Prompt` 文本行之后；Model/CLIP/VAE/LoRA 以普通 `exif-row` 行显示，多个 CLIP/LoRA/Model 值以换行分隔（不使用 badge）。
+   - 每个 badge 使用 `<button type="button">`，显示 `Label` 与 `Value`（如 `Steps 6`、`Seed 55324353247312`），`title` 沿用 `Click to copy`；缺失值不渲染 badge。
    - 点击 badge 复用现有复制流程，只复制 value，并继续通过统一顶部 badge 显示 `Copied` / `Failed`；`Prompt`、`Negative Prompt`、EXIF、Workflow Parse 仍保持普通 `exif-row`。
 2. **样式**（`App.css`）
    - 新增 `.param-badges`（flex wrap、间距）与 `.param-badge`（圆角胶囊、边框/背景使用现有 CSS 变量，适配深色模式）。
@@ -99,7 +99,7 @@
    - 保持现有复制与显示测试通过。
 
 验收：
-- [ ] Steps/Sampler/Schedule Type/CFG Scale/Seed/Size/Model/CLIP/VAE/LoRA 以紧凑的迷你 badge 自动换行显示；Prompt/Negative Prompt/EXIF/Workflow Parse 仍为文本行。
+- [ ] Steps/Sampler/Schedule Type/CFG Scale/Seed/Size 以紧凑的迷你 badge 自动换行显示；Model/CLIP/VAE/LoRA 与 Prompt/Negative Prompt/EXIF/Workflow Parse 为普通文本行，多个 CLIP/LoRA 模型值分行显示。
 - [ ] 点击任意 badge 复制对应 value（不含 label），顶部居中显示 5 秒 `Copied`；失败显示 `Failed`。
 - [ ] 关闭 Settings 中的 `Generation Parameters` 后所有生成参数 badge 消失，重新开启后恢复。
 - [ ] 深色模式与窄屏（≤639px）下 badge 可读且不溢出。

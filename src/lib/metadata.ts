@@ -1,5 +1,6 @@
 import {
 	COMFY_GENERATION_PARAMETER_FIELDS,
+	COMFY_MODEL_INFO_FIELD_KEYS,
 	COMFY_PARAMETER_DATA_KEYS,
 	COMFY_PARSE_KEYS,
 	COMFY_PROMPT_FIELDS,
@@ -63,6 +64,10 @@ export function getDisplayFields(
 	const generationFields = selected.has(GENERATION_PARAMS_KEY)
 		? COMFY_GENERATION_PARAMETER_FIELDS.filter((field) =>
 				hasFieldValue(record, field.key),
+			).map((field) =>
+				COMFY_MODEL_INFO_FIELD_KEYS.includes(field.key)
+					? field
+					: { ...field, variant: 'badge' as const },
 			)
 		: []
 	const workflowFields = selected.has(WORKFLOW_PARSE_KEY)
@@ -74,17 +79,12 @@ export function getDisplayFields(
 	const hasPrompt = selectedPromptFields.some((field) =>
 		hasFieldValue(record, field.key),
 	)
-	// Without saved parameters, avoid a column of "—" rows from workflow-only records.
-	const comfyFields = [
+	return [
 		...(hasPrompt ? selectedPromptFields : []),
 		...generationFields,
+		...workflowFields,
+		...(hasExif ? selectedExifFields : []),
 	]
-	const hasComfy = comfyFields.length > 0 || workflowFields.length > 0
-	if (hasExif && hasComfy)
-		return [...selectedExifFields, ...comfyFields, ...workflowFields]
-	if (hasComfy) return [...comfyFields, ...workflowFields]
-	if (hasExif) return selectedExifFields
-	return []
 }
 
 async function parseMetadata(

@@ -65,6 +65,7 @@ export const NATURAL_SORT_OPTIONS: Readonly<Intl.CollatorOptions> = {
 export interface MetadataField {
 	readonly key: string
 	readonly label: string
+	readonly variant?: 'badge'
 }
 
 export interface MetadataFieldGroup {
@@ -303,7 +304,7 @@ export const COMFY_MODEL_INPUT_FIELD_MAP: ReadonlyArray<
 
 export const COMFY_LORA_INPUT_NAME = 'loras'
 export const COMFY_LORA_NAME_KEY = 'name'
-export const COMFY_MODEL_VALUE_SEPARATOR = ', '
+export const COMFY_MODEL_VALUE_SEPARATOR = '\n'
 
 // ComfyUI workflow graph parsing
 export const WORKFLOW_FIELD_PREFIX = `${WORKFLOW_PARSE_KEY}:`

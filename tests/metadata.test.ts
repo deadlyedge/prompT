@@ -84,19 +84,44 @@ describe('metadata cache and display fields', () => {
 		if (record === null) throw new Error('expected metadata')
 
 		expect(getDisplayFields(record, [GENERATION_PARAMS_KEY])).toEqual([
-			{ key: COMFY_KEYS.steps, label: 'Steps' },
-			{ key: COMFY_KEYS.sampler, label: 'Sampler' },
-			{ key: COMFY_KEYS.seed, label: 'Seed' },
+			{ key: COMFY_KEYS.steps, label: 'Steps', variant: 'badge' },
+			{ key: COMFY_KEYS.sampler, label: 'Sampler', variant: 'badge' },
+			{ key: COMFY_KEYS.seed, label: 'Seed', variant: 'badge' },
 		])
 		expect(
 			getDisplayFields(record, [COMFY_KEYS.prompt, GENERATION_PARAMS_KEY]),
 		).toEqual([
 			{ key: COMFY_KEYS.prompt, label: 'Prompt' },
-			{ key: COMFY_KEYS.steps, label: 'Steps' },
-			{ key: COMFY_KEYS.sampler, label: 'Sampler' },
-			{ key: COMFY_KEYS.seed, label: 'Seed' },
+			{ key: COMFY_KEYS.steps, label: 'Steps', variant: 'badge' },
+			{ key: COMFY_KEYS.sampler, label: 'Sampler', variant: 'badge' },
+			{ key: COMFY_KEYS.seed, label: 'Seed', variant: 'badge' },
 		])
 		expect(getDisplayFields(record, [COMFY_KEYS.steps])).toEqual([])
+	})
+
+	test('orders prompt rows, badges, workflow fields, and EXIF rows', () => {
+		const workflowFieldKey = `${WORKFLOW_PARSE_KEY}:0`
+		const record: Record<string, unknown> = {
+			[EXIF_KEYS.make]: 'Canon',
+			[COMFY_KEYS.prompt]: 'a cat',
+			[COMFY_KEYS.steps]: '20',
+			[WORKFLOW_PARSE_KEY]: [{ key: workflowFieldKey, label: 'Positive #1' }],
+			[workflowFieldKey]: 'workflow prompt',
+		}
+
+		expect(
+			getDisplayFields(record, [
+				EXIF_KEYS.make,
+				COMFY_KEYS.prompt,
+				GENERATION_PARAMS_KEY,
+				WORKFLOW_PARSE_KEY,
+			]).map((field) => [field.key, field.variant ?? 'row']),
+		).toEqual([
+			[COMFY_KEYS.prompt, 'row'],
+			[COMFY_KEYS.steps, 'badge'],
+			[workflowFieldKey, 'row'],
+			[EXIF_KEYS.make, 'row'],
+		])
 	})
 
 	test('reads prompt model info without counting it as saved parameters', async () => {

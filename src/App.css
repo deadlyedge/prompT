@@ -242,7 +242,7 @@ button.exif-row:disabled {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	font-size: 10px;
+	font-size: 8px;
 	color: var(--muted);
 	text-transform: lowercase;
 }
@@ -251,6 +251,48 @@ button.exif-row:disabled {
 	font-size: 13px;
 	white-space: pre-wrap;
 	word-break: break-word;
+}
+
+.param-badges {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 6px;
+}
+
+.param-badge {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 4px;
+	max-width: 100%;
+	margin: 0;
+	padding: 3px 8px;
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	background: var(--bg);
+	color: var(--text);
+	font: inherit;
+	font-size: 11px;
+	line-height: 1.45;
+	text-align: left;
+	cursor: pointer;
+}
+
+.param-badge:hover {
+	border-color: var(--muted);
+}
+
+.param-badge-label {
+	flex-shrink: 0;
+	font-size: 8px;
+	color: var(--muted);
+}
+
+.param-badge-value {
+	min-width: 0;
+	white-space: pre-wrap;
+	word-break: break-word;
+	user-select: text;
 }
 
 .exif-error,
@@ -345,6 +387,7 @@ button.exif-row:disabled {
 }
 
 button.exif-row:focus-visible,
+.param-badge:focus-visible,
 .field-settings-title:focus-visible,
 .field-option input:focus-visible {
 	outline: 2px solid var(--focus-ring);

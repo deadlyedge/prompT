@@ -29,6 +29,56 @@ import type { FeedbackKind } from './FeedbackBadge'
 import { FieldSettings } from './FieldSettings'
 import { FileInfoRows } from './FileInfoRows'
 
+type FieldBlock =
+	| { kind: 'row'; field: MetadataField }
+	| { kind: 'badges'; fields: MetadataField[] }
+
+function groupDisplayFields(fields: readonly MetadataField[]): FieldBlock[] {
+	const blocks: FieldBlock[] = []
+	let badges: MetadataField[] | null = null
+	for (const field of fields) {
+		if (field.variant === 'badge') {
+			if (badges === null) {
+				badges = []
+				blocks.push({ kind: 'badges', fields: badges })
+			}
+			badges.push(field)
+			continue
+		}
+		badges = null
+		blocks.push({ kind: 'row', field })
+	}
+	return blocks
+}
+
+interface MetadataRowProps {
+	field: MetadataField
+	value: string
+	onCopy: (value: string) => void
+}
+
+function MetadataRow({ field, value, onCopy }: MetadataRowProps) {
+	const content = (
+		<>
+			<span className="exif-row-label">{field.label}</span>
+			<span className="exif-row-value">{value}</span>
+		</>
+	)
+	if (value !== EMPTY_VALUE && value !== '') {
+		return (
+			<button
+				type="button"
+				className="exif-row exif-row-copyable"
+				title={PANEL_COPY_HINT}
+				onClick={() => onCopy(value)}
+			>
+				{content}
+			</button>
+		)
+	}
+	return <div className="exif-row">{content}</div>
+}
+
 interface ExifPanelProps {
 	fields: readonly MetadataField[]
 	fieldGroups: readonly MetadataFieldGroup[]
@@ -101,6 +151,7 @@ export function ExifPanel({
 	)
 
 	const handlePositionWheel = useWheelNavigation(onNavigate)
+	const fieldBlocks = metadata === null ? [] : groupDisplayFields(fields)
 
 	return (
 		<aside className="exif-panel">
@@ -127,32 +178,47 @@ export function ExifPanel({
 							)
 						) : (
 							<div className="exif-list">
-								{fields.map((field) => {
-									const value = formatValue(field.key, metadata[field.key])
-									const copyable = value !== EMPTY_VALUE && value !== ''
-									const content = (
-										<>
-											<span className="exif-row-label">{field.label}</span>
-											<span className="exif-row-value">{value}</span>
-										</>
-									)
-									if (copyable) {
+								{fieldBlocks.map((block) => {
+									if (block.kind === 'badges') {
 										return (
-											<button
-												type="button"
-												className="exif-row exif-row-copyable"
-												key={field.key}
-												title={PANEL_COPY_HINT}
-												onClick={() => handleCopy(value)}
+											<div
+												className="param-badges"
+												key={`badges-${block.fields[0]?.key ?? 'empty'}`}
 											>
-												{content}
-											</button>
+												{block.fields.map((field) => {
+													const value = formatValue(
+														field.key,
+														metadata[field.key],
+													)
+													if (value === EMPTY_VALUE || value === '') {
+														return null
+													}
+													return (
+														<button
+															type="button"
+															className="param-badge"
+															key={field.key}
+															title={PANEL_COPY_HINT}
+															onClick={() => handleCopy(value)}
+														>
+															<span className="param-badge-label">
+																{field.label}
+															</span>
+															<span className="param-badge-value">{value}</span>
+														</button>
+													)
+												})}
+											</div>
 										)
 									}
+									const { field } = block
 									return (
-										<div className="exif-row" key={field.key}>
-											{content}
-										</div>
+										<MetadataRow
+											field={field}
+											value={formatValue(field.key, metadata[field.key])}
+											onCopy={handleCopy}
+											key={field.key}
+										/>
 									)
 								})}
 							</div>
