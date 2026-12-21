@@ -51,6 +51,31 @@ function groupDisplayFields(fields: readonly MetadataField[]): FieldBlock[] {
 	return blocks
 }
 
+function ValueLines({ value }: { value: string }) {
+	const lines = value.split('\n')
+	if (lines.length === 1) return <>{value}</>
+	let lineStart = 0
+	return (
+		<>
+			{lines.map((line) => {
+				const currentStart = lineStart
+				lineStart += line.length + 1
+				const hasBreak = lineStart <= value.length
+				return (
+					<span className="metadata-value-line" key={`line-${currentStart}`}>
+						{line}
+						{hasBreak && (
+							<span className="metadata-line-break-mark" aria-hidden="true">
+								↵
+							</span>
+						)}
+					</span>
+				)
+			})}
+		</>
+	)
+}
+
 interface MetadataRowProps {
 	field: MetadataField
 	value: string
@@ -61,7 +86,9 @@ function MetadataRow({ field, value, onCopy }: MetadataRowProps) {
 	const content = (
 		<>
 			<span className="metadata-row-label">{field.label}</span>
-			<span className="metadata-row-value">{value}</span>
+			<span className="metadata-row-value">
+				<ValueLines value={value} />
+			</span>
 		</>
 	)
 	if (value !== EMPTY_VALUE && value !== '') {
@@ -204,7 +231,9 @@ export function MetadataPanel({
 															<span className="param-badge-label">
 																{field.label}
 															</span>
-															<span className="param-badge-value">{value}</span>
+															<span className="param-badge-value">
+																<ValueLines value={value} />
+															</span>
 														</button>
 													)
 												})}
