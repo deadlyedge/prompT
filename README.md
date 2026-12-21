@@ -88,6 +88,7 @@ promp-t is a focused desktop companion for:
 - Navigate siblings in the same folder in natural filename order (`img2` comes before `img10`):
   - `←` / `↑` previous image, `→` / `↓` next image (no wrap-around).
   - Mouse wheel over the image area or the bottom position indicator also navigates (throttled per gesture, with `deltaMode` normalization).
+  - Previous and next images are prefetched into a small LRU cache (bytes + metadata warmup), so navigation usually displays them without a loading flash.
 - Folder watch: adding, deleting, or renaming images in the open folder refreshes the list automatically. The current image stays selected when possible; if it was deleted, the next image is selected (or the previous one at the end).
 - Responsive narrow layout: below 640px the metadata panel becomes a translucent overlay on the right while the preview fills the window and stays left-aligned.
 
@@ -271,6 +272,7 @@ src/
     useAlwaysOnTop.ts  Always-on-top state, Tauri sync, and persistence
     useFolderListing.ts  Sibling listing, navigation, folder watch, focus refresh
     useImageLoader.ts  Image bytes, preview URL, and metadata loading
+    useImagePrefetch.ts  Prefetch previous/next sibling images
     useDragDrop.ts     Drag-drop registration and path validation
     useKeyboardNavigation.ts  Global arrow-key navigation
   lib/
@@ -285,6 +287,7 @@ src/
     fields.ts          Field selection persistence in localStorage
     settings.ts        Always-on-top persistence in localStorage
     clipboard.ts       Clipboard write wrapper
+    imageCache.ts      Prefetch/LRU cache for sibling image bytes and metadata warmup
     opener.ts          External URL opener wrapper
     dropValidation.ts  Dropped-path validation (extension + real file check)
     wheelNavigation.ts Wheel gesture throttling and delta normalization

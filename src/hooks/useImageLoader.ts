@@ -1,9 +1,9 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
-import { readFile } from '@tauri-apps/plugin-fs'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { APP_NAME, ERROR_READ_FILE_PREFIX, ERROR_UNKNOWN } from '../constants'
 import { basename, mimeForPath } from '../lib/files'
-import { readMetadata } from '../lib/metadata'
+import { getCachedImageBytes, loadImageBytes } from '../lib/imageCache'
+import { getResolvedMetadata, readMetadata } from '../lib/metadata'
 
 function describeError(error: unknown): string {
 	if (error instanceof Error) return error.message
@@ -48,6 +48,28 @@ export function useImageLoader(currentPath: string | undefined): {
 		setPreviewUrl(url)
 	}, [])
 
+	const applyLoadedImage = useCallback(
+		(path: string, bytes: Uint8Array<ArrayBuffer>) => {
+			void getCurrentWindow()
+				.setTitle(basename(path))
+				.catch(() => {})
+			replacePreview(
+				URL.createObjectURL(new Blob([bytes], { type: mimeForPath(path) })),
+			)
+			const readyMetadata = getResolvedMetadata(bytes)
+			if (readyMetadata !== undefined) {
+				setMetadata(readyMetadata)
+				setMetadataLoading(false)
+			} else {
+				setMetadata(null)
+				setMetadataLoading(true)
+			}
+			setImageBytes(bytes)
+			setLoading(false)
+		},
+		[replacePreview],
+	)
+
 	useEffect(() => {
 		const requestId = ++requestIdRef.current
 		setError(null)
@@ -67,44 +89,43 @@ export function useImageLoader(currentPath: string | undefined): {
 			}
 		}
 
-		setLoading(true)
 		setFilePath(currentPath)
+		const cachedBytes = getCachedImageBytes(currentPath)
+		if (cachedBytes !== null) {
+			applyLoadedImage(currentPath, cachedBytes)
+			return () => {
+				requestIdRef.current++
+			}
+		}
+
+		setLoading(true)
 		setImageBytes(null)
 
-		void (async () => {
-			let bytes: Uint8Array<ArrayBuffer>
-			try {
-				bytes = await readFile(currentPath)
-			} catch (err) {
-				if (requestId === requestIdRef.current) {
-					setLoading(false)
-					setError(`${ERROR_READ_FILE_PREFIX}: ${describeError(err)}`)
-				}
-				return
-			}
-			if (requestId !== requestIdRef.current) return
-
-			void getCurrentWindow()
-				.setTitle(basename(currentPath))
-				.catch(() => {})
-			replacePreview(
-				URL.createObjectURL(
-					new Blob([bytes], { type: mimeForPath(currentPath) }),
-				),
-			)
-			setImageBytes(bytes)
-			setMetadataLoading(true)
-			setLoading(false)
-		})()
+		void loadImageBytes(currentPath)
+			.then((bytes) => {
+				if (requestId !== requestIdRef.current) return
+				applyLoadedImage(currentPath, bytes)
+			})
+			.catch((err) => {
+				if (requestId !== requestIdRef.current) return
+				setLoading(false)
+				setError(`${ERROR_READ_FILE_PREFIX}: ${describeError(err)}`)
+			})
 
 		return () => {
 			requestIdRef.current++
 		}
-	}, [currentPath, clearPreview, replacePreview])
+	}, [currentPath, applyLoadedImage, clearPreview])
 
 	useEffect(() => {
 		if (imageBytes === null) {
 			setMetadata(null)
+			setMetadataLoading(false)
+			return
+		}
+		const readyMetadata = getResolvedMetadata(imageBytes)
+		if (readyMetadata !== undefined) {
+			setMetadata(readyMetadata)
 			setMetadataLoading(false)
 			return
 		}

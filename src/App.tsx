@@ -13,6 +13,7 @@ import { useDragDrop } from './hooks/useDragDrop'
 import { useFeedback } from './hooks/useFeedback'
 import { useFolderListing } from './hooks/useFolderListing'
 import { useImageLoader } from './hooks/useImageLoader'
+import { useImagePrefetch } from './hooks/useImagePrefetch'
 import { useKeyboardNavigation } from './hooks/useKeyboardNavigation'
 import { useSelectedFields } from './hooks/useSelectedFields'
 import { basename } from './lib/files'
@@ -23,8 +24,14 @@ function App() {
 	const { feedback, showFeedback } = useFeedback()
 	const { selectedKeys, handleToggleField } = useSelectedFields()
 	const { alwaysOnTop, handleToggleAlwaysOnTop } = useAlwaysOnTop(showFeedback)
-	const { currentPath, position, navigate, selectDroppedFile } =
-		useFolderListing()
+	const {
+		currentPath,
+		previousPath,
+		nextPath,
+		position,
+		navigate,
+		selectDroppedFile,
+	} = useFolderListing()
 	const {
 		filePath,
 		previewUrl,
@@ -35,6 +42,7 @@ function App() {
 		metadataLoading,
 	} = useImageLoader(currentPath)
 
+	useImagePrefetch(currentPath, previousPath, nextPath)
 	useDragDrop(selectDroppedFile, showFeedback)
 	useKeyboardNavigation(navigate)
 	const handlePreviewWheel = useWheelNavigation(navigate)

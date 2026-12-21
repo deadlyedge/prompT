@@ -8,9 +8,12 @@ import {
 	listImages,
 	reconcileListing,
 } from '../lib/files'
+import { clearImageCache } from '../lib/imageCache'
 
 export function useFolderListing(): {
 	currentPath: string | undefined
+	previousPath: string | undefined
+	nextPath: string | undefined
 	position: string | null
 	navigate: (delta: number) => void
 	selectDroppedFile: (path: string) => Promise<void>
@@ -94,6 +97,7 @@ export function useFolderListing(): {
 		void watch(
 			folder,
 			() => {
+				clearImageCache()
 				void refreshListing(folder)
 			},
 			{ recursive: false, delayMs: FOLDER_WATCH_DELAY_MS },
@@ -156,8 +160,18 @@ export function useFolderListing(): {
 	}, [])
 
 	const currentPath = index >= 0 ? files[index] : undefined
+	const previousPath = index > 0 ? files[index - 1] : undefined
+	const nextPath =
+		index >= 0 && index + 1 < files.length ? files[index + 1] : undefined
 	const position =
 		index >= 0 && files.length > 0 ? `${index + 1} / ${files.length}` : null
 
-	return { currentPath, position, navigate, selectDroppedFile }
+	return {
+		currentPath,
+		previousPath,
+		nextPath,
+		position,
+		navigate,
+		selectDroppedFile,
+	}
 }

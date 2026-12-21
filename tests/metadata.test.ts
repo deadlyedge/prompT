@@ -7,6 +7,7 @@ import {
 } from '../src/constants'
 import {
 	getDisplayFields,
+	getResolvedMetadata,
 	readMetadata,
 	shouldSuggestSaveNode,
 } from '../src/lib/metadata'
@@ -38,10 +39,12 @@ describe('metadata cache and display fields', () => {
 		])
 
 		const first = readMetadata(bytes)
+		expect(getResolvedMetadata(bytes)).toBeUndefined()
 		const second = readMetadata(bytes)
 		expect(first).toBe(second)
 
 		const record = await first
+		expect(getResolvedMetadata(bytes)).toBe(record)
 		expect(record).not.toBeNull()
 		if (record === null) throw new Error('expected metadata')
 

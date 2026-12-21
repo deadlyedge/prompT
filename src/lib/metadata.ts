@@ -13,10 +13,13 @@ import {
 import { readComfyMetadata } from './comfy'
 import { readExif } from './exif'
 
-const metadataCache = new WeakMap<
-	Uint8Array,
-	Promise<Record<string, unknown> | null>
->()
+interface MetadataCacheEntry {
+	readonly promise: Promise<Record<string, unknown> | null>
+	readonly resolved: boolean
+	readonly value: Record<string, unknown> | null
+}
+
+const metadataCache = new WeakMap<Uint8Array, MetadataCacheEntry>()
 
 function hasFieldValue(record: Record<string, unknown>, key: string): boolean {
 	const value = record[key]
@@ -104,8 +107,32 @@ export function readMetadata(
 	bytes: Uint8Array,
 ): Promise<Record<string, unknown> | null> {
 	const cached = metadataCache.get(bytes)
-	if (cached !== undefined) return cached
-	const pending = parseMetadata(bytes).catch(() => null)
-	metadataCache.set(bytes, pending)
-	return pending
+	if (cached !== undefined) return cached.promise
+	let resolved = false
+	let value: Record<string, unknown> | null = null
+	const promise = parseMetadata(bytes)
+		.catch(() => null)
+		.then((parsed) => {
+			value = parsed
+			resolved = true
+			return parsed
+		})
+	metadataCache.set(bytes, {
+		promise,
+		get resolved() {
+			return resolved
+		},
+		get value() {
+			return value
+		},
+	})
+	return promise
+}
+
+export function getResolvedMetadata(
+	bytes: Uint8Array,
+): Record<string, unknown> | null | undefined {
+	const cached = metadataCache.get(bytes)
+	if (cached === undefined || !cached.resolved) return undefined
+	return cached.value
 }

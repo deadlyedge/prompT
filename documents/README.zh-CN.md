@@ -88,6 +88,7 @@ promp-t 适合这些场景：
 - 按自然文件名排序（`img2` 排在 `img10` 之前）浏览同目录图片：
   - `←` / `↑` 切换上一张，`→` / `↓` 切换下一张（首尾不循环）。
   - 在图片区域或底部页码区域滚动鼠标滚轮也可翻页（按手势节流并归一化 `deltaMode`）。
+  - 后台预读前后相邻图片到小型 LRU 缓存（图片字节 + 元数据预热），切换时通常无需再显示 loading。
 - 文件夹监听：当前目录新增、删除或重命名图片时会自动刷新列表。当前图片仍在时保持选中；被删除时自动选中下一位（末尾则回退到前一位）。
 - 窄屏适配：窗口宽度小于 640px 时，元数据面板以半透明浮层显示在右侧，预览图片撑满窗口并居左显示。
 
@@ -269,6 +270,7 @@ src/
     useAlwaysOnTop.ts  Always on top 状态、Tauri 同步与持久化
     useFolderListing.ts  同级列表、翻页、文件夹监听与焦点刷新
     useImageLoader.ts  图片字节、预览 URL 与元数据加载
+    useImagePrefetch.ts  预读前后相邻图片
     useDragDrop.ts     拖放注册与路径校验
     useKeyboardNavigation.ts  全局方向键翻页
   lib/
@@ -283,6 +285,7 @@ src/
     fields.ts          字段选择 localStorage 持久化
     settings.ts        Always on top localStorage 持久化
     clipboard.ts       剪贴板写入封装
+    imageCache.ts      相邻图片字节预读 / LRU 缓存与元数据预热
     opener.ts          外部链接打开封装
     dropValidation.ts  拖入路径校验（扩展名 + 真实文件检查）
     wheelNavigation.ts 滚轮手势节流与 deltaMode 归一化

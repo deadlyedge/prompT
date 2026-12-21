@@ -11,6 +11,7 @@ export const APP_RELEASES_DISPLAY =
 	'github.com/deadlyedge/prompT/releases/latest'
 export const FEEDBACK_DURATION_MS = 5000
 export const FOLDER_WATCH_DELAY_MS = 300
+export const IMAGE_CACHE_LIMIT = 3
 export const NAVIGATION_DELTA_PREVIOUS = -1
 export const NAVIGATION_DELTA_NEXT = 1
 export const WHEEL_NAVIGATION_THRESHOLD = 40

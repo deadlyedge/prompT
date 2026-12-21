@@ -62,6 +62,7 @@ src/
     clipboard.ts  Clipboard write wrapper
     opener.ts     External URL opener wrapper
     dropValidation.ts  Dropped-path validation (extension + real file check)
+    imageCache.ts  Prefetch/LRU cache for sibling image bytes and metadata warming
     wheelNavigation.ts  Wheel gesture throttling and delta normalization
   components/
     DropZone.tsx  Empty-state brand panel (logo, name, tagline)
@@ -76,6 +77,7 @@ src/
     useAlwaysOnTop.ts  Always-on-top state, Tauri sync, and persistence
     useFolderListing.ts  Sibling listing, navigation, folder watch, focus refresh
     useImageLoader.ts  Image bytes, preview URL, and metadata loading
+    useImagePrefetch.ts  Prefetch previous/next sibling images
     useDragDrop.ts  Drag-drop registration and path validation
     useKeyboardNavigation.ts  Global arrow-key navigation
 tests/
@@ -109,7 +111,8 @@ src-tauri/
 
 ### Preview
 
-- Use `readFile(path)` to get `Uint8Array`, create a `Blob`, and display it via `URL.createObjectURL`.
+- Use `readFile(path)` to get `Uint8Array`, create a `Blob`, and display it via `URL.createObjectURL`; bytes are loaded through `lib/imageCache.ts`.
+- Prefetch the previous and next sibling images (bytes plus metadata parsing warmup) through a 3-entry LRU cache; when a cached image and its metadata are ready, apply them synchronously to avoid loading flashes. Clear the cache on folder watch events.
 - Revoke the previous URL with `URL.revokeObjectURL` when switching images.
 - Fit with `object-fit: contain`.
 - Pass the same bytes to metadata parsing to avoid reading the file again.
