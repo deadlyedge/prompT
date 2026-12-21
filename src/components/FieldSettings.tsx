@@ -7,6 +7,7 @@ import {
 	APP_VERSION,
 	type MetadataFieldGroup,
 	PANEL_COPY_HINT,
+	PANEL_OPEN_HINT,
 	SETTINGS_ABOUT_TITLE,
 	SETTINGS_ALWAYS_ON_TOP_LABEL,
 	SETTINGS_FIELDS_TITLE,
@@ -24,6 +25,7 @@ interface FieldSettingsProps {
 	onToggleAlwaysOnTop: (checked: boolean) => void
 	onToggleField: (key: string, checked: boolean) => void
 	onCopy: (value: string) => void
+	onOpenUrl: (url: string) => void
 }
 
 export function FieldSettings({
@@ -34,6 +36,7 @@ export function FieldSettings({
 	onToggleAlwaysOnTop,
 	onToggleField,
 	onCopy,
+	onOpenUrl,
 }: FieldSettingsProps) {
 	const versionLabel = `v${APP_VERSION}`
 	const selected = new Set(selectedKeys)
@@ -102,8 +105,8 @@ export function FieldSettings({
 					<button
 						type="button"
 						className="exif-row exif-row-copyable"
-						title={PANEL_COPY_HINT}
-						onClick={() => onCopy(APP_REPO_URL)}
+						title={PANEL_OPEN_HINT}
+						onClick={() => onOpenUrl(APP_REPO_URL)}
 					>
 						<span className="exif-row-label">{SETTINGS_GITHUB_LABEL}</span>
 						<span className="exif-row-value">{APP_REPO_DISPLAY}</span>
@@ -111,8 +114,8 @@ export function FieldSettings({
 					<button
 						type="button"
 						className="exif-row exif-row-copyable"
-						title={PANEL_COPY_HINT}
-						onClick={() => onCopy(APP_RELEASES_URL)}
+						title={PANEL_OPEN_HINT}
+						onClick={() => onOpenUrl(APP_RELEASES_URL)}
 					>
 						<span className="exif-row-label">{SETTINGS_RELEASES_LABEL}</span>
 						<span className="exif-row-value">{APP_RELEASES_DISPLAY}</span>

@@ -122,6 +122,15 @@ function buildNoteText(
 	return sections.join(NOTE_TEXT_SECTION_SEPARATOR)
 }
 
+export function hasCopyableWorkflow(bytes: Uint8Array): boolean {
+	const chunks = readPngTextChunks(bytes)
+	return (
+		chunks !== null &&
+		chunks.workflow !== null &&
+		parseWorkflow(chunks.workflow) !== null
+	)
+}
+
 export function buildWorkflowCopy(bytes: Uint8Array): WorkflowCopyResult {
 	const chunks = readPngTextChunks(bytes)
 	if (chunks === null || chunks.workflow === null) {

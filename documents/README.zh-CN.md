@@ -48,7 +48,7 @@ promp-t 适合这些场景：
 - **PNG 元数据查看器** —— 在本地查看 ComfyUI 的 `parameters`、`workflow`、`prompt` 元数据。
 - **EXIF 查看器** —— 查看相机、镜头、曝光、拍摄时间、GPS、软件等字段。
 - **提示词复制助手** —— 点击任意元数据字段、文件名或目录路径即可复制。
-- **工作流复制助手** —— 复制保存的 workflow，并把 `parameters` 中的提示词注入为纯文本 Note 节点，可直接粘贴回 ComfyUI。
+- **工作流复制助手** —— 复制保存的 workflow，并把 `parameters` 中的提示词注入为纯文本 Note 节点，可直接粘贴回 ComfyUI（仅对带 UI workflow 的 PNG 显示）。
 - **设置与窗口置顶** —— 勾选要显示的字段并启用窗口置顶；设置保存在本地。
 
 ## 功能
@@ -62,22 +62,22 @@ promp-t 适合这些场景：
   - 使用 UTF-8 解码（非法 UTF-8 时回退 Latin-1），正常显示中文及其他非 ASCII 提示词。
 - 如果 PNG 只有 workflow 数据、没有保存 `parameters`，面板会显示提示，建议使用 ComfyUI 的 `basic_data_handling/save_IMAGE_to_file` 节点，而不是显示一排空值。
 - **Settings** 区域包含 `Always on top` 开关与按 `Parameter`、`Workflow`、`General` 分组并带分割线的字段勾选列表；空状态默认展开，拖入图片后默认折叠。设置自动保存到 `localStorage`。
-- Settings 底部的 **About** 区域显示应用版本、GitHub 仓库地址与最新 Release 地址，点击一行即可复制。
+- Settings 底部的 **About** 区域显示应用版本、GitHub 仓库地址与最新 Release 地址；点击版本号可复制，点击 GitHub 与最新 Release 会在默认浏览器中打开链接。
 
 ### 空状态、反馈与设置
 
 - 拖入前与拖入后共用同一套两栏布局：空状态预览区显示程序图标、`promp-t` 与一行功能说明，右侧面板只显示拖入说明和展开的 **Settings**。
 - 窗口宽度小于 640px 时，空状态与有图状态一样保持右侧半透明浮层。
-- 临时反馈统一显示在窗口顶部居中的 badge 中，5 秒后消失：拖入不支持的文件（不扫描、不切换文件夹）、复制成功/失败（`Copied` / `Failed`）、`No Comfy workflow data`、Always on top 失败。
+- 临时反馈统一显示在窗口顶部居中的 badge 中，5 秒后消失：拖入不支持的文件（不扫描、不切换文件夹）、复制成功/失败（`Copied` / `Failed`）、Always on top 失败、打开链接失败（`Failed to open link`）。
 - 文件读取失败仍在面板内联显示（`Failed to read file: ...`）。
 - **Always on top** 控制窗口是否置顶，启动时从 `localStorage` 恢复。
 
 ### 复制 workflow + 提示词
 
-- 点击 Path 下方的 `Workflow + Prompt`，可复制可粘贴回 ComfyUI 的工作流 JSON。
+- 点击 Path 下方的 `Workflow + Prompt`，可复制可粘贴回 ComfyUI 的工作流 JSON。该行仅在图片包含合法 UI `workflow` 块（JSON 含 `nodes` 数组）时显示。
 - 正向与负向提示词只从 PNG `parameters` 块读取；存在时以纯文本 `Note` 节点加入原有 `workflow`（UI 图）中现有节点旁边，其他节点、连线与 subgraph 保持不变。
 - `parameters` 没有提示词时，原样复制 `workflow` 块内容。
-- 只有 API `prompt` 块、没有 UI `workflow` 块的图片会显示 `No Comfy workflow data`。
+- 没有合法 UI `workflow` 块的图片（包括只有 API `prompt` 块的图片）不显示 `Workflow + Prompt` 行。
 - 复制内容基于 PNG 元数据在内存中构建，不会修改图片或写入磁盘。
 
 ### 图片浏览与预览
@@ -94,7 +94,7 @@ promp-t 适合这些场景：
 - 点击任意元数据字段、文件名或目录路径即可复制，窗口顶部居中显示 5 秒的 `Copied` / `Failed` badge。
 - 支持格式：JPG、PNG、WebP、HEIC、AVIF、TIFF（能否预览和读取元数据取决于文件本身及系统解码支持）。
 - 不支持 RAW 和视频。
-- 全部通过 Tauri 原生文件系统与剪贴板接口在本地完成，无遥测、无网络请求、无云同步。
+- 全部通过 Tauri 原生文件系统、剪贴板与 opener 接口在本地完成，无遥测、无网络请求、无云同步；GitHub 与 Release 链接会在系统默认浏览器中打开。
 - 单文件可执行程序体积小，Windows 版本约 3.7 MiB。
 
 ## 元数据字段
@@ -118,7 +118,7 @@ promp-t 适合这些场景：
 2. 把一张图片拖进窗口。
 3. 在右侧面板查看元数据；使用 **Settings**（拖入图片前默认展开，拖入图片后默认折叠）增减字段或启用 **Always on top**。
 4. 使用方向键或在图片区域 / 页码区域滚动鼠标滚轮切换同文件夹内的图片。
-5. 点击元数据字段、文件名或目录路径即可复制对应内容，或点击 **Workflow + Prompt** 复制可直接粘贴回 ComfyUI 的工作流。
+5. 点击元数据字段、文件名或目录路径即可复制对应内容，或点击 **Workflow + Prompt** 复制可直接粘贴回 ComfyUI 的工作流（仅当图片包含 UI workflow 时显示）。
 
 | 操作 | 快捷键 / 手势 |
 |---|---|
@@ -153,7 +153,7 @@ ComfyUI 默认的保存节点不会写入 A1111 风格的 `parameters`。使用 
 Workflow Parse 列出的是 PNG 中实际保存的文本输入框内容。由 LLM 节点在运行时生成、且从未写回文本输入框的提示词无法从工作流图中还原。
 
 **怎样复制带提示词的 workflow 到 ComfyUI？**
-点击 Path 行下方的 **Workflow + Prompt**。promp-t 会复制图片保存的 `workflow` JSON，并在 `parameters` 块包含 `Prompt` / `Negative Prompt` 时把它们作为纯文本 `Note` 节点加入工作流。在 ComfyUI 画布中粘贴（`Ctrl+V` / `Cmd+V`）即可加载。没有 UI `workflow` 块的 JPEG 或 PNG 会显示 `No Comfy workflow data`。
+点击 Path 行下方的 **Workflow + Prompt**。promp-t 会复制图片保存的 `workflow` JSON，并在 `parameters` 块包含 `Prompt` / `Negative Prompt` 时把它们作为纯文本 `Note` 节点加入工作流。在 ComfyUI 画布中粘贴（`Ctrl+V` / `Cmd+V`）即可加载。没有合法 UI `workflow` 块的 JPEG 或 PNG 不显示 **Workflow + Prompt** 行。
 
 **promp-t 可以离线使用吗？会上传文件吗？**
 可以。promp-t 完全离线运行，只通过 Tauri 原生文件接口读取你拖入的文件；没有遥测、网络请求或云同步。
@@ -277,6 +277,7 @@ src/
     fields.ts          字段选择 localStorage 持久化
     settings.ts        Always on top localStorage 持久化
     clipboard.ts       剪贴板写入封装
+    opener.ts          外部链接打开封装
     dropValidation.ts  拖入路径校验（扩展名 + 真实文件检查）
     wheelNavigation.ts 滚轮手势节流与 deltaMode 归一化
     version.ts         日历版本号计算与 SemVer 规范化
@@ -296,6 +297,7 @@ src-tauri/
 - 拖拽与文件读取使用 Tauri 原生 API 获取真实路径，以支持同文件夹翻页；预览使用 Blob URL，无需配置 asset 协议。
 - 字段选择与 Always on top 存在 `localStorage`，不写配置文件，保持单文件应用并避免申请写文件权限。
 - 剪贴板使用官方 Tauri 插件，保证各平台 WebView 行为一致。
+- GitHub 与 Release 外部链接通过官方 opener 插件在默认浏览器中打开，并使用仅包含目标地址的 URL 白名单。
 - workflow 复制在内存中基于 PNG 块构建，只注入纯文本 `Note` 节点，不修改图片文件。
 - 目录变化使用 Tauri watch，窗口聚焦时兜底刷新；不支持的文件拖入使用临时 badge，文件读取失败则在面板内联显示。
 - 刻意不做编辑、图库、RAW / 视频和联网功能，保持小而快。
@@ -306,7 +308,7 @@ src-tauri/
 - HEIC / AVIF 能否预览取决于系统 WebView 的解码支持。
 - ComfyUI 压缩的 `iTXt` / `zTXt` 文本块暂不支持解析。
 - Workflow Parse 只列出 PNG 中实际保存的文本输入框；由 LLM 节点动态生成且未写回 widget 的提示词无法还原。
-- `Workflow + Prompt` 依赖 PNG 的 UI `workflow` 块；只有 API `prompt` 块的图片会显示 `No Comfy workflow data`。
+- `Workflow + Prompt` 依赖 PNG 的 UI `workflow` 块；只有 API `prompt` 块的图片不显示复制行。
 - Always on top 取决于系统窗口管理器，部分 Wayland 合成器可能忽略该设置。
 - 有些平台或应用会在分享/压缩时抹掉元数据，此时面板显示 `No metadata`。
 - GitHub Release 下载的产物未签名（macOS 为 ad-hoc 签名且未公证），首次运行会有 Gatekeeper / SmartScreen 警告；放行方法见[下载后的系统警告](#下载后的系统警告macos--windows)。

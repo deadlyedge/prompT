@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import {
 	EMPTY_VALUE,
 	FEEDBACK_COPIED,
@@ -6,6 +6,7 @@ import {
 	FEEDBACK_KIND_ERROR,
 	FEEDBACK_KIND_SUCCESS,
 	FEEDBACK_NO_WORKFLOW,
+	FEEDBACK_OPEN_LINK_FAILED,
 	LOADING_TEXT,
 	type MetadataField,
 	type MetadataFieldGroup,
@@ -21,8 +22,9 @@ import {
 } from '../constants'
 import { copyText } from '../lib/clipboard'
 import { formatValue } from '../lib/exif'
+import { openExternalUrl } from '../lib/opener'
 import { useWheelNavigation } from '../lib/wheelNavigation'
-import { buildWorkflowCopy } from '../lib/workflowCopy'
+import { buildWorkflowCopy, hasCopyableWorkflow } from '../lib/workflowCopy'
 import type { FeedbackKind } from './FeedbackBadge'
 import { FieldSettings } from './FieldSettings'
 import { FileInfoRows } from './FileInfoRows'
@@ -83,6 +85,20 @@ export function ExifPanel({
 			.then(() => onFeedback(FEEDBACK_KIND_SUCCESS, FEEDBACK_COPIED))
 			.catch(() => onFeedback(FEEDBACK_KIND_ERROR, FEEDBACK_FAILED))
 	}, [imageBytes, onFeedback])
+
+	const handleOpenUrl = useCallback(
+		(url: string) => {
+			void openExternalUrl(url).catch(() => {
+				onFeedback(FEEDBACK_KIND_ERROR, FEEDBACK_OPEN_LINK_FAILED)
+			})
+		},
+		[onFeedback],
+	)
+
+	const workflowAvailable = useMemo(
+		() => imageBytes !== null && hasCopyableWorkflow(imageBytes),
+		[imageBytes],
+	)
 
 	const handlePositionWheel = useWheelNavigation(onNavigate)
 
@@ -156,7 +172,7 @@ export function ExifPanel({
 				{filePath && (
 					<FileInfoRows
 						filePath={filePath}
-						imageBytes={imageBytes}
+						workflowAvailable={workflowAvailable}
 						onCopy={handleCopy}
 						onCopyWorkflow={handleCopyWorkflow}
 					/>
@@ -169,6 +185,7 @@ export function ExifPanel({
 					onToggleAlwaysOnTop={onToggleAlwaysOnTop}
 					onToggleField={onToggleField}
 					onCopy={handleCopy}
+					onOpenUrl={handleOpenUrl}
 				/>
 			</div>
 			{position && (

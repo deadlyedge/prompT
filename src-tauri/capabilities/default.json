@@ -8,6 +8,13 @@
     "core:window:allow-set-title",
     "core:window:allow-set-always-on-top",
     "clipboard-manager:allow-write-text",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://github.com/deadlyedge/prompT" },
+        { "url": "https://github.com/deadlyedge/prompT/releases/latest" }
+      ]
+    },
     "fs:allow-read-file",
     "fs:allow-read-dir",
     "fs:allow-watch"

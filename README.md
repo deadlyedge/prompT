@@ -48,7 +48,7 @@ promp-t is a focused desktop companion for:
 - **PNG metadata viewer** — inspect ComfyUI `parameters`, `workflow`, and `prompt` chunks locally.
 - **EXIF viewer** — check camera, lens, exposure, date, GPS, and software fields.
 - **Prompt copy helper** — click any metadata field, filename, or folder path to copy it.
-- **Workflow copy helper** — copy the stored workflow with `parameters` prompts injected as a plain-text Note node, ready to paste into ComfyUI.
+- **Workflow copy helper** — copy the stored workflow with `parameters` prompts injected as a plain-text Note node, ready to paste into ComfyUI (shown only for PNGs with a UI workflow).
 - **Settings & always on top** — choose visible fields and keep the window on top; both persist locally.
 
 ## Features
@@ -62,22 +62,22 @@ promp-t is a focused desktop companion for:
   - UTF-8 aware decoding (with Latin-1 fallback) for Chinese and other non-ASCII prompts.
 - If a PNG has workflow data but no saved `parameters`, the panel shows a hint recommending ComfyUI's `basic_data_handling/save_IMAGE_to_file` node instead of a wall of empty fields.
 - **Settings** section contains the `Always on top` switch and field toggles grouped into `Parameter`, `Workflow`, and `General` with divider lines; it is expanded in the empty state and collapsed by default after an image is loaded. Settings persist in `localStorage`.
-- The Settings **About** section shows the app version, GitHub repository URL, and latest release URL; clicking a row copies it.
+- The Settings **About** section shows the app version, GitHub repository URL, and latest release URL; clicking the version copies it, while GitHub and latest release open in the default browser.
 
 ### Empty state, feedback and settings
 
 - The same two-column layout is used before and after dropping an image: the empty preview shows the app logo, `promp-t`, and a one-line description, while the right panel shows only the drop instructions and the expanded **Settings** section.
 - Below 640px the panel stays a right-side translucent overlay in both empty and loaded states.
-- Transient feedback appears as a single badge at the top-center of the window for 5 seconds: unsupported file drops (no folder scan or switch), copy results (`Copied` / `Failed`), `No Comfy workflow data`, and Always on top failures.
+- Transient feedback appears as a single badge at the top-center of the window for 5 seconds: unsupported file drops (no folder scan or switch), copy results (`Copied` / `Failed`), Always on top failures, and link-open failures (`Failed to open link`).
 - File-read failures remain inline in the panel (`Failed to read file: ...`).
 - **Always on top** toggles whether the window stays above other windows and is restored from `localStorage` on launch.
 
 ### Copy workflow + prompt
 
-- Click `Workflow + Prompt` below Path to copy a workflow JSON that can be pasted back into ComfyUI.
+- Click `Workflow + Prompt` below Path to copy a workflow JSON that can be pasted back into ComfyUI. The row appears only when the image stores a valid UI `workflow` chunk (JSON with a `nodes` array).
 - Positive and negative prompts are read only from the PNG `parameters` chunk; when present, they are added to the existing `workflow` (UI graph) as a plain-text `Note` node placed next to the existing nodes. Other nodes, links, and subgraphs stay unchanged.
 - If `parameters` has no prompts, the original `workflow` chunk is copied unchanged.
-- API-only images (no UI `workflow` chunk) show `No Comfy workflow data`.
+- Images without a valid UI `workflow` chunk (including API-only images) hide the `Workflow + Prompt` row.
 - The copy is built in memory from the PNG metadata; nothing is written to the image or disk.
 
 ### Image browsing and preview
@@ -94,7 +94,7 @@ promp-t is a focused desktop companion for:
 - Click any metadata field, filename, or directory path to copy it; a top-center `Copied` / `Failed` badge appears for 5 seconds.
 - Supported formats: JPG, PNG, WebP, HEIC, AVIF, TIFF (metadata and preview availability depend on the file and system codecs).
 - RAW images and videos are not supported.
-- Everything runs locally through Tauri's native filesystem and clipboard APIs. No telemetry, no network calls, no cloud sync.
+- Everything runs locally through Tauri's native filesystem, clipboard, and opener APIs. No telemetry, no network calls, no cloud sync; GitHub and release links open in your default browser.
 - Small single-file executable; the Windows release is about 3.7 MiB.
 
 ## Metadata fields
@@ -118,7 +118,7 @@ Missing fields display `—`; a PNG with no readable metadata shows `No metadata
 2. Drag an image into the window.
 3. Read the metadata in the right panel; use **Settings** (expanded before dropping an image and collapsed by default after an image is loaded) to choose fields or enable **Always on top**.
 4. Use arrow keys or the mouse wheel to browse sibling images in the same folder.
-5. Click a metadata field, filename, or folder path to copy its value, or click **Workflow + Prompt** to copy a ComfyUI-ready workflow.
+5. Click a metadata field, filename, or folder path to copy its value, or click **Workflow + Prompt** to copy a ComfyUI-ready workflow (shown only when the image has a UI workflow).
 
 | Action | Shortcut / gesture |
 |---|---|
@@ -153,7 +153,7 @@ The default ComfyUI save node does not write A1111-style `parameters`. Save imag
 Workflow Parse lists the text input widgets actually stored in the PNG. Prompts generated at runtime by an LLM node and never written back to a text widget cannot be recovered from the workflow graph.
 
 **How do I copy a workflow with the prompts into ComfyUI?**
-Click **Workflow + Prompt** below the Path row. promp-t copies the image's stored `workflow` JSON and, when the `parameters` chunk contains `Prompt` / `Negative Prompt`, adds them as a plain-text `Note` node. Paste (`Ctrl+V` / `Cmd+V`) into the ComfyUI canvas to load it. JPEGs and PNGs without a UI `workflow` chunk show `No Comfy workflow data`.
+Click **Workflow + Prompt** below the Path row. promp-t copies the image's stored `workflow` JSON and, when the `parameters` chunk contains `Prompt` / `Negative Prompt`, adds them as a plain-text `Note` node. Paste (`Ctrl+V` / `Cmd+V`) into the ComfyUI canvas to load it. JPEGs and PNGs without a valid UI `workflow` chunk do not show the **Workflow + Prompt** row.
 
 **Does promp-t work offline? Is anything uploaded?**
 Yes, it works fully offline. promp-t reads dropped files through Tauri's native filesystem APIs; there is no telemetry, no network access, and no cloud sync.
@@ -279,6 +279,7 @@ src/
     fields.ts          Field selection persistence in localStorage
     settings.ts        Always-on-top persistence in localStorage
     clipboard.ts       Clipboard write wrapper
+    opener.ts          External URL opener wrapper
     dropValidation.ts  Dropped-path validation (extension + real file check)
     wheelNavigation.ts Wheel gesture throttling and delta normalization
     version.ts         Calendar version computation and SemVer normalization
@@ -298,6 +299,7 @@ src-tauri/
 - Tauri native drag-and-drop and filesystem APIs provide real paths for sibling navigation; previews use Blob URLs, avoiding asset protocol setup.
 - Field selection and Always on top live in `localStorage`, keeping the app single-file and avoiding file-write permissions.
 - Clipboard writes use the official Tauri clipboard plugin for consistent behavior across WebViews.
+- External GitHub/release links open in the default browser through the official opener plugin with a narrow URL allowlist.
 - Workflow copy is built in memory from PNG chunks and injects only a plain-text `Note` node; the image is never modified.
 - Folder changes use Tauri watch with a focus-refresh fallback; unsupported drops use the transient badge while file-read failures stay inline.
 - Editing, galleries, RAW/video, and online features are intentionally omitted to keep the app small and fast.
@@ -308,7 +310,7 @@ src-tauri/
 - HEIC / AVIF preview depends on system WebView decoding support.
 - Compressed ComfyUI `iTXt` / `zTXt` text chunks are not supported yet.
 - Workflow Parse lists stored text widgets; prompts generated dynamically by LLM nodes and never saved as widget values cannot be recovered.
-- `Workflow + Prompt` requires the PNG UI `workflow` chunk; images with only the API `prompt` chunk show `No Comfy workflow data`.
+- `Workflow + Prompt` requires the PNG UI `workflow` chunk; images with only the API `prompt` chunk hide the copy row.
 - Always on top depends on the OS window manager; some Wayland compositors may ignore it.
 - Some platforms or apps strip metadata when sharing or compressing images; the panel then shows `No metadata`.
 - GitHub Release downloads are unsigned (macOS ad-hoc signed, not notarized), so Gatekeeper / SmartScreen warns on first launch; see [Download warnings](#download-warnings-macos--windows) for how to allow them.

@@ -7,7 +7,7 @@ import {
 	WORKFLOW_COPY_STATUS_NO_WORKFLOW,
 	WORKFLOW_COPY_STATUS_OK,
 } from '../src/constants'
-import { buildWorkflowCopy } from '../src/lib/workflowCopy'
+import { buildWorkflowCopy, hasCopyableWorkflow } from '../src/lib/workflowCopy'
 import { buildTestPng } from './png'
 
 const workflow = {
@@ -23,6 +23,40 @@ const workflow = {
 }
 
 const workflowText = JSON.stringify(workflow)
+
+describe('hasCopyableWorkflow', () => {
+	test('returns true only for valid workflow JSON with a nodes array', () => {
+		expect(
+			hasCopyableWorkflow(
+				buildTestPng([{ keyword: 'workflow', value: workflowText }]),
+			),
+		).toBe(true)
+		expect(
+			hasCopyableWorkflow(
+				buildTestPng([
+					{ keyword: 'workflow', value: '{"nodes":[]}', type: 'iTXt' },
+				]),
+			),
+		).toBe(true)
+	})
+
+	test('returns false for missing, invalid, or non-workflow data', () => {
+		expect(hasCopyableWorkflow(new Uint8Array([1, 2, 3]))).toBe(false)
+		expect(
+			hasCopyableWorkflow(
+				buildTestPng([{ keyword: 'parameters', value: 'a cat' }]),
+			),
+		).toBe(false)
+		expect(
+			hasCopyableWorkflow(buildTestPng([{ keyword: 'workflow', value: '{' }])),
+		).toBe(false)
+		expect(
+			hasCopyableWorkflow(
+				buildTestPng([{ keyword: 'workflow', value: '{"nodes":{}}' }]),
+			),
+		).toBe(false)
+	})
+})
 
 describe('buildWorkflowCopy', () => {
 	test('returns no-workflow for non-PNG and PNG without workflow', () => {
