@@ -141,7 +141,7 @@ promp-t is a focused desktop companion for:
 - Supported formats: JPG, PNG, WebP, HEIC, AVIF, TIFF (metadata and preview availability depend on the file and system codecs).
 - RAW images and videos are not supported.
 - Everything runs locally through Tauri's native filesystem, clipboard, and opener APIs. No telemetry, no network calls, no cloud sync; GitHub, release, and Arke links open in your default browser.
-- Small single-file executable; the Windows release is about 3.8 MiB.
+- Small single-file executable; the Windows release is about 4 MiB.
 
 ## Metadata fields
 
@@ -297,7 +297,7 @@ Recorded artifact size (Windows release):
 
 | Platform | Artifact | Size |
 |---|---|---|
-| Windows | `promp-t.exe` | 3.67 MiB (3,849,728 bytes) |
+| Windows | `promp-t.exe` | 3.98 MiB (4,177,920 bytes) |
 | macOS | DMG (to be recorded after GitHub Actions build) | — |
 
 ## Project structure
@@ -342,7 +342,7 @@ src/
     workflowCopy.ts    Workflow copy payload builder (plain-text Note injection)
     metadata.ts        EXIF + ComfyUI metadata orchestration and display fields
     fields.ts          Field selection persistence in localStorage
-    settings.ts        Always-on-top and Follow Arke persistence in localStorage
+    settings.ts        Settings persistence in localStorage (always on top, tray, autostart, shortcut, follow, bounds)
     clipboard.ts       Clipboard write wrapper
     imageCache.ts      Prefetch/LRU cache for sibling image bytes and metadata warmup
     opener.ts          External URL opener wrapper
@@ -365,7 +365,7 @@ src-tauri/
 
 - EXIF/ComfyUI parsing stays on the frontend (`exifr` + in-house PNG/workflow parsers), so no exiftool binary or backend service is bundled.
 - Tauri native drag-and-drop and filesystem APIs provide real paths for sibling navigation; previews use Blob URLs, avoiding asset protocol setup.
-- Field selection, Always on top, and Follow Arke live in `localStorage`, keeping the app single-file and avoiding file-write permissions.
+- Field selection and settings (always on top, system tray, launch at login, toggle shortcut, follow options, window bounds) live in `localStorage`, keeping the app single-file and avoiding file-write permissions.
 - Clipboard writes use the official Tauri clipboard plugin for consistent behavior across WebViews.
 - External GitHub, release, and Arke links open in the default browser through the official opener plugin with a narrow URL allowlist.
 - Follow Arke is optional: because Arke has no plugin system, it asks Arke's window for its `state` every 500 ms over `WM_COPYDATA` — Arke's fast channel, so no helper process is started and nothing flashes in the taskbar or mouse cursor — and needs no path or PATH setup. A single-instance plugin hands later launches to the existing window.

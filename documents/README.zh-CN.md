@@ -141,7 +141,7 @@ promp-t 适合这些场景：
 - 支持格式：JPG、PNG、WebP、HEIC、AVIF、TIFF（能否预览和读取元数据取决于文件本身及系统解码支持）。
 - 不支持 RAW 和视频。
 - 全部通过 Tauri 原生文件系统、剪贴板与 opener 接口在本地完成，无遥测、无网络请求、无云同步；GitHub、Release 与 Arke 链接会在系统默认浏览器中打开。
-- 单文件可执行程序体积小，Windows 版本约 3.8 MiB。
+- 单文件可执行程序体积小，Windows 版本约 4 MiB。
 
 ## 元数据字段
 
@@ -295,7 +295,7 @@ GitHub Actions 产物未使用付费代码签名证书，因此从 GitHub 下载
 
 | 平台 | 产物 | 大小 |
 |---|---|---|
-| Windows | `promp-t.exe` | 3.67 MiB（3,849,728 字节） |
+| Windows | `promp-t.exe` | 3.98 MiB（4,177,920 字节） |
 | macOS | DMG（待 GitHub Actions 构建后记录） | — |
 
 ## 项目结构
@@ -340,7 +340,7 @@ src/
     workflowCopy.ts    工作流复制内容构建（注入纯文本 Note 节点）
     metadata.ts        EXIF 与 ComfyUI 元数据整合及显示字段
     fields.ts          字段选择 localStorage 持久化
-    settings.ts        Always on top 与 Follow Arke 的 localStorage 持久化
+    settings.ts        localStorage 设置持久化（Always on top、系统托盘、开机启动、快捷键、跟随、窗口位置尺寸）
     clipboard.ts       剪贴板写入封装
     imageCache.ts      相邻图片字节预读 / LRU 缓存与元数据预热
     opener.ts          外部链接打开封装
@@ -363,7 +363,7 @@ src-tauri/
 
 - EXIF / ComfyUI 解析都放在前端（`exifr` + 自实现 PNG / workflow 解析），不打包 exiftool 或后端服务。
 - 拖拽与文件读取使用 Tauri 原生 API 获取真实路径，以支持同文件夹翻页；预览使用 Blob URL，无需配置 asset 协议。
-- 字段选择、Always on top 与 Follow Arke 存在 `localStorage`，不写配置文件，保持单文件应用并避免申请写文件权限。
+- 字段选择与设置（Always on top、系统托盘、开机启动、快捷键、跟随选项、窗口位置尺寸）存在 `localStorage`，不写配置文件，保持单文件应用并避免申请写文件权限。
 - 剪贴板使用官方 Tauri 插件，保证各平台 WebView 行为一致。
 - GitHub、Release 与 Arke 外部链接通过官方 opener 插件在默认浏览器中打开，并使用仅包含目标地址的 URL 白名单。
 - Arke 没有插件系统，因此 Follow Arke 开启时每 500 ms 通过 `WM_COPYDATA`（Arke 的快速通道）向 Arke 窗口查询一次 `state`，不启动任何辅助进程（任务栏与鼠标不会闪忙碌状态），也无需配置路径或 PATH；单实例插件把后续启动交给已有窗口。

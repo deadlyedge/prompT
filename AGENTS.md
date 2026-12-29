@@ -74,7 +74,7 @@ src/
     workflowCopy.ts   Workflow copy payload builder (Note injection)
     metadata.ts   EXIF + ComfyUI metadata orchestration
     fields.ts     Field selection persistence in localStorage
-    settings.ts   Always-on-top, follow, and window-bounds setting persistence in localStorage
+    settings.ts   Settings persistence in localStorage (always on top, tray, autostart, shortcut, follow, window bounds)
     windowBounds.ts  Window bounds parsing and monitor visibility helpers
     openWith.ts   Dedupe rule for OS-provided open paths
     clipboard.ts  Clipboard write wrapper
@@ -114,11 +114,11 @@ tests/
   *.test.ts     Bun tests for parsing, metadata cache, workflow copy, paths, settings, and drop validation
 documents/
   README.zh-CN.md  Chinese README
-  PLAN.md          Current staged development plan (stages 11-15)
   SKILL-SUGGESTIONS.md    Agent skill suggestions for this repository
   TODOs.md         Open TODOs and thoughts
   history/
     PLAN.md          Completed staged development plan (stages 8-10)
+    PLAN-11-15.md    Completed staged development plan (stages 11-15)
     PLAN-HISTORY.md  Archived completed stages 0-7
     CODE-REVIEW.md   Earlier code review notes
     OPTIMIZATION-REVIEW.md  2026-12-29 optimization review (implemented)
@@ -316,6 +316,7 @@ bun run release        # Local release: sync versions, commit, push main + v* ta
 - [ ] Dropping an unsupported file or a directory shows a top-center error badge for 5 seconds and does not scan or switch folders.
 - [ ] Before any image is dropped, the preview shows logo + name + tagline and the panel shows drop instructions + expanded Settings.
 - [ ] Settings shows the app version, GitHub URL, and latest release URL; clicking Version copies it, while GitHub and latest release open in the default browser.
+- [ ] Loading an image or its metadata shows an animated spinner (`Loading...`) with no progress percentage; under `prefers-reduced-motion` it stops animating while the static ring stays visible.
 - [ ] Always on top toggles window topmost state and persists across restarts.
 - [ ] `Stay in system tray` shows the tray icon, closing the window hides it instead of quitting, the tray icon and `Show / Hide` menu entry show and hide the window, `Quit` exits, and turning the setting off removes the icon and restores normal closing.
 - [ ] `Launch at login` adds and removes the OS startup entry, persists across restarts, corrects the stored flag when the entry is removed or the executable moves, and an autostart launch with the tray setting on starts hidden in the tray (with the setting off it shows the window normally).
