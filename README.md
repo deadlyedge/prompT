@@ -293,7 +293,7 @@ Recorded artifact size (Windows release):
 src/
   App.tsx              Composes feature hooks and two-column layout
   App.css
-  constants.ts         Shared app metadata, formats, parsers, fields, and UI copy
+  constants/           Shared app metadata, formats, parsers, fields, and UI copy (domain modules re-exported by index.ts)
   assets/
     logo-pt-128.png    Empty-state logo
   components/

@@ -1,6 +1,6 @@
 # TODOs
 
-- 添加设置：退出时保存窗口位置和size
+暂无。
 
 # Thoughts
 

@@ -119,6 +119,31 @@ export interface ListingState {
 	index: number
 }
 
+export function isSameListing(
+	current: readonly string[],
+	next: readonly string[],
+): boolean {
+	return (
+		current.length === next.length &&
+		current.every((path, index) => path === next[index])
+	)
+}
+
+// Watch events may carry absolute or relative paths; compare both the full path
+// and the file name so a modified current image is detected either way.
+export function includesTargetPath(
+	changedPaths: readonly string[],
+	targetPath: string | undefined,
+): boolean {
+	if (targetPath === undefined) return false
+	const target = targetPath.toLowerCase()
+	const targetName = basename(target)
+	return changedPaths.some((changed) => {
+		const lowered = changed.toLowerCase()
+		return lowered === target || basename(lowered) === targetName
+	})
+}
+
 // Keeps the current file selected when possible; if it was removed, picks the
 // next slot clamped to the new list, matching no-wrap navigation.
 export function reconcileListing(

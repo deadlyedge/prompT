@@ -8,6 +8,7 @@ import {
 	FOCAL_LENGTH_SUFFIX,
 	MAX_DECIMAL_PLACES,
 } from '../constants'
+import { toFiniteNumber } from './guards'
 
 function pad(value: number): string {
 	return String(value).padStart(2, '0')
@@ -16,15 +17,6 @@ function pad(value: number): string {
 function formatDate(date: Date): string {
 	if (Number.isNaN(date.getTime())) return EMPTY_VALUE
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
-}
-
-function toNumber(value: unknown): number | null {
-	if (typeof value === 'number' && Number.isFinite(value)) return value
-	if (typeof value === 'string' && value.trim() !== '') {
-		const parsed = Number(value)
-		if (Number.isFinite(parsed)) return parsed
-	}
-	return null
 }
 
 function trimNumber(value: number): string {
@@ -54,20 +46,20 @@ function formatGeneric(value: unknown): string {
 }
 
 function formatExposureTime(value: unknown): string {
-	const seconds = toNumber(value)
+	const seconds = toFiniteNumber(value)
 	if (seconds === null || seconds <= 0) return formatGeneric(value)
 	if (seconds < 1) return `1/${Math.round(1 / seconds)}`
 	return `${trimNumber(seconds)}${EXPOSURE_SECONDS_SUFFIX}`
 }
 
 function formatFNumber(value: unknown): string {
-	const fNumber = toNumber(value)
+	const fNumber = toFiniteNumber(value)
 	if (fNumber === null) return formatGeneric(value)
 	return `${F_NUMBER_PREFIX}${trimNumber(fNumber)}`
 }
 
 function formatFocalLength(value: unknown): string {
-	const focalLength = toNumber(value)
+	const focalLength = toFiniteNumber(value)
 	if (focalLength === null) return formatGeneric(value)
 	return `${trimNumber(focalLength)}${FOCAL_LENGTH_SUFFIX}`
 }

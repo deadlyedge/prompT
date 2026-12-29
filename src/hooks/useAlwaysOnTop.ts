@@ -4,7 +4,7 @@ import {
 	FEEDBACK_ALWAYS_ON_TOP_FAILED,
 	FEEDBACK_KIND_ERROR,
 } from '../constants'
-import { loadAlwaysOnTop, saveAlwaysOnTop } from '../lib/settings'
+import { alwaysOnTopSetting } from '../lib/settings'
 import type { ShowFeedback } from './useFeedback'
 
 export function useAlwaysOnTop(showFeedback: ShowFeedback): {
@@ -12,7 +12,7 @@ export function useAlwaysOnTop(showFeedback: ShowFeedback): {
 	handleToggleAlwaysOnTop: (checked: boolean) => void
 } {
 	const [alwaysOnTop, setAlwaysOnTop] = useState<boolean>(() =>
-		loadAlwaysOnTop(),
+		alwaysOnTopSetting.load(),
 	)
 	const requestRef = useRef(0)
 	const initialRef = useRef(alwaysOnTop)
@@ -25,12 +25,12 @@ export function useAlwaysOnTop(showFeedback: ShowFeedback): {
 				.setAlwaysOnTop(checked)
 				.then(() => {
 					if (requestId !== requestRef.current) return
-					saveAlwaysOnTop(checked)
+					alwaysOnTopSetting.save(checked)
 				})
 				.catch(() => {
 					if (requestId !== requestRef.current) return
 					setAlwaysOnTop(!checked)
-					saveAlwaysOnTop(!checked)
+					alwaysOnTopSetting.save(!checked)
 					showFeedback(FEEDBACK_KIND_ERROR, FEEDBACK_ALWAYS_ON_TOP_FAILED)
 				})
 		},
@@ -43,7 +43,7 @@ export function useAlwaysOnTop(showFeedback: ShowFeedback): {
 			.setAlwaysOnTop(true)
 			.catch(() => {
 				setAlwaysOnTop(false)
-				saveAlwaysOnTop(false)
+				alwaysOnTopSetting.save(false)
 				showFeedback(FEEDBACK_KIND_ERROR, FEEDBACK_ALWAYS_ON_TOP_FAILED)
 			})
 	}, [showFeedback])

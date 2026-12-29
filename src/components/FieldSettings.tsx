@@ -25,10 +25,7 @@ import {
 	SETTINGS_VERSION_LABEL,
 } from '../constants'
 
-interface FieldSettingsProps {
-	hasFile: boolean
-	fieldGroups: readonly MetadataFieldGroup[]
-	selectedKeys: readonly string[]
+export interface SettingsProps {
 	alwaysOnTop: boolean
 	onToggleAlwaysOnTop: (checked: boolean) => void
 	followArke: boolean
@@ -37,6 +34,13 @@ interface FieldSettingsProps {
 	onToggleFollowWindowsExplorer: (checked: boolean) => void
 	rememberWindowBounds: boolean
 	onToggleRememberWindowBounds: (checked: boolean) => void
+}
+
+interface FieldSettingsProps {
+	hasFile: boolean
+	settings: SettingsProps
+	fieldGroups: readonly MetadataFieldGroup[]
+	selectedKeys: readonly string[]
 	onToggleField: (key: string, checked: boolean) => void
 	onCopy: (value: string) => void
 	onOpenUrl: (url: string) => void
@@ -44,20 +48,23 @@ interface FieldSettingsProps {
 
 export function FieldSettings({
 	hasFile,
+	settings,
 	fieldGroups,
 	selectedKeys,
-	alwaysOnTop,
-	onToggleAlwaysOnTop,
-	followArke,
-	onToggleFollowArke,
-	followWindowsExplorer,
-	onToggleFollowWindowsExplorer,
-	rememberWindowBounds,
-	onToggleRememberWindowBounds,
 	onToggleField,
 	onCopy,
 	onOpenUrl,
 }: FieldSettingsProps) {
+	const {
+		alwaysOnTop,
+		onToggleAlwaysOnTop,
+		followArke,
+		onToggleFollowArke,
+		followWindowsExplorer,
+		onToggleFollowWindowsExplorer,
+		rememberWindowBounds,
+		onToggleRememberWindowBounds,
+	} = settings
 	const versionLabel = `v${APP_VERSION}`
 	const selected = new Set(selectedKeys)
 	const [settingsOpen, setSettingsOpen] = useState(!hasFile)

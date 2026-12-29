@@ -145,4 +145,17 @@ describe('buildWorkflowCopy', () => {
 		const note = cloned.nodes.find((node) => node.type === NOTE_NODE_TYPE)
 		expect(note?.widgets_values).toEqual(['Prompt:\na cat'])
 	})
+
+	test('returns the same payload when called twice for the same bytes', () => {
+		const bytes = buildTestPng([
+			{ keyword: 'workflow', value: workflowText },
+			{ keyword: 'parameters', value: 'a cat\nSteps: 20' },
+		])
+
+		const first = buildWorkflowCopy(bytes)
+		const second = buildWorkflowCopy(bytes)
+
+		expect(first.status).toBe(WORKFLOW_COPY_STATUS_OK)
+		expect(second).toEqual(first)
+	})
 })

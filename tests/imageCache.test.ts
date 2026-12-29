@@ -5,6 +5,10 @@ function bytesOf(value: number): ImageBytes {
 	return new Uint8Array([value])
 }
 
+function bytesOfSize(size: number): ImageBytes {
+	return new Uint8Array(size)
+}
+
 interface Deferred {
 	readonly promise: Promise<ImageBytes>
 	readonly resolve: (bytes: ImageBytes) => void
@@ -25,6 +29,8 @@ describe('image cache', () => {
 		const prepared: ImageBytes[] = []
 		const cache = createImageCache({
 			limit: 3,
+			maxBytes: 1024,
+			maxEntryBytes: 1024,
 			readBytes: (path) => {
 				requests.push(path)
 				return deferred.promise
@@ -48,6 +54,8 @@ describe('image cache', () => {
 	test('prefetch loads in the background and ignores failures', async () => {
 		const cache = createImageCache({
 			limit: 3,
+			maxBytes: 1024,
+			maxEntryBytes: 1024,
 			readBytes: (path) =>
 				path === 'bad.png'
 					? Promise.reject(new Error('read failed'))
@@ -67,6 +75,8 @@ describe('image cache', () => {
 	test('evicts the least recently used entry past the cache limit', async () => {
 		const cache = createImageCache({
 			limit: 2,
+			maxBytes: 1024,
+			maxEntryBytes: 1024,
 			readBytes: async (path) => bytesOf(path.length),
 			prepareMetadata: () => {},
 		})
@@ -83,5 +93,40 @@ describe('image cache', () => {
 		cache.clear()
 		expect(cache.getCachedBytes('a')).toBeNull()
 		expect(cache.getCachedBytes('c')).toBeNull()
+	})
+
+	test('does not keep entries above the per-entry byte limit', async () => {
+		const cache = createImageCache({
+			limit: 3,
+			maxBytes: 1024,
+			maxEntryBytes: 16,
+			readBytes: async (path) =>
+				path === 'big.png' ? bytesOfSize(32) : bytesOfSize(4),
+			prepareMetadata: () => {},
+		})
+
+		await cache.loadBytes('big.png')
+		expect(cache.getCachedBytes('big.png')).toBeNull()
+
+		await cache.loadBytes('small.png')
+		expect(cache.getCachedBytes('small.png')).not.toBeNull()
+	})
+
+	test('evicts the oldest entry once the total byte budget is exceeded', async () => {
+		const cache = createImageCache({
+			limit: 10,
+			maxBytes: 8,
+			maxEntryBytes: 8,
+			readBytes: async () => bytesOfSize(4),
+			prepareMetadata: () => {},
+		})
+
+		await cache.loadBytes('a')
+		await cache.loadBytes('b')
+		await cache.loadBytes('c')
+
+		expect(cache.getCachedBytes('a')).toBeNull()
+		expect(cache.getCachedBytes('b')).not.toBeNull()
+		expect(cache.getCachedBytes('c')).not.toBeNull()
 	})
 })

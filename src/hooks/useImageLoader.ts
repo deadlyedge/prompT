@@ -11,7 +11,10 @@ function describeError(error: unknown): string {
 	return ERROR_UNKNOWN
 }
 
-export function useImageLoader(currentPath: string | undefined): {
+export function useImageLoader(
+	currentPath: string | undefined,
+	reloadToken: number,
+): {
 	filePath: string | null
 	previewUrl: string | null
 	imageBytes: Uint8Array<ArrayBuffer> | null
@@ -31,6 +34,8 @@ export function useImageLoader(currentPath: string | undefined): {
 	const [metadataLoading, setMetadataLoading] = useState(false)
 	const requestIdRef = useRef(0)
 	const previewUrlRef = useRef<string | null>(null)
+	const loadedPathRef = useRef<string | undefined>(undefined)
+	const loadedTokenRef = useRef(reloadToken)
 
 	const clearPreview = useCallback(() => {
 		if (previewUrlRef.current) {
@@ -72,10 +77,17 @@ export function useImageLoader(currentPath: string | undefined): {
 
 	useEffect(() => {
 		const requestId = ++requestIdRef.current
+		// A new reloadToken for the same path re-reads the image in place; keep the
+		// current preview until the new bytes arrive to avoid a flash.
+		const isReload =
+			loadedTokenRef.current !== reloadToken &&
+			loadedPathRef.current === currentPath
+		loadedTokenRef.current = reloadToken
+		loadedPathRef.current = currentPath
 		setError(null)
 		setMetadata(null)
 		setMetadataLoading(false)
-		clearPreview()
+		if (!isReload) clearPreview()
 
 		if (currentPath === undefined) {
 			setFilePath(null)
@@ -115,7 +127,7 @@ export function useImageLoader(currentPath: string | undefined): {
 		return () => {
 			requestIdRef.current++
 		}
-	}, [currentPath, applyLoadedImage, clearPreview])
+	}, [currentPath, reloadToken, applyLoadedImage, clearPreview])
 
 	useEffect(() => {
 		if (imageBytes === null) {

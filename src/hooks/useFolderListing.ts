@@ -1,10 +1,12 @@
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { type UnwatchFn, watch } from '@tauri-apps/plugin-fs'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FOLDER_WATCH_DELAY_MS } from '../constants'
+import { FOCUS_REFRESH_THROTTLE_MS, FOLDER_WATCH_DELAY_MS } from '../constants'
 import {
 	dirname,
 	findPathIndex,
+	includesTargetPath,
+	isSameListing,
 	listImages,
 	reconcileListing,
 } from '../lib/files'
@@ -15,43 +17,65 @@ export function useFolderListing(): {
 	previousPath: string | undefined
 	nextPath: string | undefined
 	position: string | null
+	reloadToken: number
 	navigate: (delta: number) => void
 	selectDroppedFile: (path: string) => Promise<void>
 } {
 	const [files, setFiles] = useState<string[]>([])
 	const [index, setIndex] = useState(-1)
 	const [folder, setFolder] = useState<string | null>(null)
+	const [reloadToken, setReloadToken] = useState(0)
 	const filesRef = useRef<string[]>([])
 	const indexRef = useRef(-1)
 	const folderRef = useRef<string | null>(null)
 	const listTokenRef = useRef(0)
 	const dropTokenRef = useRef(0)
+	const lastRefreshAtRef = useRef(0)
 
 	const updateFolder = useCallback((next: string | null) => {
 		folderRef.current = next
 		setFolder(next)
 	}, [])
 
-	const applyListing = useCallback((nextFiles: string[]) => {
-		const reconciled = reconcileListing(
-			filesRef.current,
-			indexRef.current,
-			nextFiles,
-		)
-		filesRef.current = reconciled.files
-		indexRef.current = reconciled.index
-		setFiles(reconciled.files)
-		setIndex(reconciled.index)
-	}, [])
+	const applyListing = useCallback(
+		(nextFiles: string[], reloadCurrent: boolean) => {
+			const previousPath = filesRef.current[indexRef.current]
+			const reconciled = reconcileListing(
+				filesRef.current,
+				indexRef.current,
+				nextFiles,
+			)
+			const unchanged =
+				indexRef.current === reconciled.index &&
+				isSameListing(filesRef.current, reconciled.files)
+			filesRef.current = reconciled.files
+			indexRef.current = reconciled.index
+			if (!unchanged) {
+				setFiles(reconciled.files)
+				setIndex(reconciled.index)
+			}
+			const nextPath = reconciled.files[reconciled.index]
+			// Re-read the displayed image when the watcher reports that it changed.
+			if (
+				reloadCurrent &&
+				nextPath !== undefined &&
+				nextPath === previousPath
+			) {
+				setReloadToken((token) => token + 1)
+			}
+		},
+		[],
+	)
 
 	const refreshListing = useCallback(
-		async (targetFolder: string) => {
+		async (targetFolder: string, reloadCurrent = false) => {
 			const token = ++listTokenRef.current
+			lastRefreshAtRef.current = Date.now()
 			try {
 				const listed = await listImages(targetFolder)
 				if (token !== listTokenRef.current) return
 				if (folderRef.current !== targetFolder) return
-				applyListing(listed)
+				applyListing(listed, reloadCurrent)
 			} catch {
 				// Keep the previous listing on transient read failures
 			}
@@ -63,6 +87,7 @@ export function useFolderListing(): {
 		async (path: string) => {
 			const token = ++dropTokenRef.current
 			listTokenRef.current++
+			lastRefreshAtRef.current = Date.now()
 			const targetFolder = dirname(path)
 			updateFolder(targetFolder)
 			try {
@@ -96,9 +121,10 @@ export function useFolderListing(): {
 
 		void watch(
 			folder,
-			() => {
+			(event) => {
 				clearImageCache()
-				void refreshListing(folder)
+				const current = filesRef.current[indexRef.current]
+				void refreshListing(folder, includesTargetPath(event.paths, current))
 			},
 			{ recursive: false, delayMs: FOLDER_WATCH_DELAY_MS },
 		)
@@ -129,7 +155,12 @@ export function useFolderListing(): {
 			.onFocusChanged(({ payload: focused }) => {
 				if (!focused) return
 				const currentFolder = folderRef.current
-				if (currentFolder !== null) void refreshListing(currentFolder)
+				if (currentFolder === null) return
+				// Alt-tabbing back should not re-list a huge folder right after a drop or refresh.
+				if (Date.now() - lastRefreshAtRef.current < FOCUS_REFRESH_THROTTLE_MS) {
+					return
+				}
+				void refreshListing(currentFolder)
 			})
 			.then((off) => {
 				if (disposed) {
@@ -171,6 +202,7 @@ export function useFolderListing(): {
 		previousPath,
 		nextPath,
 		position,
+		reloadToken,
 		navigate,
 		selectDroppedFile,
 	}

@@ -9,15 +9,11 @@ import {
 	WINDOW_BOUNDS_STORAGE_KEY,
 } from '../src/constants'
 import {
-	loadAlwaysOnTop,
-	loadFollowArke,
-	loadFollowWindowsExplorer,
-	loadRememberWindowBounds,
+	alwaysOnTopSetting,
+	followArkeSetting,
+	followWindowsExplorerSetting,
 	loadWindowBounds,
-	saveAlwaysOnTop,
-	saveFollowArke,
-	saveFollowWindowsExplorer,
-	saveRememberWindowBounds,
+	rememberWindowBoundsSetting,
 	saveWindowBounds,
 } from '../src/lib/settings'
 
@@ -51,28 +47,28 @@ beforeEach(() => {
 
 describe('settings persistence', () => {
 	test('defaults all flags to off', () => {
-		expect(loadAlwaysOnTop()).toBe(false)
-		expect(loadFollowArke()).toBe(false)
-		expect(loadFollowWindowsExplorer()).toBe(false)
-		expect(loadRememberWindowBounds()).toBe(false)
+		expect(alwaysOnTopSetting.load()).toBe(false)
+		expect(followArkeSetting.load()).toBe(false)
+		expect(followWindowsExplorerSetting.load()).toBe(false)
+		expect(rememberWindowBoundsSetting.load()).toBe(false)
 		expect(loadWindowBounds()).toBeNull()
 	})
 
 	test('round-trips each flag under its own key', () => {
-		saveFollowArke(true)
-		expect(loadFollowArke()).toBe(true)
-		expect(loadAlwaysOnTop()).toBe(false)
+		followArkeSetting.save(true)
+		expect(followArkeSetting.load()).toBe(true)
+		expect(alwaysOnTopSetting.load()).toBe(false)
 		expect(globalThis.localStorage.getItem(FOLLOW_ARKE_STORAGE_KEY)).toBe(
 			STORAGE_FLAG_TRUE,
 		)
 
-		saveAlwaysOnTop(true)
-		expect(loadAlwaysOnTop()).toBe(true)
-		expect(loadFollowArke()).toBe(true)
+		alwaysOnTopSetting.save(true)
+		expect(alwaysOnTopSetting.load()).toBe(true)
+		expect(followArkeSetting.load()).toBe(true)
 
-		saveFollowArke(false)
-		expect(loadFollowArke()).toBe(false)
-		expect(loadAlwaysOnTop()).toBe(true)
+		followArkeSetting.save(false)
+		expect(followArkeSetting.load()).toBe(false)
+		expect(alwaysOnTopSetting.load()).toBe(true)
 		expect(globalThis.localStorage.getItem(FOLLOW_ARKE_STORAGE_KEY)).toBe(
 			STORAGE_FLAG_FALSE,
 		)
@@ -82,12 +78,12 @@ describe('settings persistence', () => {
 	})
 
 	test('keeps the Windows Explorer follow and window bounds flags apart', () => {
-		saveFollowWindowsExplorer(true)
-		saveRememberWindowBounds(true)
+		followWindowsExplorerSetting.save(true)
+		rememberWindowBoundsSetting.save(true)
 
-		expect(loadFollowWindowsExplorer()).toBe(true)
-		expect(loadRememberWindowBounds()).toBe(true)
-		expect(loadFollowArke()).toBe(false)
+		expect(followWindowsExplorerSetting.load()).toBe(true)
+		expect(rememberWindowBoundsSetting.load()).toBe(true)
+		expect(followArkeSetting.load()).toBe(false)
 		expect(
 			globalThis.localStorage.getItem(FOLLOW_WINDOWS_EXPLORER_STORAGE_KEY),
 		).toBe(STORAGE_FLAG_TRUE)
@@ -95,9 +91,9 @@ describe('settings persistence', () => {
 			globalThis.localStorage.getItem(REMEMBER_WINDOW_BOUNDS_STORAGE_KEY),
 		).toBe(STORAGE_FLAG_TRUE)
 
-		saveFollowWindowsExplorer(false)
-		expect(loadFollowWindowsExplorer()).toBe(false)
-		expect(loadRememberWindowBounds()).toBe(true)
+		followWindowsExplorerSetting.save(false)
+		expect(followWindowsExplorerSetting.load()).toBe(false)
+		expect(rememberWindowBoundsSetting.load()).toBe(true)
 	})
 
 	test('round-trips window bounds and ignores unreadable values', () => {

@@ -21,7 +21,8 @@ struct FollowState {
     windows_explorer: Arc<SelectionWatch>,
 }
 
-#[tauri::command]
+// Async so a stat on a slow network path does not block the main thread.
+#[tauri::command(async)]
 fn path_is_file(path: String) -> bool {
     Path::new(&path).is_file()
 }
@@ -31,16 +32,26 @@ fn initial_open_path(state: tauri::State<'_, OpenPathState>) -> Option<String> {
     lock(&state.0).clone()
 }
 
+// Sync commands stay ordered; channel failures are reported by the poll
+// thread through the follow-error event instead of blocking the command.
 #[tauri::command]
-fn set_arke_watch(app: AppHandle, state: tauri::State<'_, FollowState>, enabled: bool) {
-    state.arke.set_enabled(&app, enabled, arke::open);
+fn set_arke_watch(
+    app: AppHandle,
+    state: tauri::State<'_, FollowState>,
+    enabled: bool,
+) -> Result<(), String> {
+    state.arke.set_enabled(&app, enabled, arke::open)
 }
 
 #[tauri::command]
-fn set_windows_explorer_watch(app: AppHandle, state: tauri::State<'_, FollowState>, enabled: bool) {
+fn set_windows_explorer_watch(
+    app: AppHandle,
+    state: tauri::State<'_, FollowState>,
+    enabled: bool,
+) -> Result<(), String> {
     state
         .windows_explorer
-        .set_enabled(&app, enabled, windows_explorer::open);
+        .set_enabled(&app, enabled, windows_explorer::open)
 }
 
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -123,12 +134,11 @@ pub fn run() {
             set_windows_explorer_watch
         ])
         .on_window_event(|window, event| {
-            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
-                if let Some(path) = paths.first() {
-                    if path.is_file() {
-                        allow_parent_directory(window, path);
-                    }
-                }
+            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event
+                && let Some(path) = paths.first()
+                && path.is_file()
+            {
+                allow_parent_directory(window, path);
             }
         })
         .run(tauri::generate_context!())

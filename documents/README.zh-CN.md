@@ -291,7 +291,7 @@ GitHub Actions 产物未使用付费代码签名证书，因此从 GitHub 下载
 src/
   App.tsx              组合功能 hooks 与双栏布局
   App.css
-  constants.ts         共享应用元数据、格式、解析、字段与 UI 文案
+  constants/           共享应用元数据、格式、解析、字段与 UI 文案（按域拆分，由 index.ts 重新导出）
   assets/
     logo-pt-128.png    空状态图标
   components/

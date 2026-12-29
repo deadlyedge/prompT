@@ -11,7 +11,8 @@ import {
 	WORKFLOW_COPY_STATUS_NO_WORKFLOW,
 	WORKFLOW_COPY_STATUS_OK,
 } from '../constants'
-import { parseComfyParameters, readPngTextChunks } from './comfy'
+import { readPngParameters, readPngTextChunks, readWorkflowRoot } from './comfy'
+import { isRecord, toFiniteNumber } from './guards'
 
 export type WorkflowCopyResult =
 	| { status: typeof WORKFLOW_COPY_STATUS_OK; text: string }
@@ -24,23 +25,10 @@ interface Bounds {
 	maxY: number
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function toNumber(value: unknown): number | null {
-	if (typeof value === 'number' && Number.isFinite(value)) return value
-	if (typeof value === 'string' && value.trim() !== '') {
-		const parsed = Number(value)
-		if (Number.isFinite(parsed)) return parsed
-	}
-	return null
-}
-
 function readPair(value: unknown): [number, number] | null {
 	if (!Array.isArray(value) || value.length < 2) return null
-	const first = toNumber(value[0])
-	const second = toNumber(value[1])
+	const first = toFiniteNumber(value[0])
+	const second = toFiniteNumber(value[1])
 	if (first === null || second === null) return null
 	return [first, second]
 }
@@ -75,11 +63,11 @@ function readMaxNodeId(
 	nodes: unknown[],
 ): number {
 	let maxId = 0
-	const lastNodeId = toNumber(workflow.last_node_id)
+	const lastNodeId = toFiniteNumber(workflow.last_node_id)
 	if (lastNodeId !== null) maxId = Math.max(maxId, lastNodeId)
 	for (const node of nodes) {
 		if (!isRecord(node)) continue
-		const id = toNumber(node.id)
+		const id = toFiniteNumber(node.id)
 		if (id !== null) maxId = Math.max(maxId, id)
 	}
 	return Math.floor(maxId)
@@ -89,21 +77,10 @@ function readNextOrder(nodes: unknown[]): number {
 	let maxOrder = -1
 	for (const node of nodes) {
 		if (!isRecord(node)) continue
-		const order = toNumber(node.order)
+		const order = toFiniteNumber(node.order)
 		if (order !== null) maxOrder = Math.max(maxOrder, order)
 	}
 	return Math.floor(maxOrder) + 1
-}
-
-function parseWorkflow(text: string): Record<string, unknown> | null {
-	let parsed: unknown
-	try {
-		parsed = JSON.parse(text)
-	} catch {
-		return null
-	}
-	if (!isRecord(parsed) || !Array.isArray(parsed.nodes)) return null
-	return parsed
 }
 
 function buildNoteText(
@@ -123,36 +100,30 @@ function buildNoteText(
 }
 
 export function hasCopyableWorkflow(bytes: Uint8Array): boolean {
-	const chunks = readPngTextChunks(bytes)
-	return (
-		chunks !== null &&
-		chunks.workflow !== null &&
-		parseWorkflow(chunks.workflow) !== null
-	)
+	return readWorkflowRoot(bytes) !== null
 }
 
 export function buildWorkflowCopy(bytes: Uint8Array): WorkflowCopyResult {
 	const chunks = readPngTextChunks(bytes)
-	if (chunks === null || chunks.workflow === null) {
+	const root = readWorkflowRoot(bytes)
+	if (chunks === null || chunks.workflow === null || root === null) {
 		return { status: WORKFLOW_COPY_STATUS_NO_WORKFLOW }
 	}
 	const workflowText = chunks.workflow
-	const root = parseWorkflow(workflowText)
-	if (root === null) return { status: WORKFLOW_COPY_STATUS_NO_WORKFLOW }
 
-	const parsedParams =
-		chunks.parameters !== null ? parseComfyParameters(chunks.parameters) : {}
+	const parsedParams = readPngParameters(bytes) ?? {}
 	const prompt = parsedParams[COMFY_KEYS.prompt]
 	const negative = parsedParams[COMFY_KEYS.negativePrompt]
 	if (prompt === undefined && negative === undefined) {
 		return { status: WORKFLOW_COPY_STATUS_OK, text: workflowText }
 	}
 
-	const cloned: unknown = JSON.parse(JSON.stringify(root))
-	if (!isRecord(cloned) || !Array.isArray(cloned.nodes)) {
+	// The cached root is shared between reads, so clone it before injecting the note.
+	const cloned = structuredClone(root)
+	const nodes = cloned.nodes
+	if (!Array.isArray(nodes)) {
 		return { status: WORKFLOW_COPY_STATUS_NO_WORKFLOW }
 	}
-	const nodes = cloned.nodes
 	const bounds = computeBounds(nodes)
 	const position: [number, number] =
 		bounds === null

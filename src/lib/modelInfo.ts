@@ -6,14 +6,11 @@ import {
 	COMFY_MODEL_INPUT_FIELD_MAP,
 	COMFY_MODEL_VALUE_SEPARATOR,
 } from '../constants'
+import { isRecord } from './guards'
 
 const modelInputFieldByInputName = new Map<string, string>(
 	COMFY_MODEL_INPUT_FIELD_MAP,
 )
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function addValue(
 	valuesByField: Map<string, string[]>,

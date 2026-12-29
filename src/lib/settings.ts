@@ -25,37 +25,30 @@ function saveFlag(key: string, enabled: boolean): void {
 	}
 }
 
-export function loadAlwaysOnTop(): boolean {
-	return loadFlag(ALWAYS_ON_TOP_STORAGE_KEY)
+export interface BooleanSetting {
+	load: () => boolean
+	save: (enabled: boolean) => void
 }
 
-export function saveAlwaysOnTop(enabled: boolean): void {
-	saveFlag(ALWAYS_ON_TOP_STORAGE_KEY, enabled)
+function booleanSetting(key: string): BooleanSetting {
+	return {
+		load: () => loadFlag(key),
+		save: (enabled) => saveFlag(key, enabled),
+	}
 }
 
-export function loadFollowArke(): boolean {
-	return loadFlag(FOLLOW_ARKE_STORAGE_KEY)
-}
-
-export function saveFollowArke(enabled: boolean): void {
-	saveFlag(FOLLOW_ARKE_STORAGE_KEY, enabled)
-}
-
-export function loadFollowWindowsExplorer(): boolean {
-	return loadFlag(FOLLOW_WINDOWS_EXPLORER_STORAGE_KEY)
-}
-
-export function saveFollowWindowsExplorer(enabled: boolean): void {
-	saveFlag(FOLLOW_WINDOWS_EXPLORER_STORAGE_KEY, enabled)
-}
-
-export function loadRememberWindowBounds(): boolean {
-	return loadFlag(REMEMBER_WINDOW_BOUNDS_STORAGE_KEY)
-}
-
-export function saveRememberWindowBounds(enabled: boolean): void {
-	saveFlag(REMEMBER_WINDOW_BOUNDS_STORAGE_KEY, enabled)
-}
+export const alwaysOnTopSetting: BooleanSetting = booleanSetting(
+	ALWAYS_ON_TOP_STORAGE_KEY,
+)
+export const followArkeSetting: BooleanSetting = booleanSetting(
+	FOLLOW_ARKE_STORAGE_KEY,
+)
+export const followWindowsExplorerSetting: BooleanSetting = booleanSetting(
+	FOLLOW_WINDOWS_EXPLORER_STORAGE_KEY,
+)
+export const rememberWindowBoundsSetting: BooleanSetting = booleanSetting(
+	REMEMBER_WINDOW_BOUNDS_STORAGE_KEY,
+)
 
 export function loadWindowBounds(): WindowBounds | null {
 	try {

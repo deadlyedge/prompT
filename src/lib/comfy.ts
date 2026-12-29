@@ -29,9 +29,10 @@ import {
 	WORKFLOW_PARSE_KEY,
 } from '../constants'
 import {
-	extractWorkflowTextFields,
+	extractWorkflowTextFieldsFromRoot,
 	type WorkflowFieldMeta,
 } from './comfyWorkflow'
+import { isRecord } from './guards'
 import { parseModelInfo } from './modelInfo'
 
 const utf8StrictDecoder = new TextDecoder(TEXT_ENCODING_UTF8, { fatal: true })
@@ -84,6 +85,56 @@ export function readPngTextChunks(bytes: Uint8Array): PngTextChunks | null {
 	const chunks = parsePngTextChunks(bytes)
 	pngTextChunkCache.set(bytes, chunks)
 	return chunks
+}
+
+const workflowRootCache = new WeakMap<
+	Uint8Array,
+	Record<string, unknown> | null
+>()
+const pngParametersCache = new WeakMap<
+	Uint8Array,
+	Record<string, string> | null
+>()
+
+function parseWorkflowRoot(text: string): Record<string, unknown> | null {
+	try {
+		const parsed: unknown = JSON.parse(text)
+		if (!isRecord(parsed) || !Array.isArray(parsed.nodes)) return null
+		return parsed
+	} catch {
+		return null
+	}
+}
+
+// Parsed UI workflow root shared by metadata display, copy-row visibility, and
+// workflow copy. Null means the image has no valid UI workflow.
+export function readWorkflowRoot(
+	bytes: Uint8Array,
+): Record<string, unknown> | null {
+	const cached = workflowRootCache.get(bytes)
+	if (cached !== undefined) return cached
+	const chunks = readPngTextChunks(bytes)
+	const root =
+		chunks !== null && chunks.workflow !== null
+			? parseWorkflowRoot(chunks.workflow)
+			: null
+	workflowRootCache.set(bytes, root)
+	return root
+}
+
+// Parsed "parameters" chunk shared by metadata display and workflow copy.
+export function readPngParameters(
+	bytes: Uint8Array,
+): Record<string, string> | null {
+	const cached = pngParametersCache.get(bytes)
+	if (cached !== undefined) return cached
+	const chunks = readPngTextChunks(bytes)
+	const parsed =
+		chunks !== null && chunks.parameters !== null
+			? parseComfyParameters(chunks.parameters)
+			: null
+	pngParametersCache.set(bytes, parsed)
+	return parsed
 }
 
 function parsePngTextChunks(bytes: Uint8Array): PngTextChunks | null {
@@ -201,10 +252,12 @@ export function readComfyMetadata(
 	const record: Record<string, unknown> = {}
 
 	if (chunks.parameters !== null) {
-		const parsed = parseComfyParameters(chunks.parameters)
-		for (const key of keys) {
-			const value = parsed[key]
-			if (value !== undefined) record[key] = value
+		const parsed = readPngParameters(bytes)
+		if (parsed !== null) {
+			for (const key of keys) {
+				const value = parsed[key]
+				if (value !== undefined) record[key] = value
+			}
 		}
 	}
 
@@ -224,8 +277,8 @@ export function readComfyMetadata(
 	}
 
 	if (keys.includes(WORKFLOW_PARSE_KEY)) {
-		const workflowFields = extractWorkflowTextFields(
-			chunks.workflow,
+		const workflowFields = extractWorkflowTextFieldsFromRoot(
+			readWorkflowRoot(bytes),
 			chunks.prompt,
 		)
 		if (workflowFields.length > 0) {

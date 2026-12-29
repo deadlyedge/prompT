@@ -8,7 +8,9 @@ import {
 import {
 	parseComfyParameters,
 	readComfyMetadata,
+	readPngParameters,
 	readPngTextChunks,
+	readWorkflowRoot,
 } from '../src/lib/comfy'
 import { buildTestPng } from './png'
 
@@ -180,5 +182,40 @@ describe('readComfyMetadata', () => {
 			[COMFY_KEYS.model]: 'checkpoint.safetensors',
 			[COMFY_KEYS.lora]: 'lora.safetensors',
 		})
+	})
+})
+
+describe('cached PNG parsing', () => {
+	test('reuses parsed parameters and workflow root per bytes object', () => {
+		const bytes = buildTestPng([
+			{
+				keyword: PNG_TEXT_KEY_PARAMETERS,
+				value: 'a cat\nSteps: 5, Sampler: euler',
+			},
+			{ keyword: PNG_TEXT_KEY_WORKFLOW, value: '{"nodes":[]}' },
+		])
+
+		const parameters = readPngParameters(bytes)
+		expect(parameters).toEqual({
+			[COMFY_KEYS.prompt]: 'a cat',
+			[COMFY_KEYS.steps]: '5',
+			[COMFY_KEYS.sampler]: 'euler',
+		})
+		expect(readPngParameters(bytes)).toBe(parameters)
+
+		const root = readWorkflowRoot(bytes)
+		expect(root).toEqual({ nodes: [] })
+		expect(readWorkflowRoot(bytes)).toBe(root)
+	})
+
+	test('returns null without a parameters chunk or a valid workflow', () => {
+		const plain = buildTestPng([])
+		expect(readPngParameters(plain)).toBeNull()
+		expect(readWorkflowRoot(plain)).toBeNull()
+
+		const invalid = buildTestPng([
+			{ keyword: PNG_TEXT_KEY_WORKFLOW, value: 'not json' },
+		])
+		expect(readWorkflowRoot(invalid)).toBeNull()
 	})
 })

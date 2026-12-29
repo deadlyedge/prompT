@@ -1,4 +1,5 @@
 import { WINDOW_BOUNDS_MIN_VISIBLE_PX } from '../constants'
+import { isRecord } from './guards'
 
 export interface WindowBounds {
 	x: number
@@ -13,10 +14,6 @@ export interface DisplayArea {
 	y: number
 	width: number
 	height: number
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null
 }
 
 function isFiniteNumber(value: unknown): value is number {

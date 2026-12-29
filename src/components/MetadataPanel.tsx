@@ -26,7 +26,7 @@ import { openExternalUrl } from '../lib/opener'
 import { useWheelNavigation } from '../lib/wheelNavigation'
 import { buildWorkflowCopy, hasCopyableWorkflow } from '../lib/workflowCopy'
 import type { FeedbackKind } from './FeedbackBadge'
-import { FieldSettings } from './FieldSettings'
+import { FieldSettings, type SettingsProps } from './FieldSettings'
 import { FileInfoRows } from './FileInfoRows'
 
 type FieldBlock =
@@ -111,21 +111,14 @@ interface MetadataPanelProps {
 	fieldGroups: readonly MetadataFieldGroup[]
 	selectedKeys: readonly string[]
 	onToggleField: (key: string, checked: boolean) => void
-	alwaysOnTop: boolean
-	onToggleAlwaysOnTop: (checked: boolean) => void
-	followArke: boolean
-	onToggleFollowArke: (checked: boolean) => void
-	followWindowsExplorer: boolean
-	onToggleFollowWindowsExplorer: (checked: boolean) => void
-	rememberWindowBounds: boolean
-	onToggleRememberWindowBounds: (checked: boolean) => void
+	settings: SettingsProps
 	onNavigate: (delta: number) => void
 	onFeedback: (kind: FeedbackKind, text: string) => void
 	filePath: string | null
 	imageBytes: Uint8Array<ArrayBuffer> | null
 	metadata: Record<string, unknown> | null
 	error: string | null
-	loading: boolean
+	busy: boolean
 	position: string | null
 	showSaveHint: boolean
 }
@@ -135,21 +128,14 @@ export function MetadataPanel({
 	fieldGroups,
 	selectedKeys,
 	onToggleField,
-	alwaysOnTop,
-	onToggleAlwaysOnTop,
-	followArke,
-	onToggleFollowArke,
-	followWindowsExplorer,
-	onToggleFollowWindowsExplorer,
-	rememberWindowBounds,
-	onToggleRememberWindowBounds,
+	settings,
 	onNavigate,
 	onFeedback,
 	filePath,
 	imageBytes,
 	metadata,
 	error,
-	loading,
+	busy,
 	position,
 	showSaveHint,
 }: MetadataPanelProps) {
@@ -190,7 +176,10 @@ export function MetadataPanel({
 	)
 
 	const handlePositionWheel = useWheelNavigation(onNavigate)
-	const fieldBlocks = metadata === null ? [] : groupDisplayFields(fields)
+	const fieldBlocks = useMemo(
+		() => (metadata === null ? [] : groupDisplayFields(fields)),
+		[metadata, fields],
+	)
 
 	return (
 		<aside className="metadata-panel">
@@ -209,7 +198,7 @@ export function MetadataPanel({
 								{PANEL_SAVE_HINT_SUFFIX}
 							</p>
 						)}
-						{loading ? (
+						{busy ? (
 							<p className="metadata-empty">{LOADING_TEXT}</p>
 						) : metadata === null || fields.length === 0 ? (
 							error ? null : (
@@ -286,16 +275,9 @@ export function MetadataPanel({
 				)}
 				<FieldSettings
 					hasFile={filePath !== null}
+					settings={settings}
 					fieldGroups={fieldGroups}
 					selectedKeys={selectedKeys}
-					alwaysOnTop={alwaysOnTop}
-					onToggleAlwaysOnTop={onToggleAlwaysOnTop}
-					followArke={followArke}
-					onToggleFollowArke={onToggleFollowArke}
-					followWindowsExplorer={followWindowsExplorer}
-					onToggleFollowWindowsExplorer={onToggleFollowWindowsExplorer}
-					rememberWindowBounds={rememberWindowBounds}
-					onToggleRememberWindowBounds={onToggleRememberWindowBounds}
 					onToggleField={onToggleField}
 					onCopy={handleCopy}
 					onOpenUrl={handleOpenUrl}

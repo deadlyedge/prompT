@@ -1,5 +1,9 @@
 import { readFile } from '@tauri-apps/plugin-fs'
-import { IMAGE_CACHE_LIMIT } from '../constants'
+import {
+	IMAGE_CACHE_LIMIT,
+	IMAGE_CACHE_MAX_BYTES,
+	IMAGE_CACHE_MAX_ENTRY_BYTES,
+} from '../constants'
 import { readMetadata } from './metadata'
 
 export type ImageBytes = Uint8Array<ArrayBuffer>
@@ -11,6 +15,8 @@ interface ImageCacheEntry {
 
 export interface ImageCacheOptions {
 	readonly limit: number
+	readonly maxBytes: number
+	readonly maxEntryBytes: number
 	readonly readBytes: (path: string) => Promise<ImageBytes>
 	readonly prepareMetadata: (bytes: ImageBytes) => void
 }
@@ -30,7 +36,30 @@ export function createImageCache(options: ImageCacheOptions): ImageCache {
 		entries.set(path, entry)
 	}
 
-	const evictOldEntries = (): void => {
+	const totalBytes = (): number => {
+		let total = 0
+		for (const entry of entries.values()) {
+			if (entry.bytes !== null) total += entry.bytes.byteLength
+		}
+		return total
+	}
+
+	// Keeps the LRU bounded by entry count and by bytes: entries above the
+	// per-entry limit are dropped so one huge image cannot evict everything.
+	const prune = (): void => {
+		for (const [path, entry] of [...entries]) {
+			if (
+				entry.bytes !== null &&
+				entry.bytes.byteLength > options.maxEntryBytes
+			) {
+				entries.delete(path)
+			}
+		}
+		while (totalBytes() > options.maxBytes) {
+			const oldest = [...entries].find(([, entry]) => entry.bytes !== null)?.[0]
+			if (oldest === undefined) break
+			entries.delete(oldest)
+		}
 		while (entries.size > options.limit) {
 			const oldest = entries.keys().next().value
 			if (oldest === undefined) break
@@ -40,20 +69,28 @@ export function createImageCache(options: ImageCacheOptions): ImageCache {
 
 	const createEntry = (path: string): ImageCacheEntry => {
 		let bytes: ImageBytes | null = null
+		let entry: ImageCacheEntry | null = null
 		const promise = options.readBytes(path).then((loaded) => {
 			bytes = loaded
 			// Warm the metadata cache while the image is prefetched so switching is immediate.
 			options.prepareMetadata(loaded)
+			// The loaded entry becomes most recent; older entries are evicted around it.
+			const current = entry
+			if (current !== null && entries.get(path) === current) {
+				touch(path, current)
+				prune()
+			}
 			return loaded
 		})
 		// Prefetch failures should not surface as unhandled rejections.
 		void promise.catch(() => {})
-		return {
+		entry = {
 			promise,
 			get bytes() {
 				return bytes
 			},
 		}
+		return entry
 	}
 
 	const getCachedBytes = (path: string): ImageBytes | null => {
@@ -71,7 +108,7 @@ export function createImageCache(options: ImageCacheOptions): ImageCache {
 		}
 		const entry = createEntry(path)
 		entries.set(path, entry)
-		evictOldEntries()
+		prune()
 		return entry.promise
 	}
 
@@ -88,6 +125,8 @@ export function createImageCache(options: ImageCacheOptions): ImageCache {
 
 const imageCache = createImageCache({
 	limit: IMAGE_CACHE_LIMIT,
+	maxBytes: IMAGE_CACHE_MAX_BYTES,
+	maxEntryBytes: IMAGE_CACHE_MAX_ENTRY_BYTES,
 	readBytes: (path) => readFile(path),
 	prepareMetadata: (bytes) => {
 		void readMetadata(bytes)

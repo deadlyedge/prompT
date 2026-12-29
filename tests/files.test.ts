@@ -5,6 +5,8 @@ import {
 	dirname,
 	findPathIndex,
 	getExtension,
+	includesTargetPath,
+	isSameListing,
 	isSupportedExtension,
 	isSupportedImage,
 	joinPath,
@@ -111,5 +113,23 @@ describe('reconcileListing', () => {
 			files: ['a.png', 'b.png'],
 			index: 0,
 		})
+	})
+})
+
+describe('listing and watch helpers', () => {
+	test('detects identical and changed listings', () => {
+		expect(isSameListing(['a.png', 'b.png'], ['a.png', 'b.png'])).toBe(true)
+		expect(isSameListing(['a.png'], ['a.png', 'b.png'])).toBe(false)
+		expect(isSameListing(['a.png', 'b.png'], ['b.png', 'a.png'])).toBe(false)
+	})
+
+	test('matches changed paths by full path or file name', () => {
+		const target = 'C:\\Images\\a.png'
+		expect(includesTargetPath([target], target)).toBe(true)
+		expect(includesTargetPath(['C:\\IMAGES\\A.PNG'], target)).toBe(true)
+		expect(includesTargetPath(['a.png'], target)).toBe(true)
+		expect(includesTargetPath(['C:\\Images\\b.png'], target)).toBe(false)
+		expect(includesTargetPath([target], undefined)).toBe(false)
+		expect(includesTargetPath([], target)).toBe(false)
 	})
 })

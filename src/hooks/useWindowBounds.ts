@@ -7,9 +7,8 @@ import {
 } from '@tauri-apps/api/window'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-	loadRememberWindowBounds,
 	loadWindowBounds,
-	saveRememberWindowBounds,
+	rememberWindowBoundsSetting,
 	saveWindowBounds,
 } from '../lib/settings'
 import { isVisibleOnDisplays } from '../lib/windowBounds'
@@ -21,14 +20,14 @@ export function useWindowBounds(): {
 	handleToggleRememberWindowBounds: (checked: boolean) => void
 } {
 	const [rememberWindowBounds, setRememberWindowBounds] = useState<boolean>(
-		() => loadRememberWindowBounds(),
+		() => rememberWindowBoundsSetting.load(),
 	)
 	const enabledRef = useRef(rememberWindowBounds)
 
 	const handleToggleRememberWindowBounds = useCallback((checked: boolean) => {
 		enabledRef.current = checked
 		setRememberWindowBounds(checked)
-		saveRememberWindowBounds(checked)
+		rememberWindowBoundsSetting.save(checked)
 	}, [])
 
 	useEffect(() => {
@@ -37,7 +36,7 @@ export function useWindowBounds(): {
 		let unlisten: (() => void) | undefined
 
 		const setup = async () => {
-			if (loadRememberWindowBounds()) {
+			if (rememberWindowBoundsSetting.load()) {
 				// Restore failures must not stop the close-time saving below.
 				await restoreWindowBounds(appWindow).catch(() => {})
 			}

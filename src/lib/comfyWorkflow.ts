@@ -12,6 +12,7 @@ import {
 	WORKFLOW_LABEL_NODE_ID_PREFIX,
 	WORKFLOW_STRING_TYPE,
 } from '../constants'
+import { isRecord } from './guards'
 
 export interface WorkflowTextField extends MetadataField {
 	readonly value: string
@@ -36,10 +37,6 @@ interface RawField {
 	widgetName: string
 	label: string
 	value: string
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function parseJson(text: string | null): unknown {
@@ -263,11 +260,10 @@ function finalizeFields(raw: RawField[]): WorkflowTextField[] {
 	return result
 }
 
-export function extractWorkflowTextFields(
-	workflow: string | null,
+export function extractWorkflowTextFieldsFromRoot(
+	workflowRoot: Record<string, unknown> | null,
 	prompt: string | null,
 ): WorkflowTextField[] {
-	const workflowRoot = parseJson(workflow)
 	if (workflowRoot !== null) {
 		const fields = finalizeFields(extractFromWorkflow(workflowRoot))
 		if (fields.length > 0) return fields
@@ -277,4 +273,15 @@ export function extractWorkflowTextFields(
 		return finalizeFields(extractFromApiPrompt(promptRoot))
 	}
 	return []
+}
+
+export function extractWorkflowTextFields(
+	workflow: string | null,
+	prompt: string | null,
+): WorkflowTextField[] {
+	const workflowRoot = parseJson(workflow)
+	return extractWorkflowTextFieldsFromRoot(
+		isRecord(workflowRoot) ? workflowRoot : null,
+		prompt,
+	)
 }

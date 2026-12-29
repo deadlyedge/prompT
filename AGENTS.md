@@ -48,14 +48,23 @@ src/
   main.tsx
   App.tsx
   App.css
-  constants.ts  Shared app, format, parser, field, and UI constants
+  constants/
+    index.ts      Re-exports the app, field, format, parser, and UI constants
+    app.ts        App identity, timing, cache limits, navigation constants
+    fields.ts     EXIF/ComfyUI field schema and field groups
+    formats.ts    Supported extensions, MIME types, natural sort, format labels
+    persistence.ts  localStorage keys, migration flags, visibility threshold
+    png.ts        PNG chunk and ComfyUI "parameters" parser constants
+    ui.ts         Feedback, error, panel, Settings, and formatting copy
+    workflow.ts   ComfyUI workflow parsing tables and workflow copy constants
   assets/
     logo-pt-128.png     App logo shown in the empty state
   lib/
-    files.ts      Sibling listing, extension filtering, natural sorting
+    files.ts      Sibling listing, extension filtering, natural sorting, watch helpers
     exif.ts       Standard EXIF parsing
     format.ts     Shared metadata value formatting
-    comfy.ts      ComfyUI PNG metadata parser
+    guards.ts     Shared isRecord / toFiniteNumber guards for parsed JSON
+    comfy.ts      ComfyUI PNG metadata parser and per-buffer parsed caches
     modelInfo.ts  ComfyUI prompt graph model info parser
     comfyWorkflow.ts  Workflow/prompt graph text input extraction
     workflowCopy.ts   Workflow copy payload builder (Note injection)
@@ -63,11 +72,14 @@ src/
     fields.ts     Field selection persistence in localStorage
     settings.ts   Always-on-top, follow, and window-bounds setting persistence in localStorage
     windowBounds.ts  Window bounds parsing and monitor visibility helpers
+    openWith.ts   Dedupe rule for OS-provided open paths
     clipboard.ts  Clipboard write wrapper
     opener.ts     External URL opener wrapper
     dropValidation.ts  Dropped-path validation (extension + real file check)
-    imageCache.ts  Prefetch/LRU cache for sibling image bytes and metadata warming
+    imageCache.ts  Prefetch/LRU cache for sibling image bytes (entry-count and byte caps) and metadata warming
     wheelNavigation.ts  Wheel gesture throttling and delta normalization
+    version.ts    Calendar version computation and SemVer normalization
+    release.ts    GitHub remote and release tag parsing for the release script
   components/
     DropZone.tsx  Empty-state brand panel (logo, name, tagline)
     Preview.tsx
@@ -92,6 +104,14 @@ src/
     useWindowBounds.ts  Saves window position/size on close and restores them on launch
 tests/
   *.test.ts     Bun tests for parsing, metadata cache, workflow copy, paths, settings, and drop validation
+documents/
+  README.zh-CN.md  Chinese README
+  PLAN.md          Current staged development plan
+  PLAN-HISTORY.md  Archived completed stages 0-7
+  CODE-REVIEW.md   Earlier code review notes
+  OPTIMIZATION-REVIEW.md  2026-12-29 prioritized optimization review
+  SKILL-SUGGESTIONS.md    Agent skill suggestions for this repository
+  TODOs.md         Open TODOs and thoughts
 src-tauri/
   src/lib.rs    Plugin registration, fs scope, open path commands and events
   src/follow.rs  Shared selection polling and event emission for followed file managers
@@ -116,7 +136,7 @@ src-tauri/
 - On startup read `std::env::args_os()` (skipping the executable); ignore arguments starting with `-`, resolve relative paths against the current directory, and keep the first one that is an existing file.
 - Allow that file's parent directory (non-recursive) on the fs scope, store the path in managed state, and expose it through the `initial_open_path` command.
 - Register `tauri-plugin-single-instance` first: a second launch hands its arguments and working directory to the running instance and exits. The running instance resolves the first existing file argument against that working directory, extends the fs scope, stores the path, emits `open-path`, and focuses its main window.
-- `useOpenWith` reads `initial_open_path` once on mount, listens for `open-path`, and skips consecutive duplicates (StrictMode and the stored state can repeat a path). Both paths reuse drag-drop validation and selection through `useOpenPath`.
+- `useOpenWith` reads `initial_open_path` once on mount, listens for `open-path`, and skips a repeated delivery only while that same path is still displayed (`shouldHandleOpenPath` in `lib/openWith.ts`; StrictMode and the stored state can repeat a path). Opening a path again after navigating elsewhere works. Both paths reuse drag-drop validation and selection through `useOpenPath`.
 - No file associations and no macOS `RunEvent::Opened`.
 
 ### Arke follow
@@ -134,6 +154,7 @@ src-tauri/
 - Windows 11 tabs are separate shell windows that share the frame handle. The active tab is the one whose `IShellView` window contains the focused control of the frame's UI thread (`GetGUIThreadInfo`); without a tab match (for example while the address bar has focus) nothing is emitted.
 - Virtual locations (This PC, Recycle Bin, Home) and archive views have no file system paths and are skipped; non-image selections are filtered by the same hook as Arke. An elevated Explorer may be unreachable from the COM call.
 - Uses the `windows` crate (COM interfaces, already in the lockfile via tauri); Windows only. A manual live check lives in the ignored test `windows_explorer::tests::reads_the_selected_file_from_explorer` (`cargo test --lib -- --ignored`).
+- Enabling either follow option starts the poll thread; when the thread cannot open the manager channel it emits `follow-error` with the selection event name, and `useFollowSelection` reverts the checkbox, clears the stored flag, and shows the error badge (`Failed to follow ...`). The thread stays alive and retries `open()` with a 1–30 s backoff while the setting is on, so a transient COM or channel failure recovers without restarting the app.
 
 ### Sibling navigation
 
@@ -145,21 +166,22 @@ src-tauri/
 - Mouse wheel over the image area and bottom position area also navigates; wheel input is normalized by `deltaMode` and throttled per gesture so trackpad swipes do not jump multiple images.
 - Register `keydown` on `window` once and remove it on unmount.
 - Handle both `\` and `/` path separators (Windows/macOS/Linux); match paths exactly first, and accept a case-insensitive match only when unique.
+- A non-recursive folder watch clears the image cache and refreshes the listing; when the watcher reports the displayed file changed (`includesTargetPath`), the listing bumps a reload token so `useImageLoader` re-reads that image in place (the old preview stays until the new bytes arrive). Window focus also refreshes the listing, throttled to one refresh per `FOCUS_REFRESH_THROTTLE_MS` (750 ms) after the last refresh.
 
 ### Preview
 
 - Use `readFile(path)` to get `Uint8Array`, create a `Blob`, and display it via `URL.createObjectURL`; bytes are loaded through `lib/imageCache.ts`.
-- Prefetch the previous and next sibling images (bytes plus metadata parsing warmup) through a 3-entry LRU cache; when a cached image and its metadata are ready, apply them synchronously to avoid loading flashes. Clear the cache on folder watch events.
+- Prefetch the previous and next sibling images (bytes plus metadata parsing warmup) through a 3-entry LRU cache capped by total bytes (64 MB) and per-entry bytes (16 MB): oversized images are still read and displayed but not kept in the cache. When a cached image and its metadata are ready, apply them synchronously to avoid loading flashes. Clear the cache on folder watch events.
 - Revoke the previous URL with `URL.revokeObjectURL` when switching images.
 - Fit with `object-fit: contain`.
 - Pass the same bytes to metadata parsing to avoid reading the file again.
 
 ### Metadata
 
-- Standard EXIF and ComfyUI field definitions live in `src/constants.ts`.
+- Standard EXIF and ComfyUI field definitions live in `src/constants/fields.ts`; other constants live in domain modules under `src/constants/` re-exported by `index.ts`.
 - ComfyUI parsing lives in `lib/comfy.ts`, supporting PNG `tEXt` and uncompressed `iTXt` chunks.
 - `lib/modelInfo.ts` reads the PNG `prompt` chunk (API graph) for model info: `Model` (`ckpt_name`, `unet_name`, `gguf_name`), `CLIP` (`clip_name`, `clip_name1`–`clip_name3`), `VAE` (`vae_name`), and `LoRA` (`lora_name`, entries in `loras` JSON). Values are deduplicated, keep first-seen order, and are separated by newlines.
-- `lib/metadata.ts` combines EXIF and ComfyUI metadata; parse once per image byte buffer and cache in a `WeakMap`, with selected keys only filtering display fields. PNG text chunks are cached for workflow copy.
+- `lib/metadata.ts` combines EXIF and ComfyUI metadata; parse once per image byte buffer and cache in a `WeakMap`, with selected keys only filtering display fields. PNG text chunks are cached for workflow copy; the parsed `parameters` record (`readPngParameters`) and the parsed UI workflow root (`readWorkflowRoot`) are cached per byte buffer too, shared by metadata display, the copy-row visibility check, and workflow copy.
 - `Generation Parameters` is one selectable field; when selected it expands present fields in order: Steps, Sampler, Schedule Type, CFG Scale, Seed, Size, Model, CLIP, VAE, LoRA. Missing generation fields are omitted (no `—` placeholders). `Prompt` and `Negative Prompt` stay separate toggles.
 - Steps, Sampler, Schedule Type, CFG Scale, Seed, and Size render as compact wrapping mini badges in one group after Prompt rows; clicking a badge copies its value. `Model`, `CLIP`, `VAE`, and `LoRA` render as standard rows with multiple values on separate lines. Prompt, Negative Prompt, EXIF, and Workflow Parse also keep standard rows.
 - Legacy individual generation-field selections in `promp-t:fields` migrate once to `Generation Parameters`.
@@ -174,7 +196,7 @@ src-tauri/
 ### Feedback badge
 
 - Show transient feedback in one badge at the top-center of the window; it disappears after 5 seconds.
-- Covers unsupported file drops, copy success/failure (`Copied` / `Failed`), Always on top failures, and link-open failures (`Failed to open link`). New messages replace the old one and reset the timer.
+- Covers unsupported file drops, copy success/failure (`Copied` / `Failed`), Always on top failures, follow enable failures (`Failed to follow ...`), and link-open failures (`Failed to open link`). New messages replace the old one and reset the timer.
 - File-read failures stay inline in the panel (`Failed to read file: ...`) and are not shown through the badge.
 
 ### Layout, Settings and Always on top
@@ -197,7 +219,7 @@ src-tauri/
 - Read only the PNG `workflow` chunk (UI graph); never build a workflow from the API `prompt` chunk.
 - Read only `Prompt` / `Negative Prompt` from the `parameters` chunk.
 - If `parameters` has no prompts, copy the original `workflow` string unchanged.
-- Otherwise parse the workflow JSON, deep-copy it, and append a plain-text note node: `type: "Note"`, `title: "Prompt"`, `widgets_values: [plain text]`. Plain text is the positive prompt plus a `Negative Prompt:` section when present.
+- Otherwise clone the cached workflow root (`structuredClone`, so the shared cache is never mutated) and append a plain-text note node: `type: "Note"`, `title: "Prompt"`, `widgets_values: [plain text]`. Plain text is the positive prompt plus a `Negative Prompt:` section when present.
 - Use `id = max(last_node_id, largest numeric root node id) + 1`, update `last_node_id`, and place the node right of or below the root-node bounding box without overlap. Preserve all existing nodes, links, groups, `definitions.subgraphs`, and `extra`.
 - Keep the no-workflow result and `No Comfy workflow data` message as a defensive fallback if copy is invoked without valid UI workflow JSON.
 - Never modify the PNG or any file on disk.
@@ -222,11 +244,13 @@ bun run lint           # Biome checks (src, tests, vite.config.ts, scripts)
 bun run typecheck      # tsc --noEmit
 bun run test           # bun test
 bun run check          # lint + typecheck + test
+bun run rust:check     # cargo fmt --check + clippy + cargo test --lib
 bun run release        # Local release: sync versions, commit, push main + v* tag
 ```
 
 - `scripts/next-version.ts` computes the next `YY.MM.N` from git tags and GitHub releases; `scripts/set-version.ts` writes it to the project files.
 - `scripts/release.ts` (`bun run release`, supports `--dry-run` and `--version <version>`) fetches origin tags and GitHub releases, syncs version files, commits, and pushes `main` plus a `v<version>` tag to trigger `.github/workflows/release.yml`.
+- `.github/workflows/release.yml` runs `bun run check` in its `check` job and a `rust-check` job on `windows-latest` (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --lib`, which covers the `cfg(windows)` tests).
 - Release builds run on Windows and macOS only: Windows produces `promp-t.exe`, macOS produces a DMG via `src-tauri/tauri.macos.conf.json`. Linux builds are intentionally omitted.
 
 ## Code conventions

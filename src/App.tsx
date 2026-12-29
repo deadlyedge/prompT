@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import './App.css'
 import { DropZone } from './components/DropZone'
 import { FeedbackBadge } from './components/FeedbackBadge'
@@ -36,13 +37,17 @@ function App() {
 		previousPath,
 		nextPath,
 		position,
+		reloadToken,
 		navigate,
 		selectDroppedFile,
 	} = useFolderListing()
 	const openPath = useOpenPath(selectDroppedFile, showFeedback)
-	const { followArke, handleToggleFollowArke } = useArkeFollow(openPath)
+	const { followArke, handleToggleFollowArke } = useArkeFollow(
+		openPath,
+		showFeedback,
+	)
 	const { followWindowsExplorer, handleToggleFollowWindowsExplorer } =
-		useWindowsExplorerFollow(openPath)
+		useWindowsExplorerFollow(openPath, showFeedback)
 	const {
 		filePath,
 		previewUrl,
@@ -51,15 +56,28 @@ function App() {
 		error,
 		loading,
 		metadataLoading,
-	} = useImageLoader(currentPath)
+	} = useImageLoader(currentPath, reloadToken)
 
 	useImagePrefetch(currentPath, previousPath, nextPath)
 	useDragDrop(openPath)
-	useOpenWith(openPath)
+	useOpenWith(openPath, currentPath)
 	useKeyboardNavigation(navigate)
 	const handlePreviewWheel = useWheelNavigation(navigate)
 
-	const displayFields = metadata ? getDisplayFields(metadata, selectedKeys) : []
+	const displayFields = useMemo(
+		() => (metadata ? getDisplayFields(metadata, selectedKeys) : []),
+		[metadata, selectedKeys],
+	)
+	const settings = {
+		alwaysOnTop,
+		onToggleAlwaysOnTop: handleToggleAlwaysOnTop,
+		followArke,
+		onToggleFollowArke: handleToggleFollowArke,
+		followWindowsExplorer,
+		onToggleFollowWindowsExplorer: handleToggleFollowWindowsExplorer,
+		rememberWindowBounds,
+		onToggleRememberWindowBounds: handleToggleRememberWindowBounds,
+	}
 
 	return (
 		<div className="app">
@@ -82,21 +100,14 @@ function App() {
 				fieldGroups={FIELD_GROUPS}
 				selectedKeys={selectedKeys}
 				onToggleField={handleToggleField}
-				alwaysOnTop={alwaysOnTop}
-				onToggleAlwaysOnTop={handleToggleAlwaysOnTop}
-				followArke={followArke}
-				onToggleFollowArke={handleToggleFollowArke}
-				followWindowsExplorer={followWindowsExplorer}
-				onToggleFollowWindowsExplorer={handleToggleFollowWindowsExplorer}
-				rememberWindowBounds={rememberWindowBounds}
-				onToggleRememberWindowBounds={handleToggleRememberWindowBounds}
+				settings={settings}
 				onNavigate={navigate}
 				onFeedback={showFeedback}
 				filePath={filePath}
 				imageBytes={imageBytes}
 				metadata={metadata}
 				error={error}
-				loading={loading || metadataLoading}
+				busy={loading || metadataLoading}
 				position={position}
 				showSaveHint={shouldSuggestSaveNode(metadata)}
 			/>
