@@ -4,6 +4,8 @@ export const WORKFLOW_DEFAULT_MIGRATION_KEY = 'promp-t:fields-workflow-default'
 export const GENERATION_PARAMS_MIGRATION_KEY =
 	'promp-t:fields-generation-params'
 export const ALWAYS_ON_TOP_STORAGE_KEY = 'promp-t:always-on-top'
+export const STAY_IN_TRAY_STORAGE_KEY = 'promp-t:stay-in-tray'
+export const LAUNCH_AT_LOGIN_STORAGE_KEY = 'promp-t:launch-at-login'
 export const FOLLOW_ARKE_STORAGE_KEY = 'promp-t:follow-arke'
 export const FOLLOW_WINDOWS_EXPLORER_STORAGE_KEY =
 	'promp-t:follow-windows-explorer'

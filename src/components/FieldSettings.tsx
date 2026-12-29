@@ -22,9 +22,13 @@ import {
 	SETTINGS_FOLLOW_WINDOWS_EXPLORER_HINT,
 	SETTINGS_FOLLOW_WINDOWS_EXPLORER_LABEL,
 	SETTINGS_GITHUB_LABEL,
+	SETTINGS_LAUNCH_AT_LOGIN_HINT,
+	SETTINGS_LAUNCH_AT_LOGIN_LABEL,
 	SETTINGS_RELEASES_LABEL,
 	SETTINGS_REMEMBER_WINDOW_BOUNDS_HINT,
 	SETTINGS_REMEMBER_WINDOW_BOUNDS_LABEL,
+	SETTINGS_STAY_IN_TRAY_HINT,
+	SETTINGS_STAY_IN_TRAY_LABEL,
 	SETTINGS_TITLE,
 	SETTINGS_VERSION_LABEL,
 } from '../constants'
@@ -32,6 +36,10 @@ import {
 export interface SettingsProps {
 	alwaysOnTop: boolean
 	onToggleAlwaysOnTop: (checked: boolean) => void
+	stayInTray: boolean
+	onToggleStayInTray: (checked: boolean) => void
+	launchAtLogin: boolean
+	onToggleLaunchAtLogin: (checked: boolean) => void
 	followArke: boolean
 	onToggleFollowArke: (checked: boolean) => void
 	followWindowsExplorer: boolean
@@ -62,6 +70,10 @@ export function FieldSettings({
 	const {
 		alwaysOnTop,
 		onToggleAlwaysOnTop,
+		stayInTray,
+		onToggleStayInTray,
+		launchAtLogin,
+		onToggleLaunchAtLogin,
 		followArke,
 		onToggleFollowArke,
 		followWindowsExplorer,
@@ -95,6 +107,28 @@ export function FieldSettings({
 					/>
 					<span>{SETTINGS_ALWAYS_ON_TOP_LABEL}</span>
 				</label>
+				<label className="field-option">
+					<input
+						type="checkbox"
+						checked={stayInTray}
+						onChange={(event) =>
+							onToggleStayInTray(event.currentTarget.checked)
+						}
+					/>
+					<span>{SETTINGS_STAY_IN_TRAY_LABEL}</span>
+				</label>
+				<p className="settings-hint">{SETTINGS_STAY_IN_TRAY_HINT}</p>
+				<label className="field-option">
+					<input
+						type="checkbox"
+						checked={launchAtLogin}
+						onChange={(event) =>
+							onToggleLaunchAtLogin(event.currentTarget.checked)
+						}
+					/>
+					<span>{SETTINGS_LAUNCH_AT_LOGIN_LABEL}</span>
+				</label>
+				<p className="settings-hint">{SETTINGS_LAUNCH_AT_LOGIN_HINT}</p>
 				<label className="field-option">
 					<input
 						type="checkbox"

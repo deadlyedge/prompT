@@ -10,6 +10,9 @@ export const FEEDBACK_ALWAYS_ON_TOP_FAILED = 'Failed to set always on top'
 export const FEEDBACK_FOLLOW_ARKE_FAILED = 'Failed to follow the Arke selection'
 export const FEEDBACK_FOLLOW_WINDOWS_EXPLORER_FAILED =
 	'Failed to follow the Windows Explorer selection'
+export const FEEDBACK_STAY_IN_TRAY_FAILED = 'Failed to keep running in the tray'
+export const FEEDBACK_LAUNCH_AT_LOGIN_FAILED =
+	'Failed to change launch at login'
 export const FEEDBACK_OPEN_LINK_FAILED = 'Failed to open link'
 export const FEEDBACK_UNSUPPORTED_FILE_TYPE = 'Unsupported file type'
 export const FEEDBACK_FILE_NOT_FOUND = 'File not found'
@@ -41,6 +44,12 @@ export const PANEL_WORKFLOW_ROW_LABEL = 'Workflow + Prompt'
 export const PANEL_WORKFLOW_ROW_VALUE = 'Copy ComfyUI workflow'
 export const SETTINGS_TITLE = 'Settings'
 export const SETTINGS_ALWAYS_ON_TOP_LABEL = 'Always on top'
+export const SETTINGS_STAY_IN_TRAY_LABEL = 'Stay in system tray'
+export const SETTINGS_STAY_IN_TRAY_HINT =
+	'Closing the window hides it to the system tray; use the tray icon to show it again or quit.'
+export const SETTINGS_LAUNCH_AT_LOGIN_LABEL = 'Launch at login'
+export const SETTINGS_LAUNCH_AT_LOGIN_HINT =
+	'Starts promp-t when you sign in. With Stay in system tray on, it starts hidden in the tray.'
 export const SETTINGS_FOLLOW_ARKE_LABEL = 'Follow Arke'
 export const SETTINGS_FOLLOW_ARKE_HINT =
 	'Updates the image as you select files in Arke, a fast file manager for Windows.'

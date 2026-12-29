@@ -14,9 +14,11 @@ import { useFolderListing } from './hooks/useFolderListing'
 import { useImageLoader } from './hooks/useImageLoader'
 import { useImagePrefetch } from './hooks/useImagePrefetch'
 import { useKeyboardNavigation } from './hooks/useKeyboardNavigation'
+import { useLaunchAtLogin } from './hooks/useLaunchAtLogin'
 import { useOpenPath } from './hooks/useOpenPath'
 import { useOpenWith } from './hooks/useOpenWith'
 import { useSelectedFields } from './hooks/useSelectedFields'
+import { useStayInTray } from './hooks/useStayInTray'
 import { useWindowBounds } from './hooks/useWindowBounds'
 import { useWindowsExplorerFollow } from './hooks/useWindowsExplorerFollow'
 import { basename } from './lib/files'
@@ -27,8 +29,11 @@ function App() {
 	const { feedback, showFeedback } = useFeedback()
 	const { selectedKeys, handleToggleField } = useSelectedFields()
 	const { alwaysOnTop, handleToggleAlwaysOnTop } = useAlwaysOnTop(showFeedback)
+	const { stayInTray, handleToggleStayInTray } = useStayInTray(showFeedback)
+	const { launchAtLogin, handleToggleLaunchAtLogin } =
+		useLaunchAtLogin(showFeedback)
 	const { rememberWindowBounds, handleToggleRememberWindowBounds } =
-		useWindowBounds()
+		useWindowBounds(stayInTray)
 	const {
 		currentPath,
 		previousPath,
@@ -68,6 +73,10 @@ function App() {
 	const settings = {
 		alwaysOnTop,
 		onToggleAlwaysOnTop: handleToggleAlwaysOnTop,
+		stayInTray,
+		onToggleStayInTray: handleToggleStayInTray,
+		launchAtLogin,
+		onToggleLaunchAtLogin: handleToggleLaunchAtLogin,
 		followArke,
 		onToggleFollowArke: handleToggleFollowArke,
 		followWindowsExplorer,

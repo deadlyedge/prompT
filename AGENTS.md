@@ -27,7 +27,7 @@ Follow Arke and Follow Windows Explorer are optional file manager integrations: 
 
 ## Tech stack
 
-- Tauri v2 (Rust side stays small: plugin registration, path type check and open path commands, single-instance handoff, dynamic dropped/opened directory scope extension, and the file manager selection pollers)
+- Tauri v2 (Rust side stays small: plugin registration, path type check and open path commands, single-instance handoff, dynamic dropped/opened directory scope extension, the file manager selection pollers, the system tray icon, and the autostart commands)
 - React 19 / TypeScript / Vite
 - Package manager and scripts: bun
 - Standard EXIF parsing: `exifr` (frontend, no exiftool)
@@ -36,10 +36,11 @@ Follow Arke and Follow Windows Explorer are optional file manager integrations: 
 - Clipboard: `@tauri-apps/plugin-clipboard-manager`
 - External links: `@tauri-apps/plugin-opener` (scoped URL allowlist)
 - Single instance: `tauri-plugin-single-instance` (Rust only, no JS package)
+- Launch at login: `tauri-plugin-autostart` (Rust only, no JS package); the autostart entry passes the `--hidden` startup argument
 - Arke follow: Arke's integration API queried from Rust with `WM_COPYDATA` (JSON `state` request/reply to Arke's `ArkeWindow` window, no helper process); `windows-sys` on Windows for the window lookup and the message-only reply window
 - Windows Explorer follow: Shell automation COM (`IShellWindows`, `IShellBrowser`, `IShellFolderViewDual`) polled from Rust with the `windows` crate; `GetGUIThreadInfo` picks the active tab on Windows 11 (Windows only)
 - Drag-and-drop: `getCurrentWebview().onDragDropEvent` (`@tauri-apps/api/webview`)
-- Window control: `getCurrentWindow()` (`@tauri-apps/api/window`) for always-on-top, bounds restore (`setPosition`, `setSize`, `maximize`), and close-time bounds saving (`onCloseRequested`)
+- Window control: `getCurrentWindow()` (`@tauri-apps/api/window`) for always-on-top, bounds restore (`setPosition`, `setSize`, `maximize`), close-time bounds saving, and hiding to the tray (`onCloseRequested`, `hide`)
 - Styling: plain CSS (single `App.css`)
 - Persistence: `localStorage`
 
@@ -89,10 +90,13 @@ src/
     FieldSettings.tsx  Collapsible Settings/Fields checkbox groups
     FileInfoRows.tsx  Filename, Path, and Workflow + Prompt copy rows
     FeedbackBadge.tsx  Top-center 5-second feedback badge
+    LoadingIndicator.tsx  Spinner shown while an image or metadata is loading
   hooks/
     useFeedback.ts  Transient feedback badge state and timer
     useSelectedFields.ts  Field selection state and localStorage persistence
     useAlwaysOnTop.ts  Always-on-top state, Tauri sync, and persistence
+    useStayInTray.ts  Stay in system tray setting, tray command sync, and persistence
+    useLaunchAtLogin.ts  Launch at login setting, OS entry sync, and persistence
     useFolderListing.ts  Sibling listing, navigation, folder watch, focus refresh
     useImageLoader.ts  Image bytes, preview URL, and metadata loading
     useImagePrefetch.ts  Prefetch previous/next sibling images
@@ -108,6 +112,7 @@ tests/
   *.test.ts     Bun tests for parsing, metadata cache, workflow copy, paths, settings, and drop validation
 documents/
   README.zh-CN.md  Chinese README
+  PLAN.md          Current staged development plan (stages 11-15)
   SKILL-SUGGESTIONS.md    Agent skill suggestions for this repository
   TODOs.md         Open TODOs and thoughts
   history/
@@ -116,10 +121,11 @@ documents/
     CODE-REVIEW.md   Earlier code review notes
     OPTIMIZATION-REVIEW.md  2026-12-29 optimization review (implemented)
 src-tauri/
-  src/lib.rs    Plugin registration, fs scope, open path commands and events
+  src/lib.rs    Plugin registration, fs scope, open path, autostart, and start-hidden commands and events
   src/follow.rs  Shared selection polling and event emission for followed file managers
   src/arke.rs   Arke integration: state polling and selection parsing
   src/windows_explorer.rs  Windows Explorer integration: Shell automation selection polling
+  src/tray.rs   System tray icon, menu, and shared window show/hide toggle
   capabilities/default.json
   tauri.conf.json
   tauri.macos.conf.json  macOS app + DMG bundle target
@@ -158,6 +164,21 @@ src-tauri/
 - Virtual locations (This PC, Recycle Bin, Home) and archive views have no file system paths and are skipped; non-image selections are filtered by the same hook as Arke. An elevated Explorer may be unreachable from the COM call.
 - Uses the `windows` crate (COM interfaces, already in the lockfile via tauri); Windows only. A manual live check lives in the ignored test `windows_explorer::tests::reads_the_selected_file_from_explorer` (`cargo test --lib -- --ignored`).
 - Enabling either follow option starts the poll thread; when the thread cannot open the manager channel it emits `follow-error` with the selection event name, and `useFollowSelection` reverts the checkbox, clears the stored flag, and shows the error badge (`Failed to follow ...`). The thread stays alive and retries `open()` with a 1–30 s backoff while the setting is on, so a transient COM or channel failure recovers without restarting the app.
+
+### System tray
+
+- The `Stay in system tray` checkbox sits below `Always on top` with a short hint and persists in `localStorage` under `promp-t:stay-in-tray`; `useStayInTray` calls `set_tray_enabled` on mount (when stored on) and on every toggle, reverting the checkbox and showing an error badge (`Failed to keep running in the tray`) on failure.
+- The tray icon is created in Rust (`src-tauri/src/tray.rs`, Tauri's `tray-icon` feature) on first use and only toggled visible afterwards, using the app's default window icon; no tray exists while the setting is off. Its menu has `Show / Hide` and `Quit`, a left double click also toggles the window on Windows (single left click release on other platforms; `show_menu_on_left_click(false)`, so the menu stays on right click), and `Quit` exits the process directly.
+- `toggle_main_window` hides the window when it is visible and not minimized; anything else is unminimized, shown, and focused. Tray interactions take focus away from the window, so the tray toggle only looks at visibility. Windows emits extra click events around a double click, so single clicks are ignored there to avoid toggling three times.
+- While the setting is on, `useWindowBounds`'s `onCloseRequested` handler calls `preventDefault()` synchronously (the Tauri helper destroys the window after the handler resolves otherwise), saves the bounds if `Remember window position and size` is on, and hides the window (`core:window:allow-hide`); turning the setting off restores closing normally. Window show/hide logic stays in Rust, so no `core:tray:*` permission is needed.
+- Linux does not emit tray icon mouse events (the menu still works); release builds are Windows/macOS only.
+
+### Launch at login
+
+- The `Launch at login` checkbox sits below the `Stay in system tray` hint with a short hint and persists in `localStorage` under `promp-t:launch-at-login`; `useLaunchAtLogin` toggles it through the Rust `set_autostart` command and reverts the checkbox with an error badge (`Failed to change launch at login`) on failure.
+- The OS entry is the source of truth: on mount `useLaunchAtLogin` reads `autostart_enabled` and writes the system state back to `localStorage` (and the checkbox), so a moved executable or a manually removed entry corrects itself on the next launch.
+- The plugin is registered in Rust with `MacosLauncher::LaunchAgent` and the startup argument `--hidden`. That flag makes the frontend skip `show()` in `useWindowBounds` when `Stay in system tray` is on, so an autostart launch stays hidden in the tray; without the tray setting the window still shows normally. A `--hidden` launch also skips the 3-second Rust fallback that shows the window.
+- Windows writes the current user's Run key; macOS uses a LaunchAgent. No setting files or JS packages are added.
 
 ### Sibling navigation
 
@@ -210,7 +231,7 @@ src-tauri/
 - The right panel is always rendered. The empty state shows only the drop instruction (`Drop an image here` + supported formats) and the expanded Settings section; Metadata title, save hint, Filename/Path, workflow copy row, and bottom position are hidden.
 - Below 640px the panel stays a right-side translucent overlay in both empty and loaded states.
 - The collapsible `Fields` section is renamed to `Settings` (UI label only). It is expanded in the empty state and collapsed by default after an image is loaded; the user can still toggle it.
-- Inside Settings, `Always on top`, `Follow Arke` (with its hint and Arke repository link), `Follow Windows Explorer`, and `Remember window position and size` (each with a short hint) sit above a `Fields` heading. Field toggles are grouped as `Parameter`, `Workflow`, and `General` with divider lines.
+- Inside Settings, `Always on top`, `Stay in system tray`, `Launch at login`, `Follow Arke` (with its hint and Arke repository link), `Follow Windows Explorer`, and `Remember window position and size` (each with a short hint) sit above a `Fields` heading. Field toggles are grouped as `Parameter`, `Workflow`, and `General` with divider lines.
 - Settings also includes an `About` section showing the app version, GitHub URL, and latest release URL; clicking the version row copies it, while the GitHub and latest release rows open in the default browser (the Arke link in the `Follow Arke` hint does too).
 - Always on top uses `getCurrentWindow().setAlwaysOnTop` and persists in `localStorage` under `promp-t:always-on-top`; restore it on launch. On failure revert the checkbox and show an error badge.
 - `Remember window position and size` persists in `localStorage` under `promp-t:remember-window-bounds`, and the saved bounds (position, inner size, maximized flag) go to `promp-t:window-bounds`. The main window starts hidden (`"visible": false` in `tauri.conf.json`); `useWindowBounds` restores the bounds on launch (ignoring positions not visible on any attached monitor, checked with `availableMonitors`) and then shows the window (`show`, so `core:window:allow-show` is enabled), always showing it even when restoring fails; a Rust fallback shows the window after 3 seconds if the frontend never does. Bounds are saved when the window closes (`onCloseRequested`; the Tauri helper calls `destroy`, so `core:window:allow-destroy` is enabled). When maximized at close, the previous normal geometry is kept if one was saved; with no saved geometry, a default 800×600 window centered on the primary monitor's work area is stored instead.
@@ -230,8 +251,8 @@ src-tauri/
 
 ### Permissions (Tauri v2 capabilities)
 
-- Enable `core:default`, `core:window:allow-set-title`, `core:window:allow-set-always-on-top`, `core:window:allow-show`, `core:window:allow-set-position`, `core:window:allow-set-size`, `core:window:allow-maximize`, `core:window:allow-destroy`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`, and a scoped `opener:allow-open-url` limited to the app repository, latest release, and Arke repository URLs.
-- Window bounds getters (`outer-position`, `inner-size`, `is-maximized`, `available-monitors`, `primary-monitor`) come from `core:window:default`; only the setters, `maximize`, `destroy`, and `show` are listed explicitly.
+- Enable `core:default`, `core:window:allow-set-title`, `core:window:allow-set-always-on-top`, `core:window:allow-show`, `core:window:allow-hide`, `core:window:allow-set-position`, `core:window:allow-set-size`, `core:window:allow-maximize`, `core:window:allow-destroy`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`, and a scoped `opener:allow-open-url` limited to the app repository, latest release, and Arke repository URLs.
+- Window bounds getters (`outer-position`, `inner-size`, `is-maximized`, `available-monitors`, `primary-monitor`) come from `core:window:default`; only the setters, `maximize`, `destroy`, `hide`, and `show` are listed explicitly.
 - Keep the static fs scope narrow; on drop, dynamically allow the dropped file's parent directory (non-recursive) on the Rust side. The dynamic scope is additive: Tauri has no API to remove allowed entries, and `forbid_directory` is permanent and overrides later allows, so never forbid a visited directory to revoke it (previously visited folders stay readable for the session).
 - Do not enable `opener:default`, `opener:allow-open-path`, shell, http, or file-write permissions.
 - Keep `app.security.csp` strict for production (`default-src 'self'`, `connect-src ipc: http://ipc.localhost`, `img-src 'self' blob: data:`); `devCsp` only relaxes Vite dev server/HMR.
@@ -287,6 +308,8 @@ bun run release        # Local release: sync versions, commit, push main + v* ta
 - [ ] Before any image is dropped, the preview shows logo + name + tagline and the panel shows drop instructions + expanded Settings.
 - [ ] Settings shows the app version, GitHub URL, and latest release URL; clicking Version copies it, while GitHub and latest release open in the default browser.
 - [ ] Always on top toggles window topmost state and persists across restarts.
+- [ ] `Stay in system tray` shows the tray icon, closing the window hides it instead of quitting, the tray icon and `Show / Hide` menu entry show and hide the window, `Quit` exits, and turning the setting off removes the icon and restores normal closing.
+- [ ] `Launch at login` adds and removes the OS startup entry, persists across restarts, corrects the stored flag when the entry is removed or the executable moves, and an autostart launch with the tray setting on starts hidden in the tray (with the setting off it shows the window normally).
 - [ ] `Workflow + Prompt` copies a workflow with a plain-text Note node containing prompts from `parameters`; prompt-less PNGs copy the original workflow unchanged; images without a valid UI workflow hide the row.
 - [ ] File-read failures still show inline in the panel, not through the badge.
 - [ ] A PNG without metadata does not crash and shows `No metadata`.

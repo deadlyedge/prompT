@@ -2,7 +2,9 @@ import {
 	ALWAYS_ON_TOP_STORAGE_KEY,
 	FOLLOW_ARKE_STORAGE_KEY,
 	FOLLOW_WINDOWS_EXPLORER_STORAGE_KEY,
+	LAUNCH_AT_LOGIN_STORAGE_KEY,
 	REMEMBER_WINDOW_BOUNDS_STORAGE_KEY,
+	STAY_IN_TRAY_STORAGE_KEY,
 	STORAGE_FLAG_FALSE,
 	STORAGE_FLAG_TRUE,
 	WINDOW_BOUNDS_STORAGE_KEY,
@@ -39,6 +41,12 @@ function booleanSetting(key: string): BooleanSetting {
 
 export const alwaysOnTopSetting: BooleanSetting = booleanSetting(
 	ALWAYS_ON_TOP_STORAGE_KEY,
+)
+export const stayInTraySetting: BooleanSetting = booleanSetting(
+	STAY_IN_TRAY_STORAGE_KEY,
+)
+export const launchAtLoginSetting: BooleanSetting = booleanSetting(
+	LAUNCH_AT_LOGIN_STORAGE_KEY,
 )
 export const followArkeSetting: BooleanSetting = booleanSetting(
 	FOLLOW_ARKE_STORAGE_KEY,

@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core'
 import {
 	availableMonitors,
 	getCurrentWindow,
@@ -20,8 +21,9 @@ import {
 } from '../lib/windowBounds'
 
 // Window position and size setting: while it is on, the bounds are saved when
-// the window closes and restored on the next launch.
-export function useWindowBounds(): {
+// the window closes and restored on the next launch. The same close handler
+// hides the window to the tray while staying in the tray is enabled.
+export function useWindowBounds(stayInTray: boolean): {
 	rememberWindowBounds: boolean
 	handleToggleRememberWindowBounds: (checked: boolean) => void
 } {
@@ -29,6 +31,8 @@ export function useWindowBounds(): {
 		() => rememberWindowBoundsSetting.load(),
 	)
 	const enabledRef = useRef(rememberWindowBounds)
+	const stayInTrayRef = useRef(stayInTray)
+	stayInTrayRef.current = stayInTray
 
 	const handleToggleRememberWindowBounds = useCallback((checked: boolean) => {
 		enabledRef.current = checked
@@ -42,6 +46,10 @@ export function useWindowBounds(): {
 		let unlisten: (() => void) | undefined
 
 		const setup = async () => {
+			// A --hidden autostart launch stays in the tray while the tray is on.
+			const startHidden = await invoke<boolean>('started_hidden').catch(
+				() => false,
+			)
 			try {
 				if (rememberWindowBoundsSetting.load()) {
 					// Restore failures must not stop the close-time saving below.
@@ -49,12 +57,20 @@ export function useWindowBounds(): {
 				}
 			} finally {
 				// The window starts hidden so the first paint already has its restored
-				// bounds; always show it, even when restoring failed.
-				await appWindow.show().catch(() => {})
+				// bounds; show it even when restoring failed, unless it was launched
+				// hidden into the tray.
+				if (!(startHidden && stayInTrayRef.current)) {
+					await appWindow.show().catch(() => {})
+				}
 			}
-			const off = await appWindow.onCloseRequested(async () => {
-				if (!enabledRef.current) return
-				await saveCurrentWindowBounds(appWindow).catch(() => {})
+			const off = await appWindow.onCloseRequested(async (event) => {
+				// The Tauri helper destroys the window once this handler resolves
+				// unless preventDefault was called before the first await.
+				if (stayInTrayRef.current) event.preventDefault()
+				if (enabledRef.current) {
+					await saveCurrentWindowBounds(appWindow).catch(() => {})
+				}
+				if (stayInTrayRef.current) await appWindow.hide().catch(() => {})
 			})
 			if (disposed) {
 				off()
