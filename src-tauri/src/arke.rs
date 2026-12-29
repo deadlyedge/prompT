@@ -1,75 +1,25 @@
-use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
-
 use serde_json::Value;
-use tauri::{AppHandle, Emitter, Runtime};
 
-use crate::{allow_parent_directory, lock};
+use crate::follow::{Poller, SelectionWatch};
 
 pub const SELECTION_EVENT: &str = "arke-selection";
 
-const POLL_INTERVAL: Duration = Duration::from_millis(500);
-
-// Polls Arke's integration API while Follow Arke is on and tells the frontend
-// which file is selected in Arke's active pane.
-#[derive(Default)]
-pub struct ArkeWatch {
-    enabled: AtomicBool,
-    started: AtomicBool,
-    last_path: Mutex<Option<String>>,
+// Follow Arke: poll Arke's integration API while the setting is on and report
+// the file selected in Arke's active pane.
+pub fn watch() -> SelectionWatch {
+    SelectionWatch::new(SELECTION_EVENT, "arke-watch")
 }
 
-impl ArkeWatch {
-    pub fn set_enabled<R: Runtime>(self: &Arc<Self>, app: &AppHandle<R>, enabled: bool) {
-        self.enabled.store(enabled, Ordering::Relaxed);
-        if !enabled {
-            // Forget the last selection so turning the follow back on re-emits it.
-            *lock(&self.last_path) = None;
-            return;
-        }
-        if self.started.swap(true, Ordering::Relaxed) {
-            return;
-        }
-        let watch = Arc::clone(self);
-        let app = app.clone();
-        let _ = std::thread::Builder::new()
-            .name("arke-watch".to_owned())
-            .spawn(move || watch.run(app));
+pub fn open() -> Option<Poller> {
+    #[cfg(windows)]
+    {
+        let watcher = channel::open()?;
+        Some(Box::new(move || channel::selected_path(watcher)))
     }
-
-    fn run<R: Runtime>(self: Arc<Self>, app: AppHandle<R>) {
-        #[cfg(windows)]
-        let Some(watcher) = channel::open() else {
-            return;
-        };
-        loop {
-            std::thread::sleep(POLL_INTERVAL);
-            if !self.enabled.load(Ordering::Relaxed) {
-                continue;
-            }
-            #[cfg(windows)]
-            let selected = channel::selected_path(watcher);
-            #[cfg(not(windows))]
-            let selected = None;
-            self.handle_selection(&app, selected);
-        }
-    }
-
-    fn handle_selection<R: Runtime>(&self, app: &AppHandle<R>, selected: Option<String>) {
-        let changed = {
-            let mut last = lock(&self.last_path);
-            let changed = *last != selected;
-            if changed {
-                *last = selected.clone();
-            }
-            changed
-        };
-        if let (true, Some(path)) = (changed, selected) {
-            allow_parent_directory(app, Path::new(&path));
-            let _ = app.emit(SELECTION_EVENT, path);
-        }
+    // Like Arke itself, its integration channel is Windows-only.
+    #[cfg(not(windows))]
+    {
+        None
     }
 }
 
@@ -94,7 +44,11 @@ fn active_selection_path(state: &Value) -> Option<String> {
 // the taskbar or in the mouse cursor. Arke's CLI channel is avoided on purpose.
 #[cfg(windows)]
 mod channel {
-    use super::*;
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
+
+    use serde_json::Value;
     use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
     use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -102,6 +56,8 @@ mod channel {
         CreateWindowExW, DefWindowProcW, DispatchMessageW, FindWindowW, GetMessageW, HWND_MESSAGE,
         MSG, RegisterClassExW, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_COPYDATA, WNDCLASSEXW,
     };
+
+    use crate::lock;
 
     const ARKE_WINDOW_CLASS: &str = "ArkeWindow";
     const STATE_REQUEST: &str = r#"{"v":1,"cmd":"state"}"#;

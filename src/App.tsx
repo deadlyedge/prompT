@@ -19,6 +19,8 @@ import { useKeyboardNavigation } from './hooks/useKeyboardNavigation'
 import { useOpenPath } from './hooks/useOpenPath'
 import { useOpenWith } from './hooks/useOpenWith'
 import { useSelectedFields } from './hooks/useSelectedFields'
+import { useWindowBounds } from './hooks/useWindowBounds'
+import { useWindowsExplorerFollow } from './hooks/useWindowsExplorerFollow'
 import { basename } from './lib/files'
 import { getDisplayFields, shouldSuggestSaveNode } from './lib/metadata'
 import { useWheelNavigation } from './lib/wheelNavigation'
@@ -27,6 +29,8 @@ function App() {
 	const { feedback, showFeedback } = useFeedback()
 	const { selectedKeys, handleToggleField } = useSelectedFields()
 	const { alwaysOnTop, handleToggleAlwaysOnTop } = useAlwaysOnTop(showFeedback)
+	const { rememberWindowBounds, handleToggleRememberWindowBounds } =
+		useWindowBounds()
 	const {
 		currentPath,
 		previousPath,
@@ -37,6 +41,8 @@ function App() {
 	} = useFolderListing()
 	const openPath = useOpenPath(selectDroppedFile, showFeedback)
 	const { followArke, handleToggleFollowArke } = useArkeFollow(openPath)
+	const { followWindowsExplorer, handleToggleFollowWindowsExplorer } =
+		useWindowsExplorerFollow(openPath)
 	const {
 		filePath,
 		previewUrl,
@@ -80,6 +86,10 @@ function App() {
 				onToggleAlwaysOnTop={handleToggleAlwaysOnTop}
 				followArke={followArke}
 				onToggleFollowArke={handleToggleFollowArke}
+				followWindowsExplorer={followWindowsExplorer}
+				onToggleFollowWindowsExplorer={handleToggleFollowWindowsExplorer}
+				rememberWindowBounds={rememberWindowBounds}
+				onToggleRememberWindowBounds={handleToggleRememberWindowBounds}
 				onNavigate={navigate}
 				onFeedback={showFeedback}
 				filePath={filePath}

@@ -76,7 +76,8 @@ promp-t is a focused desktop companion for:
 - **Prompt copy helper** — click any metadata field, filename, or folder path to copy it.
 - **Workflow copy helper** — copy the stored workflow with `parameters` prompts injected as a plain-text Note node, ready to paste into ComfyUI (shown only for PNGs with a UI workflow).
 - **Arke integration & open with** — open an image from a file path argument, reuse the running window on later launches, and follow the image selected in [Arke](https://github.com/Koimsurai/Arke), a fast keyboard-friendly file manager for Windows.
-- **Settings, always on top & Follow Arke** — choose visible fields, keep the window on top, and turn Arke following on or off; all settings persist locally.
+- **Windows Explorer follow** — optionally follow the image selected in the foreground Windows Explorer window, including the active tab of a multi-tab window (Windows only).
+- **Settings, always on top & window bounds** — choose visible fields, keep the window on top, enable Arke or Windows Explorer following, and remember the window position and size on exit; all settings persist locally.
 
 ## Features
 
@@ -90,7 +91,7 @@ promp-t is a focused desktop companion for:
   - UTF-8 aware decoding (with Latin-1 fallback) for Chinese and other non-ASCII prompts.
 - If a PNG has workflow data but no saved `parameters`, the panel shows a hint recommending ComfyUI's `basic_data_handling/save_IMAGE_to_file` node instead of a wall of empty fields.
 - Steps, Sampler, Schedule Type, CFG Scale, Seed, and Size appear as compact wrapping mini badges below the prompt; clicking a badge copies its value. `Model`, `CLIP`, `VAE`, and `LoRA` remain standard rows, with multiple CLIP or LoRA values on separate lines.
-- **Settings** section contains the `Always on top` switch, the `Follow Arke` checkbox with a short hint and an Arke repository link, and field toggles grouped into `Parameter` (`Prompt`, `Negative Prompt`, `Generation Parameters`), `Workflow`, and `General` with divider lines; `Generation Parameters` controls Steps, Sampler, Schedule Type, CFG Scale, Seed, Size, Model, CLIP, VAE, and LoRA together, and legacy per-parameter selections migrate automatically. It is expanded in the empty state and collapsed by default after an image is loaded. Settings persist in `localStorage`.
+- **Settings** section contains the `Always on top` switch, the `Follow Arke` checkbox with a short hint and an Arke repository link, the `Follow Windows Explorer` checkbox with a short hint, the `Remember window position and size` checkbox with a short hint, and field toggles grouped into `Parameter` (`Prompt`, `Negative Prompt`, `Generation Parameters`), `Workflow`, and `General` with divider lines; `Generation Parameters` controls Steps, Sampler, Schedule Type, CFG Scale, Seed, Size, Model, CLIP, VAE, and LoRA together, and legacy per-parameter selections migrate automatically. It is expanded in the empty state and collapsed by default after an image is loaded. Settings persist in `localStorage`.
 - The Settings **About** section shows the app version, GitHub repository URL, and latest release URL; clicking the version copies it, while GitHub and latest release open in the default browser.
 
 ### Empty state, feedback and settings
@@ -101,6 +102,8 @@ promp-t is a focused desktop companion for:
 - File-read failures remain inline in the panel (`Failed to read file: ...`).
 - **Always on top** toggles whether the window stays above other windows and is restored from `localStorage` on launch.
 - **Follow Arke** updates the image as you select files in Arke, a fast file manager for Windows; it is restored from `localStorage` on launch and its hint links to the Arke repository.
+- **Follow Windows Explorer** updates the image as you select files in the foreground Windows Explorer window, following the active tab in multi-tab windows (Windows only); it is restored from `localStorage` on launch.
+- **Remember window position and size** saves the window bounds when closing and restores them on the next launch; a position saved on a monitor that is no longer attached is ignored. Bounds stay in `localStorage`.
 
 ### Copy workflow + prompt
 
@@ -126,7 +129,7 @@ promp-t is a focused desktop companion for:
 - Supported formats: JPG, PNG, WebP, HEIC, AVIF, TIFF (metadata and preview availability depend on the file and system codecs).
 - RAW images and videos are not supported.
 - Everything runs locally through Tauri's native filesystem, clipboard, and opener APIs. No telemetry, no network calls, no cloud sync; GitHub, release, and Arke links open in your default browser.
-- Small single-file executable; the Windows release is about 3.7 MiB.
+- Small single-file executable; the Windows release is about 3.8 MiB.
 
 ## Metadata fields
 
@@ -149,7 +152,7 @@ Missing selected EXIF / Prompt / Workflow fields display `—`; missing generati
 
 1. Launch promp-t.
 2. Drag an image into the window.
-3. Read the metadata in the right panel; use **Settings** (expanded before dropping an image and collapsed by default after an image is loaded) to choose fields, enable **Always on top**, or enable **Follow Arke**.
+3. Read the metadata in the right panel; use **Settings** (expanded before dropping an image and collapsed by default after an image is loaded) to choose fields, enable **Always on top**, enable **Follow Arke** or **Follow Windows Explorer**, or remember the window position and size.
 4. Use arrow keys or the mouse wheel to browse sibling images in the same folder.
 5. Click a metadata field, filename, or folder path to copy its value, or click **Workflow + Prompt** to copy a ComfyUI-ready workflow (shown only when the image has a UI workflow).
 
@@ -190,6 +193,9 @@ Click **Workflow + Prompt** below the Path row. promp-t copies the image's store
 
 **How do I follow my selection in Arke?**
 Enable **Follow Arke** in **Settings** and keep Arke open. Select images in Arke and promp-t updates its preview (Windows only). See [Arke integration](#arke-integration) for the Arke setup and for extending Arke with other companion tools.
+
+**Can promp-t follow the file selected in Windows Explorer?**
+Yes (Windows only). Enable **Follow Windows Explorer** in **Settings** and select images in a File Explorer window. Multi-tab windows follow the active tab; virtual folders (This PC, Recycle Bin, Home), archives, and non-image files are skipped.
 
 **Does promp-t work offline? Is anything uploaded?**
 Yes, it works fully offline. promp-t reads dropped files through Tauri's native filesystem APIs; there is no telemetry, no network access, and no cloud sync.

@@ -115,6 +115,10 @@ interface MetadataPanelProps {
 	onToggleAlwaysOnTop: (checked: boolean) => void
 	followArke: boolean
 	onToggleFollowArke: (checked: boolean) => void
+	followWindowsExplorer: boolean
+	onToggleFollowWindowsExplorer: (checked: boolean) => void
+	rememberWindowBounds: boolean
+	onToggleRememberWindowBounds: (checked: boolean) => void
 	onNavigate: (delta: number) => void
 	onFeedback: (kind: FeedbackKind, text: string) => void
 	filePath: string | null
@@ -135,6 +139,10 @@ export function MetadataPanel({
 	onToggleAlwaysOnTop,
 	followArke,
 	onToggleFollowArke,
+	followWindowsExplorer,
+	onToggleFollowWindowsExplorer,
+	rememberWindowBounds,
+	onToggleRememberWindowBounds,
 	onNavigate,
 	onFeedback,
 	filePath,
@@ -284,6 +292,10 @@ export function MetadataPanel({
 					onToggleAlwaysOnTop={onToggleAlwaysOnTop}
 					followArke={followArke}
 					onToggleFollowArke={onToggleFollowArke}
+					followWindowsExplorer={followWindowsExplorer}
+					onToggleFollowWindowsExplorer={onToggleFollowWindowsExplorer}
+					rememberWindowBounds={rememberWindowBounds}
+					onToggleRememberWindowBounds={onToggleRememberWindowBounds}
 					onToggleField={onToggleField}
 					onCopy={handleCopy}
 					onOpenUrl={handleOpenUrl}

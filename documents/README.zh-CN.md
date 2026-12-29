@@ -76,7 +76,8 @@ promp-t 适合这些场景：
 - **提示词复制助手** —— 点击任意元数据字段、文件名或目录路径即可复制。
 - **工作流复制助手** —— 复制保存的 workflow，并把 `parameters` 中的提示词注入为纯文本 Note 节点，可直接粘贴回 ComfyUI（仅对带 UI workflow 的 PNG 显示）。
 - **Arke 集成与打开方式（Open with）** —— 支持通过文件路径参数打开图片，再次启动时复用已有窗口，并可跟随 [Arke](https://github.com/Koimsurai/Arke) 中选中的图片（Arke 是一款快捷、适合键盘操作的 Windows 文件管理器）。
-- **设置、窗口置顶与 Follow Arke** —— 勾选要显示的字段、启用窗口置顶、开启或关闭跟随 Arke；所有设置保存在本地。
+- **跟随 Windows 资源管理器** —— 可选跟随前台资源管理器窗口中选中的图片，多标签窗口会跟随当前活动标签页（仅 Windows）。
+- **设置、窗口置顶与窗口位置记忆** —— 勾选要显示的字段、启用窗口置顶、开启 Arke 或资源管理器跟随，并在退出时保存窗口位置和尺寸；所有设置保存在本地。
 
 ## 功能
 
@@ -90,7 +91,7 @@ promp-t 适合这些场景：
   - 使用 UTF-8 解码（非法 UTF-8 时回退 Latin-1），正常显示中文及其他非 ASCII 提示词。
 - 如果 PNG 只有 workflow 数据、没有保存 `parameters`，面板会显示提示，建议使用 ComfyUI 的 `basic_data_handling/save_IMAGE_to_file` 节点，而不是显示一排空值。
 - Steps、Sampler、Schedule Type、CFG Scale、Seed、Size 以紧凑可换行的迷你 badge 显示在提示词下方，点击任意 badge 可复制其 value；`Model`、`CLIP`、`VAE`、`LoRA` 保持普通行显示，多个 CLIP 或 LoRA 值分行排列。
-- **Settings** 区域包含 `Always on top` 开关、带简短说明与 Arke 仓库链接的 `Follow Arke` 勾选项，以及按 `Parameter`（`Prompt`、`Negative Prompt`、`Generation Parameters`）、`Workflow`、`General` 分组并带分割线的字段勾选列表；`Generation Parameters` 统一控制 Steps、Sampler、Schedule Type、CFG Scale、Seed、Size、Model、CLIP、VAE、LoRA，旧的逐项勾选会自动迁移。空状态默认展开，拖入图片后默认折叠。设置自动保存到 `localStorage`。
+- **Settings** 区域包含 `Always on top` 开关、带简短说明与 Arke 仓库链接的 `Follow Arke` 勾选项、`Follow Windows Explorer` 勾选项、`Remember window position and size` 勾选项（后两者各带简短说明），以及按 `Parameter`（`Prompt`、`Negative Prompt`、`Generation Parameters`）、`Workflow`、`General` 分组并带分割线的字段勾选列表；`Generation Parameters` 统一控制 Steps、Sampler、Schedule Type、CFG Scale、Seed、Size、Model、CLIP、VAE、LoRA，旧的逐项勾选会自动迁移。空状态默认展开，拖入图片后默认折叠。设置自动保存到 `localStorage`。
 - Settings 底部的 **About** 区域显示应用版本、GitHub 仓库地址与最新 Release 地址；点击版本号可复制，点击 GitHub 与最新 Release 会在默认浏览器中打开链接。
 
 ### 空状态、反馈与设置
@@ -101,6 +102,8 @@ promp-t 适合这些场景：
 - 文件读取失败仍在面板内联显示（`Failed to read file: ...`）。
 - **Always on top** 控制窗口是否置顶，启动时从 `localStorage` 恢复。
 - **Follow Arke** 会在 Arke 中切换选中文件时更新显示图片，启动时从 `localStorage` 恢复，选项下方的链接可打开 Arke 仓库。
+- **Follow Windows Explorer** 会在前台资源管理器窗口中切换选中文件时更新显示图片，多标签窗口跟随当前活动标签页（仅 Windows），启动时从 `localStorage` 恢复。
+- **Remember window position and size** 在关闭窗口时保存窗口位置与尺寸，下次启动时恢复；保存位置所在的显示器已断开时忽略该位置。窗口数据保存在 `localStorage`。
 
 ### 复制 workflow + 提示词
 
@@ -126,7 +129,7 @@ promp-t 适合这些场景：
 - 支持格式：JPG、PNG、WebP、HEIC、AVIF、TIFF（能否预览和读取元数据取决于文件本身及系统解码支持）。
 - 不支持 RAW 和视频。
 - 全部通过 Tauri 原生文件系统、剪贴板与 opener 接口在本地完成，无遥测、无网络请求、无云同步；GitHub、Release 与 Arke 链接会在系统默认浏览器中打开。
-- 单文件可执行程序体积小，Windows 版本约 3.7 MiB。
+- 单文件可执行程序体积小，Windows 版本约 3.8 MiB。
 
 ## 元数据字段
 
@@ -149,7 +152,7 @@ promp-t 适合这些场景：
 
 1. 启动 promp-t。
 2. 把一张图片拖进窗口。
-3. 在右侧面板查看元数据；使用 **Settings**（拖入图片前默认展开，拖入图片后默认折叠）增减字段、启用 **Always on top** 或开启 **Follow Arke**。
+3. 在右侧面板查看元数据；使用 **Settings**（拖入图片前默认展开，拖入图片后默认折叠）增减字段、启用 **Always on top**、开启 **Follow Arke** 或 **Follow Windows Explorer**，或开启窗口位置与尺寸记忆。
 4. 使用方向键或在图片区域 / 页码区域滚动鼠标滚轮切换同文件夹内的图片。
 5. 点击元数据字段、文件名或目录路径即可复制对应内容，或点击 **Workflow + Prompt** 复制可直接粘贴回 ComfyUI 的工作流（仅当图片包含 UI workflow 时显示）。
 
@@ -190,6 +193,9 @@ Workflow Parse 列出的是 PNG 中实际保存的文本输入框内容。由 LL
 
 **怎样让 promp-t 跟随 Arke 中选中的图片？**
 在 **Settings** 中勾选 **Follow Arke** 并保持 Arke 运行，在 Arke 中选中图片时 promp-t 会更新预览（仅 Windows）。Arke 中的设置方法以及其他伴随工具的开发思路见 [Arke 集成](#arke-集成)。
+
+**可以跟随 Windows 资源管理器里选中的图片吗？**
+可以（仅 Windows）。在 **Settings** 中勾选 **Follow Windows Explorer**，然后在资源管理器窗口中选中图片即可。多标签窗口会跟随当前活动标签页；虚拟文件夹（此电脑、回收站、主文件夹）、压缩包内的项以及非图片文件会被跳过。
 
 **promp-t 可以离线使用吗？会上传文件吗？**
 可以。promp-t 完全离线运行，只通过 Tauri 原生文件接口读取你拖入的文件；没有遥测、网络请求或云同步。

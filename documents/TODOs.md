@@ -1,6 +1,6 @@
 # TODOs
 
-- 添加功能：支撑文件管理器/open with
+- 添加设置：退出时保存窗口位置和size
 
 # Thoughts
 

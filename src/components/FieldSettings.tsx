@@ -15,8 +15,12 @@ import {
 	SETTINGS_FIELDS_TITLE,
 	SETTINGS_FOLLOW_ARKE_HINT,
 	SETTINGS_FOLLOW_ARKE_LABEL,
+	SETTINGS_FOLLOW_WINDOWS_EXPLORER_HINT,
+	SETTINGS_FOLLOW_WINDOWS_EXPLORER_LABEL,
 	SETTINGS_GITHUB_LABEL,
 	SETTINGS_RELEASES_LABEL,
+	SETTINGS_REMEMBER_WINDOW_BOUNDS_HINT,
+	SETTINGS_REMEMBER_WINDOW_BOUNDS_LABEL,
 	SETTINGS_TITLE,
 	SETTINGS_VERSION_LABEL,
 } from '../constants'
@@ -29,6 +33,10 @@ interface FieldSettingsProps {
 	onToggleAlwaysOnTop: (checked: boolean) => void
 	followArke: boolean
 	onToggleFollowArke: (checked: boolean) => void
+	followWindowsExplorer: boolean
+	onToggleFollowWindowsExplorer: (checked: boolean) => void
+	rememberWindowBounds: boolean
+	onToggleRememberWindowBounds: (checked: boolean) => void
 	onToggleField: (key: string, checked: boolean) => void
 	onCopy: (value: string) => void
 	onOpenUrl: (url: string) => void
@@ -42,6 +50,10 @@ export function FieldSettings({
 	onToggleAlwaysOnTop,
 	followArke,
 	onToggleFollowArke,
+	followWindowsExplorer,
+	onToggleFollowWindowsExplorer,
+	rememberWindowBounds,
+	onToggleRememberWindowBounds,
 	onToggleField,
 	onCopy,
 	onOpenUrl,
@@ -93,6 +105,28 @@ export function FieldSettings({
 						{ARKE_REPO_DISPLAY}
 					</button>
 				</p>
+				<label className="field-option">
+					<input
+						type="checkbox"
+						checked={followWindowsExplorer}
+						onChange={(event) =>
+							onToggleFollowWindowsExplorer(event.currentTarget.checked)
+						}
+					/>
+					<span>{SETTINGS_FOLLOW_WINDOWS_EXPLORER_LABEL}</span>
+				</label>
+				<p className="settings-hint">{SETTINGS_FOLLOW_WINDOWS_EXPLORER_HINT}</p>
+				<label className="field-option">
+					<input
+						type="checkbox"
+						checked={rememberWindowBounds}
+						onChange={(event) =>
+							onToggleRememberWindowBounds(event.currentTarget.checked)
+						}
+					/>
+					<span>{SETTINGS_REMEMBER_WINDOW_BOUNDS_LABEL}</span>
+				</label>
+				<p className="settings-hint">{SETTINGS_REMEMBER_WINDOW_BOUNDS_HINT}</p>
 				<div className="settings-divider" />
 				<div className="settings-section-title">{SETTINGS_FIELDS_TITLE}</div>
 				{fieldGroups.map((group) => (

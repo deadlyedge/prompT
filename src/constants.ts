@@ -11,6 +11,8 @@ export const APP_RELEASES_DISPLAY =
 	'github.com/deadlyedge/prompT/releases/latest'
 export const ARKE_REPO_URL = 'https://github.com/Koimsurai/Arke'
 export const ARKE_REPO_DISPLAY = 'github.com/Koimsurai/Arke'
+export const ARKE_SELECTION_EVENT = 'arke-selection'
+export const WINDOWS_EXPLORER_SELECTION_EVENT = 'windows-explorer-selection'
 export const FEEDBACK_DURATION_MS = 5000
 export const FOLDER_WATCH_DELAY_MS = 300
 export const IMAGE_CACHE_LIMIT = 3
@@ -30,6 +32,12 @@ export const GENERATION_PARAMS_MIGRATION_KEY =
 	'promp-t:fields-generation-params'
 export const ALWAYS_ON_TOP_STORAGE_KEY = 'promp-t:always-on-top'
 export const FOLLOW_ARKE_STORAGE_KEY = 'promp-t:follow-arke'
+export const FOLLOW_WINDOWS_EXPLORER_STORAGE_KEY =
+	'promp-t:follow-windows-explorer'
+export const REMEMBER_WINDOW_BOUNDS_STORAGE_KEY =
+	'promp-t:remember-window-bounds'
+export const WINDOW_BOUNDS_STORAGE_KEY = 'promp-t:window-bounds'
+export const WINDOW_BOUNDS_MIN_VISIBLE_PX = 64
 export const STORAGE_FLAG_TRUE = '1'
 export const STORAGE_FLAG_FALSE = '0'
 
@@ -417,6 +425,13 @@ export const SETTINGS_ALWAYS_ON_TOP_LABEL = 'Always on top'
 export const SETTINGS_FOLLOW_ARKE_LABEL = 'Follow Arke'
 export const SETTINGS_FOLLOW_ARKE_HINT =
 	'Updates the image as you select files in Arke, a fast file manager for Windows.'
+export const SETTINGS_FOLLOW_WINDOWS_EXPLORER_LABEL = 'Follow Windows Explorer'
+export const SETTINGS_FOLLOW_WINDOWS_EXPLORER_HINT =
+	'Updates the image as you select files in the foreground Windows Explorer window (Windows only).'
+export const SETTINGS_REMEMBER_WINDOW_BOUNDS_LABEL =
+	'Remember window position and size'
+export const SETTINGS_REMEMBER_WINDOW_BOUNDS_HINT =
+	'Saves the window position and size when closing the app and restores them on the next launch.'
 export const SETTINGS_FIELDS_TITLE = 'Fields'
 export const SETTINGS_ABOUT_TITLE = 'About'
 export const SETTINGS_VERSION_LABEL = 'Version'

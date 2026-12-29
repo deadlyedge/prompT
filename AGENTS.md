@@ -10,7 +10,7 @@ Core features:
 
 1. Drag in an image file (or launch the app with a file path argument, e.g. a file manager "Open with") to view its preview and selected metadata fields. Unsupported drops show a top-center error badge and do not scan that folder. Launching again while the app is running reuses the existing window.
 2. Navigate between images in the same folder using arrow keys or the mouse wheel, in natural filename order.
-3. Choose which metadata fields to display in the always-visible Settings panel, optionally toggle Always on top, and enable Follow Arke to track the image selected in Arke (Windows file manager); settings are persisted locally.
+3. Choose which metadata fields to display in the always-visible Settings panel, optionally toggle Always on top, enable Follow Arke or Follow Windows Explorer to track the image selected in a file manager (Windows), and optionally remember the window position and size across launches; settings are persisted locally.
 4. Click a metadata field, filename, or directory path to copy its value, use `Workflow + Prompt` to copy the workflow with prompts injected, or open GitHub/release links from Settings in the default browser.
 
 ## Non-goals (do not implement)
@@ -25,7 +25,7 @@ Core features:
 
 ## Tech stack
 
-- Tauri v2 (Rust side stays small: plugin registration, path type check and open path commands, single-instance handoff, dynamic dropped/opened directory scope extension, and the Arke state poller)
+- Tauri v2 (Rust side stays small: plugin registration, path type check and open path commands, single-instance handoff, dynamic dropped/opened directory scope extension, and the file manager selection pollers)
 - React 19 / TypeScript / Vite
 - Package manager and scripts: bun
 - Standard EXIF parsing: `exifr` (frontend, no exiftool)
@@ -35,8 +35,9 @@ Core features:
 - External links: `@tauri-apps/plugin-opener` (scoped URL allowlist)
 - Single instance: `tauri-plugin-single-instance` (Rust only, no JS package)
 - Arke follow: Arke's integration API queried from Rust with `WM_COPYDATA` (JSON `state` request/reply to Arke's `ArkeWindow` window, no helper process); `windows-sys` on Windows for the window lookup and the message-only reply window
+- Windows Explorer follow: Shell automation COM (`IShellWindows`, `IShellBrowser`, `IShellFolderViewDual`) polled from Rust with the `windows` crate; `GetGUIThreadInfo` picks the active tab on Windows 11 (Windows only)
 - Drag-and-drop: `getCurrentWebview().onDragDropEvent` (`@tauri-apps/api/webview`)
-- Window control: `getCurrentWindow().setAlwaysOnTop` (`@tauri-apps/api/window`)
+- Window control: `getCurrentWindow()` (`@tauri-apps/api/window`) for always-on-top, bounds restore (`setPosition`, `setSize`, `maximize`), and close-time bounds saving (`onCloseRequested`)
 - Styling: plain CSS (single `App.css`)
 - Persistence: `localStorage`
 
@@ -60,7 +61,8 @@ src/
     workflowCopy.ts   Workflow copy payload builder (Note injection)
     metadata.ts   EXIF + ComfyUI metadata orchestration
     fields.ts     Field selection persistence in localStorage
-    settings.ts   Always-on-top and Follow Arke setting persistence in localStorage
+    settings.ts   Always-on-top, follow, and window-bounds setting persistence in localStorage
+    windowBounds.ts  Window bounds parsing and monitor visibility helpers
     clipboard.ts  Clipboard write wrapper
     opener.ts     External URL opener wrapper
     dropValidation.ts  Dropped-path validation (extension + real file check)
@@ -85,11 +87,16 @@ src/
     useOpenPath.ts  Shared validation and selection for OS-provided paths
     useOpenWith.ts  Opens command line paths (startup and second launch)
     useArkeFollow.ts  Follow Arke setting, selection events, and persistence
+    useWindowsExplorerFollow.ts  Follow Windows Explorer setting
+    useFollowSelection.ts  Shared follow setting, selection events, and persistence
+    useWindowBounds.ts  Saves window position/size on close and restores them on launch
 tests/
   *.test.ts     Bun tests for parsing, metadata cache, workflow copy, paths, settings, and drop validation
 src-tauri/
   src/lib.rs    Plugin registration, fs scope, open path commands and events
+  src/follow.rs  Shared selection polling and event emission for followed file managers
   src/arke.rs   Arke integration: state polling and selection parsing
+  src/windows_explorer.rs  Windows Explorer integration: Shell automation selection polling
   capabilities/default.json
   tauri.conf.json
   tauri.macos.conf.json  macOS app + DMG bundle target
@@ -115,10 +122,18 @@ src-tauri/
 ### Arke follow
 
 - Arke has no plugin system; its integration API is pull-only. The `Follow Arke` checkbox sits below `Always on top` with a short hint and a link to the Arke repository (opens in the default browser); it persists in `localStorage` under `promp-t:follow-arke`.
-- While `Follow Arke` is on, `useArkeFollow` calls `set_arke_watch`. Rust sends the `state` request to the frontmost `ArkeWindow` window with `WM_COPYDATA` every 500 ms (Arke's fast channel; no CLI process is spawned, so nothing flashes in the taskbar or mouse cursor) and emits `arke-selection` when the selection of the active pane of the active tab of the active window changes.
+- While `Follow Arke` is on, `useArkeFollow` (a wrapper over `useFollowSelection`) calls `set_arke_watch`. Rust sends the `state` request to the frontmost `ArkeWindow` window with `WM_COPYDATA` every 500 ms (Arke's fast channel; no CLI process is spawned, so nothing flashes in the taskbar or mouse cursor) and emits `arke-selection` when the selection of the active pane of the active tab of the active window changes.
 - A dedicated Windows-only thread owns a hidden message-only window that receives Arke's `WM_COPYDATA` reply and pumps its messages; the poll thread waits in `SendMessageTimeoutW` with `SMTO_ABORTIFHUNG`. No executable lookup or PATH setup is needed (`windows-sys`, Windows only).
-- Allow the selection's parent directory on the fs scope before emitting. `useArkeFollow` ignores selections that are not supported images, so browsing non-images shows no feedback badge and keeps the current image.
+- Allow the selection's parent directory on the fs scope before emitting. The shared follow hook ignores selections that are not supported images, so browsing non-images shows no feedback badge and keeps the current image.
 - Turning `Follow Arke` off stops the requests; only one selection change is emitted per change (re-selecting the same file does not reload). Windows blocks `WM_COPYDATA` to an elevated Arke, so following stays idle while Arke runs as administrator.
+
+### Windows Explorer follow
+
+- Windows Explorer has no integration API. The `Follow Windows Explorer` checkbox sits below the `Follow Arke` hint with a short hint and persists in `localStorage` under `promp-t:follow-windows-explorer`; `useWindowsExplorerFollow` (a wrapper over `useFollowSelection`) calls `set_windows_explorer_watch`.
+- While it is on, the Rust poller (`src-tauri/src/windows_explorer.rs`) every 500 ms checks that the foreground window is an Explorer frame (`CabinetWClass` / `ExploreWClass`), enumerates `IShellWindows`, keeps the shell window sharing the frame handle, and reads the folder view's focused item through `IShellBrowser` / `IShellFolderViewDual`; it emits `windows-explorer-selection`. No process is spawned, and ticks while Explorer is not in the foreground stop at the window class check.
+- Windows 11 tabs are separate shell windows that share the frame handle. The active tab is the one whose `IShellView` window contains the focused control of the frame's UI thread (`GetGUIThreadInfo`); without a tab match (for example while the address bar has focus) nothing is emitted.
+- Virtual locations (This PC, Recycle Bin, Home) and archive views have no file system paths and are skipped; non-image selections are filtered by the same hook as Arke. An elevated Explorer may be unreachable from the COM call.
+- Uses the `windows` crate (COM interfaces, already in the lockfile via tauri); Windows only. A manual live check lives in the ignored test `windows_explorer::tests::reads_the_selected_file_from_explorer` (`cargo test --lib -- --ignored`).
 
 ### Sibling navigation
 
@@ -169,9 +184,10 @@ src-tauri/
 - The right panel is always rendered. The empty state shows only the drop instruction (`Drop an image here` + supported formats) and the expanded Settings section; Metadata title, save hint, Filename/Path, workflow copy row, and bottom position are hidden.
 - Below 640px the panel stays a right-side translucent overlay in both empty and loaded states.
 - The collapsible `Fields` section is renamed to `Settings` (UI label only). It is expanded in the empty state and collapsed by default after an image is loaded; the user can still toggle it.
-- Inside Settings, `Always on top` and `Follow Arke` (with its hint and Arke repository link) sit above a `Fields` heading. Field toggles are grouped as `Parameter`, `Workflow`, and `General` with divider lines.
+- Inside Settings, `Always on top`, `Follow Arke` (with its hint and Arke repository link), `Follow Windows Explorer`, and `Remember window position and size` (each with a short hint) sit above a `Fields` heading. Field toggles are grouped as `Parameter`, `Workflow`, and `General` with divider lines.
 - Settings also includes an `About` section showing the app version, GitHub URL, and latest release URL; clicking the version row copies it, while the GitHub and latest release rows open in the default browser (the Arke link in the `Follow Arke` hint does too).
 - Always on top uses `getCurrentWindow().setAlwaysOnTop` and persists in `localStorage` under `promp-t:always-on-top`; restore it on launch. On failure revert the checkbox and show an error badge.
+- `Remember window position and size` persists in `localStorage` under `promp-t:remember-window-bounds`, and the saved bounds (position, inner size, maximized flag) go to `promp-t:window-bounds`. When enabled, `useWindowBounds` restores the bounds on launch (ignoring positions not visible on any attached monitor, checked with `availableMonitors`) and saves the bounds when the window closes (`onCloseRequested`; the Tauri helper calls `destroy`, so `core:window:allow-destroy` is enabled). When maximized at close, the previous normal geometry is kept if one was saved.
 - Field selection keeps using `fields.ts` and `localStorage` key `promp-t:fields`. Do not write setting files to disk.
 
 ### Copy workflow + prompts
@@ -188,7 +204,8 @@ src-tauri/
 
 ### Permissions (Tauri v2 capabilities)
 
-- Enable `core:default`, `core:window:allow-set-title`, `core:window:allow-set-always-on-top`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`, and a scoped `opener:allow-open-url` limited to the app repository, latest release, and Arke repository URLs.
+- Enable `core:default`, `core:window:allow-set-title`, `core:window:allow-set-always-on-top`, `core:window:allow-set-position`, `core:window:allow-set-size`, `core:window:allow-maximize`, `core:window:allow-destroy`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`, and a scoped `opener:allow-open-url` limited to the app repository, latest release, and Arke repository URLs.
+- Window bounds getters (`outer-position`, `inner-size`, `is-maximized`, `available-monitors`) come from `core:window:default`; only the setters, `maximize`, and `destroy` are listed explicitly.
 - Keep the static fs scope narrow; on drop, dynamically allow the dropped file's parent directory (non-recursive) on the Rust side.
 - Do not enable `opener:default`, `opener:allow-open-path`, shell, http, or file-write permissions.
 - Keep `app.security.csp` strict for production (`default-src 'self'`, `connect-src ipc: http://ipc.localhost`, `img-src 'self' blob: data:`); `devCsp` only relaxes Vite dev server/HMR.
@@ -230,6 +247,8 @@ bun run release        # Local release: sync versions, commit, push main + v* ta
 - [ ] Launching the app while it is running reuses the existing window: the new image path replaces the displayed image and no second window opens.
 - [ ] Follow Arke is its own Settings option below Always on top, with a short hint and a link to the Arke repository, and persists across restarts.
 - [ ] With Follow Arke on and Arke running, selecting an image in Arke updates the displayed image; selecting a non-image keeps the current image.
+- [ ] Follow Windows Explorer is its own Settings option below Follow Arke and persists across restarts; selecting an image in the foreground Explorer window updates the displayed image, non-images keep the current image, and multi-tab windows follow the active tab (Windows only).
+- [ ] Remember window position and size saves the window position and size on close and restores them on the next launch; bounds saved on a detached monitor are ignored.
 - [ ] Dragging a ComfyUI PNG shows Prompt, Steps, Sampler, CFG Scale, Seed, Size, and model info when the prompt chunk provides it.
 - [ ] In a multi-image folder, arrow keys and mouse wheel navigate in natural filename order without wrapping.
 - [ ] Toggling fields takes effect immediately and persists across restarts; legacy per-parameter selections migrate to `Generation Parameters`.
