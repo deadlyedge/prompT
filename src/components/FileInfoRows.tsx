@@ -1,4 +1,5 @@
 import {
+	ARIA_COPY_PREFIX,
 	PANEL_COPY_HINT,
 	PANEL_FILENAME_LABEL,
 	PANEL_PATH_LABEL,
@@ -26,6 +27,7 @@ export function FileInfoRows({
 				type="button"
 				className="metadata-row metadata-row-copyable"
 				title={PANEL_COPY_HINT}
+				aria-label={`${ARIA_COPY_PREFIX} ${PANEL_FILENAME_LABEL}`}
 				onClick={() => onCopy(basename(filePath))}
 			>
 				<span className="metadata-row-label">{PANEL_FILENAME_LABEL}</span>
@@ -35,6 +37,7 @@ export function FileInfoRows({
 				type="button"
 				className="metadata-row metadata-row-copyable"
 				title={PANEL_COPY_HINT}
+				aria-label={`${ARIA_COPY_PREFIX} ${PANEL_PATH_LABEL}`}
 				onClick={() => onCopy(dirname(filePath))}
 			>
 				<span className="metadata-row-label">{PANEL_PATH_LABEL}</span>
@@ -45,6 +48,7 @@ export function FileInfoRows({
 					type="button"
 					className="metadata-row metadata-row-copyable"
 					title={PANEL_COPY_HINT}
+					aria-label={PANEL_WORKFLOW_ROW_VALUE}
 					onClick={onCopyWorkflow}
 				>
 					<span className="metadata-row-label">{PANEL_WORKFLOW_ROW_LABEL}</span>

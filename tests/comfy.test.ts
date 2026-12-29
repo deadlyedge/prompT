@@ -136,6 +136,24 @@ describe('readPngTextChunks', () => {
 			workflow: null,
 		})
 	})
+
+	test('replaces an empty text chunk with a later non-empty one', () => {
+		const bytes = buildTestPng([
+			{ keyword: PNG_TEXT_KEY_PARAMETERS, value: '' },
+			{ keyword: PNG_TEXT_KEY_PARAMETERS, value: 'Steps: 5' },
+		])
+
+		expect(readPngTextChunks(bytes)?.parameters).toBe('Steps: 5')
+	})
+
+	test('keeps the first non-empty text chunk', () => {
+		const bytes = buildTestPng([
+			{ keyword: PNG_TEXT_KEY_PARAMETERS, value: 'Steps: 1' },
+			{ keyword: PNG_TEXT_KEY_PARAMETERS, value: 'Steps: 2' },
+		])
+
+		expect(readPngTextChunks(bytes)?.parameters).toBe('Steps: 1')
+	})
 })
 
 describe('readComfyMetadata', () => {

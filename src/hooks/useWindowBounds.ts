@@ -3,15 +3,21 @@ import {
 	getCurrentWindow,
 	PhysicalPosition,
 	PhysicalSize,
+	primaryMonitor,
 	type Window,
 } from '@tauri-apps/api/window'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH } from '../constants'
 import {
 	loadWindowBounds,
 	rememberWindowBoundsSetting,
 	saveWindowBounds,
 } from '../lib/settings'
-import { isVisibleOnDisplays } from '../lib/windowBounds'
+import {
+	centeredWindowBounds,
+	isVisibleOnDisplays,
+	type WindowBounds,
+} from '../lib/windowBounds'
 
 // Window position and size setting: while it is on, the bounds are saved when
 // the window closes and restored on the next launch.
@@ -36,9 +42,15 @@ export function useWindowBounds(): {
 		let unlisten: (() => void) | undefined
 
 		const setup = async () => {
-			if (rememberWindowBoundsSetting.load()) {
-				// Restore failures must not stop the close-time saving below.
-				await restoreWindowBounds(appWindow).catch(() => {})
+			try {
+				if (rememberWindowBoundsSetting.load()) {
+					// Restore failures must not stop the close-time saving below.
+					await restoreWindowBounds(appWindow).catch(() => {})
+				}
+			} finally {
+				// The window starts hidden so the first paint already has its restored
+				// bounds; always show it, even when restoring failed.
+				await appWindow.show().catch(() => {})
 			}
 			const off = await appWindow.onCloseRequested(async () => {
 				if (!enabledRef.current) return
@@ -84,11 +96,12 @@ async function restoreWindowBounds(appWindow: Window): Promise<void> {
 }
 
 async function saveCurrentWindowBounds(appWindow: Window): Promise<void> {
-	const maximized = await appWindow.isMaximized()
-	const previous = loadWindowBounds()
-	if (maximized && previous !== null) {
-		// Keep the last normal geometry so un-maximizing lands where it was.
-		saveWindowBounds({ ...previous, maximized: true })
+	if (await appWindow.isMaximized()) {
+		// Keep the last normal geometry so un-maximizing lands where it was; with
+		// no saved geometry (the first close happens while maximized), fall back
+		// to a default window centered on the primary monitor's work area.
+		const normal = loadWindowBounds() ?? (await defaultNormalBounds())
+		if (normal !== null) saveWindowBounds({ ...normal, maximized: true })
 		return
 	}
 	const position = await appWindow.outerPosition()
@@ -98,6 +111,27 @@ async function saveCurrentWindowBounds(appWindow: Window): Promise<void> {
 		y: position.y,
 		width: size.width,
 		height: size.height,
-		maximized,
+		maximized: false,
 	})
+}
+
+async function defaultNormalBounds(): Promise<WindowBounds | null> {
+	try {
+		const monitor = await primaryMonitor()
+		if (monitor === null) return null
+		const area = monitor.workArea
+		return centeredWindowBounds(
+			{
+				x: area.position.x,
+				y: area.position.y,
+				width: area.size.width,
+				height: area.size.height,
+			},
+			DEFAULT_WINDOW_WIDTH,
+			DEFAULT_WINDOW_HEIGHT,
+			true,
+		)
+	} catch {
+		return null
+	}
 }

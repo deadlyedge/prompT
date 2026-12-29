@@ -106,12 +106,13 @@ tests/
   *.test.ts     Bun tests for parsing, metadata cache, workflow copy, paths, settings, and drop validation
 documents/
   README.zh-CN.md  Chinese README
-  PLAN.md          Current staged development plan
-  PLAN-HISTORY.md  Archived completed stages 0-7
-  CODE-REVIEW.md   Earlier code review notes
-  OPTIMIZATION-REVIEW.md  2026-12-29 prioritized optimization review
   SKILL-SUGGESTIONS.md    Agent skill suggestions for this repository
   TODOs.md         Open TODOs and thoughts
+  history/
+    PLAN.md          Completed staged development plan (stages 8-10)
+    PLAN-HISTORY.md  Archived completed stages 0-7
+    CODE-REVIEW.md   Earlier code review notes
+    OPTIMIZATION-REVIEW.md  2026-12-29 optimization review (implemented)
 src-tauri/
   src/lib.rs    Plugin registration, fs scope, open path commands and events
   src/follow.rs  Shared selection polling and event emission for followed file managers
@@ -186,7 +187,7 @@ src-tauri/
 - Steps, Sampler, Schedule Type, CFG Scale, Seed, and Size render as compact wrapping mini badges in one group after Prompt rows; clicking a badge copies its value. `Model`, `CLIP`, `VAE`, and `LoRA` render as standard rows with multiple values on separate lines. Prompt, Negative Prompt, EXIF, and Workflow Parse also keep standard rows.
 - Legacy individual generation-field selections in `promp-t:fields` migrate once to `Generation Parameters`.
 - Model info from the `prompt` chunk is not treated as saved `parameters` for the save-node hint.
-- Missing selected EXIF / Prompt / Workflow fields display `—`; missing generation parameters are omitted.
+- Selected EXIF / Prompt groups are hidden when none of the selected fields has a value; inside a shown group, missing fields display `—` (product intent: no all-placeholder groups). `Workflow Parse` lists only fields with values, and missing generation parameters are omitted.
 - Selection is stored as `string[]` in `localStorage` under `promp-t:fields`.
 - Formatting: `ExposureTime` as `1/250`, `FNumber` as `f/2.8`, `FocalLength` with `mm`.
 - On parse failure show `No metadata`; preview still works.
@@ -209,7 +210,7 @@ src-tauri/
 - Inside Settings, `Always on top`, `Follow Arke` (with its hint and Arke repository link), `Follow Windows Explorer`, and `Remember window position and size` (each with a short hint) sit above a `Fields` heading. Field toggles are grouped as `Parameter`, `Workflow`, and `General` with divider lines.
 - Settings also includes an `About` section showing the app version, GitHub URL, and latest release URL; clicking the version row copies it, while the GitHub and latest release rows open in the default browser (the Arke link in the `Follow Arke` hint does too).
 - Always on top uses `getCurrentWindow().setAlwaysOnTop` and persists in `localStorage` under `promp-t:always-on-top`; restore it on launch. On failure revert the checkbox and show an error badge.
-- `Remember window position and size` persists in `localStorage` under `promp-t:remember-window-bounds`, and the saved bounds (position, inner size, maximized flag) go to `promp-t:window-bounds`. When enabled, `useWindowBounds` restores the bounds on launch (ignoring positions not visible on any attached monitor, checked with `availableMonitors`) and saves the bounds when the window closes (`onCloseRequested`; the Tauri helper calls `destroy`, so `core:window:allow-destroy` is enabled). When maximized at close, the previous normal geometry is kept if one was saved.
+- `Remember window position and size` persists in `localStorage` under `promp-t:remember-window-bounds`, and the saved bounds (position, inner size, maximized flag) go to `promp-t:window-bounds`. The main window starts hidden (`"visible": false` in `tauri.conf.json`); `useWindowBounds` restores the bounds on launch (ignoring positions not visible on any attached monitor, checked with `availableMonitors`) and then shows the window (`show`, so `core:window:allow-show` is enabled), always showing it even when restoring fails; a Rust fallback shows the window after 3 seconds if the frontend never does. Bounds are saved when the window closes (`onCloseRequested`; the Tauri helper calls `destroy`, so `core:window:allow-destroy` is enabled). When maximized at close, the previous normal geometry is kept if one was saved; with no saved geometry, a default 800×600 window centered on the primary monitor's work area is stored instead.
 - Field selection keeps using `fields.ts` and `localStorage` key `promp-t:fields`. Do not write setting files to disk.
 
 ### Copy workflow + prompts
@@ -226,9 +227,9 @@ src-tauri/
 
 ### Permissions (Tauri v2 capabilities)
 
-- Enable `core:default`, `core:window:allow-set-title`, `core:window:allow-set-always-on-top`, `core:window:allow-set-position`, `core:window:allow-set-size`, `core:window:allow-maximize`, `core:window:allow-destroy`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`, and a scoped `opener:allow-open-url` limited to the app repository, latest release, and Arke repository URLs.
-- Window bounds getters (`outer-position`, `inner-size`, `is-maximized`, `available-monitors`) come from `core:window:default`; only the setters, `maximize`, and `destroy` are listed explicitly.
-- Keep the static fs scope narrow; on drop, dynamically allow the dropped file's parent directory (non-recursive) on the Rust side.
+- Enable `core:default`, `core:window:allow-set-title`, `core:window:allow-set-always-on-top`, `core:window:allow-show`, `core:window:allow-set-position`, `core:window:allow-set-size`, `core:window:allow-maximize`, `core:window:allow-destroy`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`, and a scoped `opener:allow-open-url` limited to the app repository, latest release, and Arke repository URLs.
+- Window bounds getters (`outer-position`, `inner-size`, `is-maximized`, `available-monitors`, `primary-monitor`) come from `core:window:default`; only the setters, `maximize`, `destroy`, and `show` are listed explicitly.
+- Keep the static fs scope narrow; the Rust side dynamically allows only the displayed file's parent directory (non-recursive) and revokes the previously allowed dynamic directory when switching folders.
 - Do not enable `opener:default`, `opener:allow-open-path`, shell, http, or file-write permissions.
 - Keep `app.security.csp` strict for production (`default-src 'self'`, `connect-src ipc: http://ipc.localhost`, `img-src 'self' blob: data:`); `devCsp` only relaxes Vite dev server/HMR.
 
@@ -248,7 +249,8 @@ bun run rust:check     # cargo fmt --check + clippy + cargo test --lib
 bun run release        # Local release: sync versions, commit, push main + v* tag
 ```
 
-- `scripts/next-version.ts` computes the next `YY.MM.N` from git tags and GitHub releases; `scripts/set-version.ts` writes it to the project files.
+- `scripts/releaseVersions.ts` collects the known versions (origin tags with a local-tag fallback, plus GitHub release tags, `GITHUB_TOKEN`/`GH_TOKEN` optional) for both scripts below.
+- `scripts/next-version.ts` computes the next `YY.MM.N` from those versions; `scripts/set-version.ts` writes it to the project files.
 - `scripts/release.ts` (`bun run release`, supports `--dry-run` and `--version <version>`) fetches origin tags and GitHub releases, syncs version files, commits, and pushes `main` plus a `v<version>` tag to trigger `.github/workflows/release.yml`.
 - `.github/workflows/release.yml` runs `bun run check` in its `check` job and a `rust-check` job on `windows-latest` (`cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --lib`, which covers the `cfg(windows)` tests).
 - Release builds run on Windows and macOS only: Windows produces `promp-t.exe`, macOS produces a DMG via `src-tauri/tauri.macos.conf.json`. Linux builds are intentionally omitted.

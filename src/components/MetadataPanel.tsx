@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import {
+	ARIA_COPY_PREFIX,
 	EMPTY_VALUE,
 	FEEDBACK_COPIED,
 	FEEDBACK_FAILED,
@@ -97,6 +98,7 @@ function MetadataRow({ field, value, onCopy }: MetadataRowProps) {
 				type="button"
 				className="metadata-row metadata-row-copyable"
 				title={PANEL_COPY_HINT}
+				aria-label={`${ARIA_COPY_PREFIX} ${field.label}`}
 				onClick={() => onCopy(value)}
 			>
 				{content}
@@ -227,6 +229,7 @@ export function MetadataPanel({
 															className="param-badge"
 															key={field.key}
 															title={PANEL_COPY_HINT}
+															aria-label={`${ARIA_COPY_PREFIX} ${field.label}`}
 															onClick={() => handleCopy(value)}
 														>
 															<span className="param-badge-label">

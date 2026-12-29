@@ -12,8 +12,15 @@ export const FEEDBACK_FOLLOW_WINDOWS_EXPLORER_FAILED =
 	'Failed to follow the Windows Explorer selection'
 export const FEEDBACK_OPEN_LINK_FAILED = 'Failed to open link'
 export const FEEDBACK_UNSUPPORTED_FILE_TYPE = 'Unsupported file type'
+export const FEEDBACK_FILE_NOT_FOUND = 'File not found'
 export const ERROR_UNKNOWN = 'Unknown error'
 export const ERROR_READ_FILE_PREFIX = 'Failed to read file'
+
+// Accessibility labels
+export const ARIA_COPY_PREFIX = 'Copy'
+export const ARIA_OPEN_GITHUB = 'Open GitHub repository'
+export const ARIA_OPEN_RELEASES = 'Open latest release'
+export const ARIA_OPEN_ARKE_REPO = 'Open Arke repository'
 
 // UI copy
 export const EMPTY_VALUE = '—'

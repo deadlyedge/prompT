@@ -59,3 +59,21 @@ export function isVisibleOnDisplays(
 		)
 	})
 }
+
+// A normal window centered in the monitor work area, clamped to its size.
+export function centeredWindowBounds(
+	workArea: DisplayArea,
+	width: number,
+	height: number,
+	maximized: boolean,
+): WindowBounds {
+	const clampedWidth = Math.min(width, workArea.width)
+	const clampedHeight = Math.min(height, workArea.height)
+	return {
+		x: workArea.x + Math.round((workArea.width - clampedWidth) / 2),
+		y: workArea.y + Math.round((workArea.height - clampedHeight) / 2),
+		width: clampedWidth,
+		height: clampedHeight,
+		maximized,
+	}
+}

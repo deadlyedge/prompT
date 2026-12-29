@@ -1,8 +1,10 @@
 # 开发计划 PLAN.md
 
+> **已归档（2026-12-29）**：阶段 8–10 均已完成，本文档已移至 `documents/history/` 仅作追溯。当前待办见 `documents/TODOs.md`，行为规范见 `AGENTS.md`。
+
 配合 `AGENTS.md` 和 `README.md` 使用。冲突时以 AGENTS.md 为准。
 每个阶段完成后停下，等待人工验收再进入下一阶段。
-阶段 0–7 已完成，简要历史见 `PLAN-HISTORY.md`；本计划根据 `TODOs.md` 整理。
+阶段 0–7 已完成，简要历史见 `PLAN-HISTORY.md`；本计划根据 `documents/TODOs.md` 整理。
 
 ## 阶段总览
 

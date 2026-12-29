@@ -161,4 +161,29 @@ describe('metadata cache and display fields', () => {
 		expect(record).toBeNull()
 		expect(shouldSuggestSaveNode(record)).toBe(false)
 	})
+
+	test('hides groups without values but keeps missing fields in a shown group', () => {
+		const record: Record<string, unknown> = {
+			[EXIF_KEYS.make]: 'Canon',
+			[COMFY_KEYS.prompt]: 'a cat',
+		}
+
+		expect(
+			getDisplayFields(record, [
+				EXIF_KEYS.make,
+				EXIF_KEYS.model,
+				COMFY_KEYS.prompt,
+				COMFY_KEYS.negativePrompt,
+			]).map((field) => field.key),
+		).toEqual([
+			COMFY_KEYS.prompt,
+			COMFY_KEYS.negativePrompt,
+			EXIF_KEYS.make,
+			EXIF_KEYS.model,
+		])
+
+		expect(getDisplayFields(record, [EXIF_KEYS.software])).toEqual([])
+		expect(getDisplayFields(record, [COMFY_KEYS.negativePrompt])).toEqual([])
+		expect(getDisplayFields(record, [WORKFLOW_PARSE_KEY])).toEqual([])
+	})
 })

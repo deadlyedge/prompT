@@ -1,11 +1,13 @@
 # 代码审查与优化建议（2026-12-29）
 
+> **状态：已实施（2026-12-29）**。高/中优先级（#1–#13）全部完成；低优先级 #14、#15、#17 已实施，#15 的字号与键盘导航两项经确认按现状保留；#16 按产品意图确认为“整组无值则隐藏”。逐项结果见文末「实施状态」。本文档已归档至 `documents/history/`。
+
 - 审查基线：`main` @ `eda52ac`（add windows explorer follow feature and window bounds management）
 - 审查范围：`src/`、`src-tauri/src/`、`scripts/`、`tests/`、`src-tauri/{Cargo.toml,tauri.conf.json,capabilities}`、`.github/workflows/release.yml`、`documents/`
 - 验证方式：通读代码 + 本地执行 `bun run check`（Biome lint、`tsc --noEmit`、`bun test` 83 个用例全部通过）
 - 本次只做审查与建议，**未改动业务代码**。
 
-> 说明：`documents/CODE-REVIEW.md` 里的大部分条目在本轮已经落地（hooks 拆分、元数据按字节缓存、PNG chunk 缓存、滚轮节流、严格 CSP、目录拖入校验、测试与 CI `check`、字号/对比度修复等）。本文只针对**当前代码**重新审查，不重复已解决的问题。
+> 说明：`documents/history/CODE-REVIEW.md` 里的大部分条目在本轮已经落地（hooks 拆分、元数据按字节缓存、PNG chunk 缓存、滚轮节流、严格 CSP、目录拖入校验、测试与 CI `check`、字号/对比度修复等）。本文只针对**当前代码**重新审查，不重复已解决的问题。
 
 ## 总体评价
 
@@ -369,7 +371,7 @@ hooks 里改成 `alwaysOnTopSetting.load()` / `alwaysOnTopSetting.save(checked)`
 
 ### 13. 文档与 TODO 未同步
 
-- `AGENTS.md` 的目录结构里 `src/lib/` 没有列出 `version.ts`（日历版本计算与 SemVer 归一化）和 `release.ts`（GitHub 远端/标签解析），而 `scripts/release.ts`、`scripts/next-version.ts` 都依赖它们；`documents/` 目录（`README.zh-CN.md`、`PLAN.md`、`CODE-REVIEW.md`、`TODOs.md`、本文件）也未在结构中体现。
+- `AGENTS.md` 的目录结构里 `src/lib/` 没有列出 `version.ts`（日历版本计算与 SemVer 归一化）和 `release.ts`（GitHub 远端/标签解析），而 `scripts/release.ts`、`scripts/next-version.ts` 都依赖它们；`documents/` 目录（`README.zh-CN.md`、`TODOs.md`、本文件；计划/审查文档现归档于 `documents/history/`）也未在结构中体现。
 - `documents/TODOs.md:3` 的 "添加设置：退出时保存窗口位置和size" 已由 `useWindowBounds` + `Remember window position and size` 实现，建议标记完成或移除，避免误导。
 - `AGENTS.md` 的 Windows Explorer follow 一节可以顺便核对与当前实现一致（例如 `open()` 失败时的行为）。
 
@@ -448,6 +450,19 @@ bun run check
 - tsc --noEmit: 通过
 - bun test: 83 pass, 0 fail（15 个测试文件，241 个 expect）
 ```
+
+---
+
+## 实施状态（2026-12-29）
+
+| 项 | 状态 | 说明 |
+| --- | --- | --- |
+| #1–#13（高/中） | 已实施 | 全部落地：follow 轮询自愈 + `follow-error` 失败回滚、Open with 去重、workflow/parameters 缓存与 `structuredClone`、异步 `path_is_file`、CI Rust 检查、文件夹重载/聚焦节流、缓存字节上限、`guards.ts`、props 合并、常量拆分与派生、设置工厂、文档同步 |
+| #14 Rust 细节 | 已实施 | 参数改用 `OsString`（不再丢弃非 UTF-8 路径）、`to_string_lossy` 存路径、动态 fs scope 切换时 `forbid_directory` 旧的目录、`Ordering` 改用 Release/Acquire、移除未用 Cargo feature（`Win32_Graphics_Gdi`、`Win32_System_Ole`）。「固定 500ms 轮询」保留：跟随运行时应用窗口本就失焦，按焦点降频会削弱功能 |
+| #15 UX / 可访问性 | 已实施（两项按确认保留） | 已加 `aria-label`（元数据行、badge、文件名/路径/workflow 行、About 行、Arke 链接）、`File not found` 文案、主窗口 `visible: false` + 恢复后 `show()`（Rust 3 秒兜底）、首次最大化保存改用主屏 workArea 居中默认尺寸。**8px 字号与键盘导航抢占为有意设计，不改** |
+| #16 规范与实现 | 已确认：整组隐藏 | 产品意图为“所选组全部无值则隐藏”；更新 `AGENTS.md` 表述并补测试锁定行为，不修改 `getDisplayFields` |
+| #17 边界细节 | 已实施 | 空文本块不再占位后续非空同名块（并补测试）；版本号收集统一到 `scripts/releaseVersions.ts`，`release.ts` 与 `next-version.ts` 共用（支持 `GITHUB_TOKEN`/`GH_TOKEN` 与离线回退） |
+
 
 
 

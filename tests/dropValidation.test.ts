@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { FEEDBACK_UNSUPPORTED_FILE_TYPE } from '../src/constants'
+import {
+	FEEDBACK_FILE_NOT_FOUND,
+	FEEDBACK_UNSUPPORTED_FILE_TYPE,
+} from '../src/constants'
 import { validateDroppedPath } from '../src/lib/dropValidation'
 
 describe('validateDroppedPath', () => {
@@ -26,7 +29,7 @@ describe('validateDroppedPath', () => {
 			await validateDroppedPath('C:/tmp/album.png', async () => false),
 		).toEqual({
 			ok: false,
-			message: FEEDBACK_UNSUPPORTED_FILE_TYPE,
+			message: FEEDBACK_FILE_NOT_FOUND,
 		})
 	})
 
@@ -37,7 +40,7 @@ describe('validateDroppedPath', () => {
 			}),
 		).toEqual({
 			ok: false,
-			message: FEEDBACK_UNSUPPORTED_FILE_TYPE,
+			message: FEEDBACK_FILE_NOT_FOUND,
 		})
 	})
 

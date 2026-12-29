@@ -5,6 +5,10 @@ import {
 	APP_REPO_DISPLAY,
 	APP_REPO_URL,
 	APP_VERSION,
+	ARIA_COPY_PREFIX,
+	ARIA_OPEN_ARKE_REPO,
+	ARIA_OPEN_GITHUB,
+	ARIA_OPEN_RELEASES,
 	ARKE_REPO_DISPLAY,
 	ARKE_REPO_URL,
 	type MetadataFieldGroup,
@@ -107,6 +111,7 @@ export function FieldSettings({
 						type="button"
 						className="settings-link"
 						title={PANEL_OPEN_HINT}
+						aria-label={ARIA_OPEN_ARKE_REPO}
 						onClick={() => onOpenUrl(ARKE_REPO_URL)}
 					>
 						{ARKE_REPO_DISPLAY}
@@ -167,6 +172,7 @@ export function FieldSettings({
 						type="button"
 						className="metadata-row metadata-row-copyable"
 						title={PANEL_COPY_HINT}
+						aria-label={`${ARIA_COPY_PREFIX} ${SETTINGS_VERSION_LABEL}`}
 						onClick={() => onCopy(versionLabel)}
 					>
 						<span className="metadata-row-label">{SETTINGS_VERSION_LABEL}</span>
@@ -176,6 +182,7 @@ export function FieldSettings({
 						type="button"
 						className="metadata-row metadata-row-copyable"
 						title={PANEL_OPEN_HINT}
+						aria-label={ARIA_OPEN_GITHUB}
 						onClick={() => onOpenUrl(APP_REPO_URL)}
 					>
 						<span className="metadata-row-label">{SETTINGS_GITHUB_LABEL}</span>
@@ -185,6 +192,7 @@ export function FieldSettings({
 						type="button"
 						className="metadata-row metadata-row-copyable"
 						title={PANEL_OPEN_HINT}
+						aria-label={ARIA_OPEN_RELEASES}
 						onClick={() => onOpenUrl(APP_RELEASES_URL)}
 					>
 						<span className="metadata-row-label">

@@ -1,11 +1,8 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-import {
-	parseGithubRepo,
-	parseReleaseTags,
-	parseRemoteTagRefs,
-} from '../src/lib/release'
+import { parseGithubRepo, parseRemoteTagRefs } from '../src/lib/release'
 import { nextCalendarVersion, normalizeVersion } from '../src/lib/version'
+import { fetchGithubReleaseTags } from './releaseVersions'
 import { setAppVersion } from './set-version'
 
 const VERSION_FILES = [
@@ -94,34 +91,6 @@ function readCurrentVersion(): string | null {
 	}
 }
 
-async function fetchReleaseTags(repoSlug: string): Promise<string[]> {
-	const headers: Record<string, string> = {
-		Accept: 'application/vnd.github+json',
-		'User-Agent': 'promp-t-release',
-	}
-	const token = process.env.GITHUB_TOKEN
-	if (token) headers.Authorization = `Bearer ${token}`
-	try {
-		const response = await fetch(
-			`https://api.github.com/repos/${repoSlug}/releases?per_page=100`,
-			{ headers },
-		)
-		if (!response.ok) {
-			console.warn(
-				`Could not load GitHub releases (${response.status}); using remote tags only.`,
-			)
-			return []
-		}
-		return parseReleaseTags(await response.json())
-	} catch (error) {
-		const message = error instanceof Error ? error.message : String(error)
-		console.warn(
-			`Could not load GitHub releases: ${message}; using remote tags only.`,
-		)
-		return []
-	}
-}
-
 async function release(options: ReleaseOptions): Promise<void> {
 	if (options.help) {
 		printHelp()
@@ -167,7 +136,8 @@ async function release(options: ReleaseOptions): Promise<void> {
 	const remoteTags = parseRemoteTagRefs(
 		git(['ls-remote', '--tags', '--refs', 'origin']),
 	)
-	const releaseTags = repoSlug === null ? [] : await fetchReleaseTags(repoSlug)
+	const releaseTags =
+		repoSlug === null ? [] : await fetchGithubReleaseTags(repoSlug)
 	const currentVersion = readCurrentVersion()
 	const versions = [
 		...new Set([

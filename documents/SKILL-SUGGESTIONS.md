@@ -1,6 +1,6 @@
 # skill 使用建议（promp-t）
 
-> 配套 `AGENTS.md`、`documents/PLAN.md`、`documents/OPTIMIZATION-REVIEW.md` 使用。
+> 配套 `AGENTS.md` 与 `documents/history/` 下的历史计划/审查文档使用。
 > 目的：把本地可用的 engineering skills 和 promp-t 的日常任务对应起来，避免"有 skill 但想不到用、或用了不对口的 skill"。
 
 ## 1. 当前可用的 skill 盘点
@@ -38,7 +38,7 @@
 - `scaffold-exercises`、`teach`：非教学仓库。
 - `perfect-docs`：promp-t 没有文档站点，只有 `README.md` 与 `documents/`。
 - `loop-me`：属于"在这个 workspace 里反复打磨 spec"的流程，单个小功能不需要。
-- `wayfinder`：面向"一次装不下的大型工作"的决策地图；promp-t 当前用 `PLAN.md` 阶段表就够。
+- `wayfinder`：面向"一次装不下的大型工作"的决策地图；promp-t 当前用 `documents/history/PLAN.md` 的阶段表就够。
 - `migrate-to-shoehorn`：`tests/` 里 `as` 断言没到需要迁移的规模（`src/lib/release.ts`、`scripts/*.ts` 有少量 `as Record<string, unknown>`），想统一测试类型时再考虑。
 - `wait-what`：只在对话中表达没讲清楚时用。
 
@@ -51,7 +51,7 @@
 | `follow-troubleshoot` | Follow Arke / Follow Windows Explorer 不生效时的排查顺序：前台窗口类（`ArkeWindow` / `CabinetWClass`）、Arke 是否以管理员运行（`WM_COPYDATA` 被拦截）、Explorer COM 是否可达、Rust 线程是否启动失败、手动实机测试 `cargo test --manifest-path src-tauri/Cargo.toml --lib -- --ignored`、事件名 `arke-selection` / `windows-explorer-selection` 是否被前端收到 | skill（含 checklist + 命令 + 常见原因） |
 | `manual-acceptance` | `AGENTS.md` 验收项中必须人工确认的部分：Windows Explorer 多标签切换、虚拟位置/压缩包、detached monitor 恢复、最大化后取消最大化、无签名安装提示 | 一页清单文档，`wizard` 生成交互版（Windows 下用 Git Bash） |
 | `comfy-fixture` | 给 `tests/png.ts` 的 `buildTestPng` 增量扩展：新增 `iTXt` / 空值 `tEXt` / 大 workflow（MB 级）夹具的生成方式，以及 `data/` 样本名 | 文档；若频繁加夹具再升级 |
-| `perf-baseline` | 度量 workflow JSON 解析次数与耗时（对应 `OPTIMIZATION-REVIEW.md` #3），以及峰值内存占用 | 一个 `scripts/` 下的 bun 微基准 + 文档说明如何对比改前改后 |
+| `perf-baseline` | 度量 workflow JSON 解析次数与耗时（对应 `documents/history/OPTIMIZATION-REVIEW.md` #3），以及峰值内存占用 | 一个 `scripts/` 下的 bun 微基准 + 文档说明如何对比改前改后 |
 | `release-runbook` | `bun run release` 的完整链路：`next-version.ts` → `set-version.ts` → `release.ts` → tag → GitHub Actions（Windows exe + macOS DMG）；出问题时在哪一步回滚 | 文档即可（脚本已经自动化，skill 收益有限） |
 
 ## 4. 使用时的注意事项（结合 2026-12-29 的 code-review）
@@ -61,10 +61,10 @@
    - Spec：用 `AGENTS.md` 的 Key design + Acceptance criteria（本次复查即如此）；
    - 更规范的做法是先跑 `/setup-matt-pocock-skills` 配置 tracker，或把功能需求持续写进 `documents/`，让 `to-spec` 有地方落。
 2. **`code-review` 的技能说明要求并行子代理**；当前 IDE 环境没有子代理派生工具，实际执行时由同一会话分别按 Standards / Spec 两轴审同一份 diff，结论里注明了这一点。
-3. **skill 产出要落到 `documents/`**。项目惯例：计划/审查/历史都为中文 Markdown（`PLAN.md`、`PLAN-HISTORY.md`、`CODE-REVIEW.md`、`OPTIMIZATION-REVIEW.md`、本文件）；`README.md`、`documents/README.zh-CN.md`、`AGENTS.md` 随功能同步。
+3. **skill 产出要落到 `documents/`**。项目惯例：计划/审查/历史都为中文 Markdown；已实施完毕的计划与审查文档归档到 `documents/history/`（`PLAN.md`、`PLAN-HISTORY.md`、`CODE-REVIEW.md`、`OPTIMIZATION-REVIEW.md`），当前待办留在 `documents/TODOs.md`；`README.md`、`documents/README.zh-CN.md`、`AGENTS.md` 随功能同步。
 4. **遵守 `AGENTS.md` 的 Non-goals**。用 `implement` / `prototype` / `improve-codebase-architecture` 时最容易越界（加依赖、加路由/状态库、加设置文件、加未要求的 UI）。每次改动前先对照"Non-goals (do not implement)"和"Code conventions"（英文 UI 文案、`localStorage`、不要 `any`、`bun add/remove`）。
 5. **Windows 环境**：命令走 pwsh；`wizard` 生成的是 bash 脚本，需要 Git Bash 或 WSL；Rust 侧带 `cfg(windows)` 的测试和 COM 行为只能在 Windows 上验证。
-6. **审查/优化文档的优先级要跟代码同步**：例如 `OPTIMIZATION-REVIEW.md` 里 #1（Follow 轮询线程启动失败后无法恢复）和 #2（`useOpenWith` 去重）还没修，下一轮 `code-review` 若固定点覆盖到这些文件会再次出现同类问题，属于预期行为，不是重复劳动。
+6. **审查/优化文档的优先级要跟代码同步**：`documents/history/OPTIMIZATION-REVIEW.md` 的 #1（Follow 轮询线程启动失败后无法恢复）和 #2（`useOpenWith` 去重）已在 2026-12-29 实施；下一轮 `code-review` 若固定点覆盖到旧提交，仍可能看到旧问题，属于预期行为，不是重复劳动。
 
 ## 5. 一句话映射
 

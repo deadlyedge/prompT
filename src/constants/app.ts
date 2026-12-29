@@ -15,6 +15,10 @@ export const ARKE_SELECTION_EVENT = 'arke-selection'
 export const WINDOWS_EXPLORER_SELECTION_EVENT = 'windows-explorer-selection'
 export const FOLLOW_ERROR_EVENT = 'follow-error'
 
+// Mirrors the main window size in src-tauri/tauri.conf.json.
+export const DEFAULT_WINDOW_WIDTH = 800
+export const DEFAULT_WINDOW_HEIGHT = 600
+
 // Timing and cache limits
 export const FEEDBACK_DURATION_MS = 5000
 export const FOLDER_WATCH_DELAY_MS = 300

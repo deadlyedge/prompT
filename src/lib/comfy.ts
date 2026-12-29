@@ -172,7 +172,9 @@ function parsePngTextChunks(bytes: Uint8Array): PngTextChunks | null {
 					keyword === PNG_TEXT_KEY_PROMPT ||
 					keyword === PNG_TEXT_KEY_WORKFLOW
 				) {
-					if (chunks[keyword] === null) {
+					// An empty placeholder chunk must not hide a later non-empty one.
+					const existing = chunks[keyword]
+					if (existing === null || existing === '') {
 						chunks[keyword] =
 							type === PNG_CHUNK_TEXT
 								? normalizeChunkText(decodeText(chunk.subarray(separator + 1)))

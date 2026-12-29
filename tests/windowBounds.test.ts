@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test'
-import { isVisibleOnDisplays, parseWindowBounds } from '../src/lib/windowBounds'
+import {
+	centeredWindowBounds,
+	isVisibleOnDisplays,
+	parseWindowBounds,
+} from '../src/lib/windowBounds'
 
 describe('window bounds parsing', () => {
 	test('parses a saved rectangle and maximized flag', () => {
@@ -49,5 +53,29 @@ describe('window bounds monitor visibility', () => {
 				primary,
 			]),
 		).toBe(false)
+	})
+})
+
+describe('centered window bounds', () => {
+	test('centers the default size inside the work area', () => {
+		expect(
+			centeredWindowBounds(
+				{ x: 0, y: 0, width: 1920, height: 1040 },
+				800,
+				600,
+				true,
+			),
+		).toEqual({ x: 560, y: 220, width: 800, height: 600, maximized: true })
+	})
+
+	test('clamps the size to a small work area and respects its offset', () => {
+		expect(
+			centeredWindowBounds(
+				{ x: 100, y: 50, width: 640, height: 480 },
+				800,
+				600,
+				false,
+			),
+		).toEqual({ x: 100, y: 50, width: 640, height: 480, maximized: false })
 	})
 })

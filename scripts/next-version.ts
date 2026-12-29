@@ -1,32 +1,14 @@
-import { execFileSync } from 'node:child_process'
 import { nextCalendarVersion } from '../src/lib/version'
+import {
+	fetchGithubReleaseTags,
+	readGitTags,
+	readOriginRepoSlug,
+} from './releaseVersions'
 
-function readLines(command: string, args: string[]): string[] {
-	try {
-		return execFileSync(command, args, {
-			encoding: 'utf8',
-			stdio: ['ignore', 'pipe', 'ignore'],
-		})
-			.split(/\r?\n/)
-			.map((line) => line.trim())
-			.filter((line) => line !== '')
-	} catch {
-		return []
-	}
-}
-
-const versions = [
-	...readLines('git', ['tag', '-l', 'v*']),
-	...readLines('gh', [
-		'release',
-		'list',
-		'--limit',
-		'100',
-		'--json',
-		'tagName',
-		'--jq',
-		'.[].tagName',
-	]),
-]
+// Shares the version sources with scripts/release.ts: origin tags with a
+// local-tag fallback, plus GitHub release tags when the API is reachable.
+const gitTags = readGitTags()
+const releaseTags = await fetchGithubReleaseTags(readOriginRepoSlug())
+const versions = [...new Set([...gitTags, ...releaseTags])]
 
 console.log(nextCalendarVersion(new Date(), versions))
