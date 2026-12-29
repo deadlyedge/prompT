@@ -9,6 +9,8 @@ export const APP_REPO_DISPLAY = 'github.com/deadlyedge/prompT'
 export const APP_RELEASES_URL = `${APP_REPO_URL}/releases/latest`
 export const APP_RELEASES_DISPLAY =
 	'github.com/deadlyedge/prompT/releases/latest'
+export const ARKE_REPO_URL = 'https://github.com/Koimsurai/Arke'
+export const ARKE_REPO_DISPLAY = 'github.com/Koimsurai/Arke'
 export const FEEDBACK_DURATION_MS = 5000
 export const FOLDER_WATCH_DELAY_MS = 300
 export const IMAGE_CACHE_LIMIT = 3
@@ -27,6 +29,7 @@ export const WORKFLOW_DEFAULT_MIGRATION_KEY = 'promp-t:fields-workflow-default'
 export const GENERATION_PARAMS_MIGRATION_KEY =
 	'promp-t:fields-generation-params'
 export const ALWAYS_ON_TOP_STORAGE_KEY = 'promp-t:always-on-top'
+export const FOLLOW_ARKE_STORAGE_KEY = 'promp-t:follow-arke'
 export const STORAGE_FLAG_TRUE = '1'
 export const STORAGE_FLAG_FALSE = '0'
 
@@ -411,6 +414,9 @@ export const PANEL_WORKFLOW_ROW_LABEL = 'Workflow + Prompt'
 export const PANEL_WORKFLOW_ROW_VALUE = 'Copy ComfyUI workflow'
 export const SETTINGS_TITLE = 'Settings'
 export const SETTINGS_ALWAYS_ON_TOP_LABEL = 'Always on top'
+export const SETTINGS_FOLLOW_ARKE_LABEL = 'Follow Arke'
+export const SETTINGS_FOLLOW_ARKE_HINT =
+	'Updates the image as you select files in Arke, a fast file manager for Windows.'
 export const SETTINGS_FIELDS_TITLE = 'Fields'
 export const SETTINGS_ABOUT_TITLE = 'About'
 export const SETTINGS_VERSION_LABEL = 'Version'

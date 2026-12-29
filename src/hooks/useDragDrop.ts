@@ -1,33 +1,18 @@
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { useEffect } from 'react'
-import { FEEDBACK_KIND_ERROR } from '../constants'
-import { validateDroppedPath } from '../lib/dropValidation'
-import { isFilePath } from '../lib/files'
-import type { ShowFeedback } from './useFeedback'
+import type { OpenPath } from './useOpenPath'
 
-export function useDragDrop(
-	selectDroppedFile: (path: string) => Promise<void>,
-	showFeedback: ShowFeedback,
-): void {
+export function useDragDrop(openPath: OpenPath): void {
 	useEffect(() => {
 		let disposed = false
 		let unlisten: (() => void) | undefined
-
-		const handleDrop = async (path: string) => {
-			const result = await validateDroppedPath(path, isFilePath)
-			if (!result.ok) {
-				showFeedback(FEEDBACK_KIND_ERROR, result.message)
-				return
-			}
-			await selectDroppedFile(result.path)
-		}
 
 		const setup = async () => {
 			const off = await getCurrentWebview().onDragDropEvent((event) => {
 				if (event.payload.type !== 'drop') return
 				const path = event.payload.paths[0]
 				if (!path) return
-				void handleDrop(path)
+				void openPath(path)
 			})
 			if (disposed) {
 				off()
@@ -44,5 +29,5 @@ export function useDragDrop(
 			disposed = true
 			unlisten?.()
 		}
-	}, [selectDroppedFile, showFeedback])
+	}, [openPath])
 }

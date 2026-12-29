@@ -49,7 +49,8 @@ promp-t is a focused desktop companion for:
 - **EXIF viewer** — check camera, lens, exposure, date, GPS, and software fields.
 - **Prompt copy helper** — click any metadata field, filename, or folder path to copy it.
 - **Workflow copy helper** — copy the stored workflow with `parameters` prompts injected as a plain-text Note node, ready to paste into ComfyUI (shown only for PNGs with a UI workflow).
-- **Settings & always on top** — choose visible fields and keep the window on top; both persist locally.
+- **Arke integration & open with** — open an image from a file path argument, reuse the running window on later launches, and follow the image selected in [Arke](https://github.com/Koimsurai/Arke), a fast keyboard-friendly file manager for Windows.
+- **Settings, always on top & Follow Arke** — choose visible fields, keep the window on top, and turn Arke following on or off; all settings persist locally.
 
 ## Features
 
@@ -63,7 +64,7 @@ promp-t is a focused desktop companion for:
   - UTF-8 aware decoding (with Latin-1 fallback) for Chinese and other non-ASCII prompts.
 - If a PNG has workflow data but no saved `parameters`, the panel shows a hint recommending ComfyUI's `basic_data_handling/save_IMAGE_to_file` node instead of a wall of empty fields.
 - Steps, Sampler, Schedule Type, CFG Scale, Seed, and Size appear as compact wrapping mini badges below the prompt; clicking a badge copies its value. `Model`, `CLIP`, `VAE`, and `LoRA` remain standard rows, with multiple CLIP or LoRA values on separate lines.
-- **Settings** section contains the `Always on top` switch and field toggles grouped into `Parameter` (`Prompt`, `Negative Prompt`, `Generation Parameters`), `Workflow`, and `General` with divider lines; `Generation Parameters` controls Steps, Sampler, Schedule Type, CFG Scale, Seed, Size, Model, CLIP, VAE, and LoRA together, and legacy per-parameter selections migrate automatically. It is expanded in the empty state and collapsed by default after an image is loaded. Settings persist in `localStorage`.
+- **Settings** section contains the `Always on top` switch, the `Follow Arke` checkbox with a short hint and an Arke repository link, and field toggles grouped into `Parameter` (`Prompt`, `Negative Prompt`, `Generation Parameters`), `Workflow`, and `General` with divider lines; `Generation Parameters` controls Steps, Sampler, Schedule Type, CFG Scale, Seed, Size, Model, CLIP, VAE, and LoRA together, and legacy per-parameter selections migrate automatically. It is expanded in the empty state and collapsed by default after an image is loaded. Settings persist in `localStorage`.
 - The Settings **About** section shows the app version, GitHub repository URL, and latest release URL; clicking the version copies it, while GitHub and latest release open in the default browser.
 
 ### Empty state, feedback and settings
@@ -73,6 +74,7 @@ promp-t is a focused desktop companion for:
 - Transient feedback appears as a single badge at the top-center of the window for 5 seconds: unsupported file drops (no folder scan or switch), copy results (`Copied` / `Failed`), Always on top failures, and link-open failures (`Failed to open link`).
 - File-read failures remain inline in the panel (`Failed to read file: ...`).
 - **Always on top** toggles whether the window stays above other windows and is restored from `localStorage` on launch.
+- **Follow Arke** updates the image as you select files in Arke, a fast file manager for Windows; it is restored from `localStorage` on launch and its hint links to the Arke repository.
 
 ### Copy workflow + prompt
 
@@ -92,12 +94,22 @@ promp-t is a focused desktop companion for:
 - Folder watch: adding, deleting, or renaming images in the open folder refreshes the list automatically. The current image stays selected when possible; if it was deleted, the next image is selected (or the previous one at the end).
 - Responsive narrow layout: below 640px the metadata panel becomes a translucent overlay on the right while the preview fills the window and stays left-aligned.
 
+### Arke integration and open with
+
+- Launch promp-t with an image path as an argument (for example from a file manager's **Open with**) to open it directly. Starting it again while it is running hands the path to the existing window instead of opening a second window.
+- [Arke](https://github.com/Koimsurai/Arke) is a fast keyboard-friendly file manager for Windows. promp-t reads Arke's selection through Arke's local JSON integration API.
+- Enable **Follow Arke** in **Settings** (below **Always on top**) to update the preview whenever you select an image in Arke; selecting a non-image keeps the current image. The hint links to the Arke repository.
+- Open the selected image in promp-t with a key press from Arke:
+  1. In Arke, open **Settings › Context menu › Custom commands** and add a command: name `promp-t`, command line `promp-t.exe {file}`. Use the full path to `promp-t.exe` when it is not on `PATH`; Arke quotes the path for you and shows the command only when a single item is selected.
+  2. In **Settings › Keyboard shortcuts**, scroll to the bottom and bind a shortcut to the `promp-t` custom command.
+  3. Select an image in Arke and press the shortcut: promp-t opens it in the existing window.
+
 ### Copy, formats and privacy
 
 - Click any metadata field (including generation parameter badges), filename, or directory path to copy it; a top-center `Copied` / `Failed` badge appears for 5 seconds.
 - Supported formats: JPG, PNG, WebP, HEIC, AVIF, TIFF (metadata and preview availability depend on the file and system codecs).
 - RAW images and videos are not supported.
-- Everything runs locally through Tauri's native filesystem, clipboard, and opener APIs. No telemetry, no network calls, no cloud sync; GitHub and release links open in your default browser.
+- Everything runs locally through Tauri's native filesystem, clipboard, and opener APIs. No telemetry, no network calls, no cloud sync; GitHub, release, and Arke links open in your default browser.
 - Small single-file executable; the Windows release is about 3.7 MiB.
 
 ## Metadata fields
@@ -121,7 +133,7 @@ Missing selected EXIF / Prompt / Workflow fields display `—`; missing generati
 
 1. Launch promp-t.
 2. Drag an image into the window.
-3. Read the metadata in the right panel; use **Settings** (expanded before dropping an image and collapsed by default after an image is loaded) to choose fields or enable **Always on top**.
+3. Read the metadata in the right panel; use **Settings** (expanded before dropping an image and collapsed by default after an image is loaded) to choose fields, enable **Always on top**, or enable **Follow Arke**.
 4. Use arrow keys or the mouse wheel to browse sibling images in the same folder.
 5. Click a metadata field, filename, or folder path to copy its value, or click **Workflow + Prompt** to copy a ComfyUI-ready workflow (shown only when the image has a UI workflow).
 
@@ -159,6 +171,9 @@ Workflow Parse lists the text input widgets actually stored in the PNG. Prompts 
 
 **How do I copy a workflow with the prompts into ComfyUI?**
 Click **Workflow + Prompt** below the Path row. promp-t copies the image's stored `workflow` JSON and, when the `parameters` chunk contains `Prompt` / `Negative Prompt`, adds them as a plain-text `Note` node. Paste (`Ctrl+V` / `Cmd+V`) into the ComfyUI canvas to load it. JPEGs and PNGs without a valid UI `workflow` chunk do not show the **Workflow + Prompt** row.
+
+**How do I follow my selection in Arke?**
+Enable **Follow Arke** in **Settings** and keep Arke open. Select images in Arke and promp-t updates its preview (Windows only). See [Arke integration and open with](#arke-integration-and-open-with) for binding a shortcut in Arke.
 
 **Does promp-t work offline? Is anything uploaded?**
 Yes, it works fully offline. promp-t reads dropped files through Tauri's native filesystem APIs; there is no telemetry, no network access, and no cloud sync.
@@ -263,7 +278,7 @@ src/
     DropZone.tsx       Empty-state brand panel (logo, name, tagline)
     Preview.tsx        Image preview
     MetadataPanel.tsx  Always-visible panel: drop hint, metadata, Settings, file info, workflow copy
-    FieldSettings.tsx  Collapsible Settings/Fields checkbox groups and About info
+    FieldSettings.tsx  Collapsible Settings/Fields checkbox groups, Follow Arke hint, and About info
     FileInfoRows.tsx   Filename, Path, and Workflow + Prompt copy rows
     FeedbackBadge.tsx  Top-center 5-second feedback badge
   hooks/
@@ -275,6 +290,9 @@ src/
     useImagePrefetch.ts  Prefetch previous/next sibling images
     useDragDrop.ts     Drag-drop registration and path validation
     useKeyboardNavigation.ts  Global arrow-key navigation
+    useOpenPath.ts     Shared validation and selection for OS-provided paths
+    useOpenWith.ts     Command line paths (startup and second launch)
+    useArkeFollow.ts   Follow Arke setting, selection events, and persistence
   lib/
     files.ts           Sibling listing, path/extension matching, natural sort, listing reconciliation
     exif.ts            Standard EXIF parsing
@@ -285,7 +303,7 @@ src/
     workflowCopy.ts    Workflow copy payload builder (plain-text Note injection)
     metadata.ts        EXIF + ComfyUI metadata orchestration and display fields
     fields.ts          Field selection persistence in localStorage
-    settings.ts        Always-on-top persistence in localStorage
+    settings.ts        Always-on-top and Follow Arke persistence in localStorage
     clipboard.ts       Clipboard write wrapper
     imageCache.ts      Prefetch/LRU cache for sibling image bytes and metadata warmup
     opener.ts          External URL opener wrapper
@@ -294,9 +312,10 @@ src/
     version.ts         Calendar version computation and SemVer normalization
     release.ts         GitHub remote and release tag parsing for the release script
 tests/
-  *.test.ts            Bun tests for parsing, metadata cache, workflow copy, and path helpers
+  *.test.ts            Bun tests for parsing, metadata cache, workflow copy, paths, settings, and drop validation
 src-tauri/
-  src/lib.rs           Plugin registration, dropped-path type check, and dropped-directory scope extension
+  src/lib.rs           Plugin registration, open path and single-instance handoff, fs scope extension
+  src/arke.rs          Arke integration: state polling and selection parsing
   capabilities/default.json
   tauri.conf.json
   tauri.macos.conf.json  macOS app + DMG bundle target
@@ -306,9 +325,10 @@ src-tauri/
 
 - EXIF/ComfyUI parsing stays on the frontend (`exifr` + in-house PNG/workflow parsers), so no exiftool binary or backend service is bundled.
 - Tauri native drag-and-drop and filesystem APIs provide real paths for sibling navigation; previews use Blob URLs, avoiding asset protocol setup.
-- Field selection and Always on top live in `localStorage`, keeping the app single-file and avoiding file-write permissions.
+- Field selection, Always on top, and Follow Arke live in `localStorage`, keeping the app single-file and avoiding file-write permissions.
 - Clipboard writes use the official Tauri clipboard plugin for consistent behavior across WebViews.
-- External GitHub/release links open in the default browser through the official opener plugin with a narrow URL allowlist.
+- External GitHub, release, and Arke links open in the default browser through the official opener plugin with a narrow URL allowlist.
+- Arke has no plugin system, so Follow Arke polls Arke's local `--api` state every 500 ms while the option is on, and finds the running Arke executable from its `ArkeWindow` window class so installed and portable copies work without PATH setup. A single-instance plugin hands later launches to the existing window.
 - Workflow copy is built in memory from PNG chunks and injects only a plain-text `Note` node; the image is never modified.
 - Folder changes use Tauri watch with a focus-refresh fallback; unsupported drops use the transient badge while file-read failures stay inline.
 - Editing, galleries, RAW/video, and online features are intentionally omitted to keep the app small and fast.
@@ -322,6 +342,7 @@ src-tauri/
 - Model info requires the PNG API `prompt` chunk; images without it do not show Model / CLIP / VAE / LoRA values.
 - `Workflow + Prompt` requires the PNG UI `workflow` chunk; images with only the API `prompt` chunk hide the copy row.
 - Always on top depends on the OS window manager; some Wayland compositors may ignore it.
+- Follow Arke works on Windows only and needs a running [Arke](https://github.com/Koimsurai/Arke); selections that are not supported images are ignored.
 - Some platforms or apps strip metadata when sharing or compressing images; the panel then shows `No metadata`.
 - GitHub Release downloads are unsigned (macOS ad-hoc signed, not notarized), so Gatekeeper / SmartScreen warns on first launch; see [Download warnings](#download-warnings-macos--windows) for how to allow them.
 

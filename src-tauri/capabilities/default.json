@@ -12,7 +12,8 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         { "url": "https://github.com/deadlyedge/prompT" },
-        { "url": "https://github.com/deadlyedge/prompT/releases/latest" }
+        { "url": "https://github.com/deadlyedge/prompT/releases/latest" },
+        { "url": "https://github.com/Koimsurai/Arke" }
       ]
     },
     "fs:allow-read-file",

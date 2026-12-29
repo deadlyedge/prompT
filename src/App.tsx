@@ -9,12 +9,15 @@ import {
 	PREVIEW_UNAVAILABLE_TEXT,
 } from './constants'
 import { useAlwaysOnTop } from './hooks/useAlwaysOnTop'
+import { useArkeFollow } from './hooks/useArkeFollow'
 import { useDragDrop } from './hooks/useDragDrop'
 import { useFeedback } from './hooks/useFeedback'
 import { useFolderListing } from './hooks/useFolderListing'
 import { useImageLoader } from './hooks/useImageLoader'
 import { useImagePrefetch } from './hooks/useImagePrefetch'
 import { useKeyboardNavigation } from './hooks/useKeyboardNavigation'
+import { useOpenPath } from './hooks/useOpenPath'
+import { useOpenWith } from './hooks/useOpenWith'
 import { useSelectedFields } from './hooks/useSelectedFields'
 import { basename } from './lib/files'
 import { getDisplayFields, shouldSuggestSaveNode } from './lib/metadata'
@@ -32,6 +35,8 @@ function App() {
 		navigate,
 		selectDroppedFile,
 	} = useFolderListing()
+	const openPath = useOpenPath(selectDroppedFile, showFeedback)
+	const { followArke, handleToggleFollowArke } = useArkeFollow(openPath)
 	const {
 		filePath,
 		previewUrl,
@@ -43,7 +48,8 @@ function App() {
 	} = useImageLoader(currentPath)
 
 	useImagePrefetch(currentPath, previousPath, nextPath)
-	useDragDrop(selectDroppedFile, showFeedback)
+	useDragDrop(openPath)
+	useOpenWith(openPath)
 	useKeyboardNavigation(navigate)
 	const handlePreviewWheel = useWheelNavigation(navigate)
 
@@ -72,6 +78,8 @@ function App() {
 				onToggleField={handleToggleField}
 				alwaysOnTop={alwaysOnTop}
 				onToggleAlwaysOnTop={handleToggleAlwaysOnTop}
+				followArke={followArke}
+				onToggleFollowArke={handleToggleFollowArke}
 				onNavigate={navigate}
 				onFeedback={showFeedback}
 				filePath={filePath}

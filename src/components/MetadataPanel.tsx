@@ -113,6 +113,8 @@ interface MetadataPanelProps {
 	onToggleField: (key: string, checked: boolean) => void
 	alwaysOnTop: boolean
 	onToggleAlwaysOnTop: (checked: boolean) => void
+	followArke: boolean
+	onToggleFollowArke: (checked: boolean) => void
 	onNavigate: (delta: number) => void
 	onFeedback: (kind: FeedbackKind, text: string) => void
 	filePath: string | null
@@ -131,6 +133,8 @@ export function MetadataPanel({
 	onToggleField,
 	alwaysOnTop,
 	onToggleAlwaysOnTop,
+	followArke,
+	onToggleFollowArke,
 	onNavigate,
 	onFeedback,
 	filePath,
@@ -278,6 +282,8 @@ export function MetadataPanel({
 					selectedKeys={selectedKeys}
 					alwaysOnTop={alwaysOnTop}
 					onToggleAlwaysOnTop={onToggleAlwaysOnTop}
+					followArke={followArke}
+					onToggleFollowArke={onToggleFollowArke}
 					onToggleField={onToggleField}
 					onCopy={handleCopy}
 					onOpenUrl={handleOpenUrl}

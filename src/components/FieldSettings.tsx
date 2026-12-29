@@ -5,12 +5,16 @@ import {
 	APP_REPO_DISPLAY,
 	APP_REPO_URL,
 	APP_VERSION,
+	ARKE_REPO_DISPLAY,
+	ARKE_REPO_URL,
 	type MetadataFieldGroup,
 	PANEL_COPY_HINT,
 	PANEL_OPEN_HINT,
 	SETTINGS_ABOUT_TITLE,
 	SETTINGS_ALWAYS_ON_TOP_LABEL,
 	SETTINGS_FIELDS_TITLE,
+	SETTINGS_FOLLOW_ARKE_HINT,
+	SETTINGS_FOLLOW_ARKE_LABEL,
 	SETTINGS_GITHUB_LABEL,
 	SETTINGS_RELEASES_LABEL,
 	SETTINGS_TITLE,
@@ -23,6 +27,8 @@ interface FieldSettingsProps {
 	selectedKeys: readonly string[]
 	alwaysOnTop: boolean
 	onToggleAlwaysOnTop: (checked: boolean) => void
+	followArke: boolean
+	onToggleFollowArke: (checked: boolean) => void
 	onToggleField: (key: string, checked: boolean) => void
 	onCopy: (value: string) => void
 	onOpenUrl: (url: string) => void
@@ -34,6 +40,8 @@ export function FieldSettings({
 	selectedKeys,
 	alwaysOnTop,
 	onToggleAlwaysOnTop,
+	followArke,
+	onToggleFollowArke,
 	onToggleField,
 	onCopy,
 	onOpenUrl,
@@ -64,6 +72,27 @@ export function FieldSettings({
 					/>
 					<span>{SETTINGS_ALWAYS_ON_TOP_LABEL}</span>
 				</label>
+				<label className="field-option">
+					<input
+						type="checkbox"
+						checked={followArke}
+						onChange={(event) =>
+							onToggleFollowArke(event.currentTarget.checked)
+						}
+					/>
+					<span>{SETTINGS_FOLLOW_ARKE_LABEL}</span>
+				</label>
+				<p className="settings-hint">
+					{SETTINGS_FOLLOW_ARKE_HINT}{' '}
+					<button
+						type="button"
+						className="settings-link"
+						title={PANEL_OPEN_HINT}
+						onClick={() => onOpenUrl(ARKE_REPO_URL)}
+					>
+						{ARKE_REPO_DISPLAY}
+					</button>
+				</p>
 				<div className="settings-divider" />
 				<div className="settings-section-title">{SETTINGS_FIELDS_TITLE}</div>
 				{fieldGroups.map((group) => (

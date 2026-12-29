@@ -401,9 +401,34 @@ button.metadata-row:disabled {
 	margin: 0;
 }
 
+.settings-hint {
+	margin: 0;
+	padding-left: 21px;
+	font-size: 11px;
+	line-height: 1.4;
+	color: var(--muted);
+}
+
+.settings-link {
+	appearance: none;
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.settings-link:hover {
+	color: var(--text);
+}
+
 button.metadata-row:focus-visible,
 .param-badge:focus-visible,
 .field-settings-title:focus-visible,
+.settings-link:focus-visible,
 .field-option input:focus-visible {
 	outline: 2px solid var(--focus-ring);
 	outline-offset: 2px;

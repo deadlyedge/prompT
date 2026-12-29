@@ -8,9 +8,9 @@ A tiny local image metadata viewer (Tauri v2 + React + TypeScript) supporting st
 
 Core features:
 
-1. Drag in an image file to view its preview and selected metadata fields. Unsupported drops show a top-center error badge and do not scan that folder.
+1. Drag in an image file (or launch the app with a file path argument, e.g. a file manager "Open with") to view its preview and selected metadata fields. Unsupported drops show a top-center error badge and do not scan that folder. Launching again while the app is running reuses the existing window.
 2. Navigate between images in the same folder using arrow keys or the mouse wheel, in natural filename order.
-3. Choose which metadata fields to display in the always-visible Settings panel, and optionally toggle Always on top; settings are persisted locally.
+3. Choose which metadata fields to display in the always-visible Settings panel, optionally toggle Always on top, and enable Follow Arke to track the image selected in Arke (Windows file manager); settings are persisted locally.
 4. Click a metadata field, filename, or directory path to copy its value, use `Workflow + Prompt` to copy the workflow with prompts injected, or open GitHub/release links from Settings in the default browser.
 
 ## Non-goals (do not implement)
@@ -25,7 +25,7 @@ Core features:
 
 ## Tech stack
 
-- Tauri v2 (Rust side stays small: plugin registration, dropped-path type check command, and dynamic dropped-directory scope extension)
+- Tauri v2 (Rust side stays small: plugin registration, path type check and open path commands, single-instance handoff, dynamic dropped/opened directory scope extension, and the Arke state poller)
 - React 19 / TypeScript / Vite
 - Package manager and scripts: bun
 - Standard EXIF parsing: `exifr` (frontend, no exiftool)
@@ -33,6 +33,8 @@ Core features:
 - Filesystem: `@tauri-apps/plugin-fs`
 - Clipboard: `@tauri-apps/plugin-clipboard-manager`
 - External links: `@tauri-apps/plugin-opener` (scoped URL allowlist)
+- Single instance: `tauri-plugin-single-instance` (Rust only, no JS package)
+- Arke follow: Arke's integration API (`arke --api -`, JSON `state` reply) polled from Rust; `windows-sys` on Windows to find the running Arke executable via its `ArkeWindow` window class
 - Drag-and-drop: `getCurrentWebview().onDragDropEvent` (`@tauri-apps/api/webview`)
 - Window control: `getCurrentWindow().setAlwaysOnTop` (`@tauri-apps/api/window`)
 - Styling: plain CSS (single `App.css`)
@@ -58,7 +60,7 @@ src/
     workflowCopy.ts   Workflow copy payload builder (Note injection)
     metadata.ts   EXIF + ComfyUI metadata orchestration
     fields.ts     Field selection persistence in localStorage
-    settings.ts   Always-on-top setting persistence in localStorage
+    settings.ts   Always-on-top and Follow Arke setting persistence in localStorage
     clipboard.ts  Clipboard write wrapper
     opener.ts     External URL opener wrapper
     dropValidation.ts  Dropped-path validation (extension + real file check)
@@ -80,10 +82,14 @@ src/
     useImagePrefetch.ts  Prefetch previous/next sibling images
     useDragDrop.ts  Drag-drop registration and path validation
     useKeyboardNavigation.ts  Global arrow-key navigation
+    useOpenPath.ts  Shared validation and selection for OS-provided paths
+    useOpenWith.ts  Opens command line paths (startup and second launch)
+    useArkeFollow.ts  Follow Arke setting, selection events, and persistence
 tests/
-  *.test.ts     Bun tests for parsing, metadata cache, workflow copy, paths, and drop validation
+  *.test.ts     Bun tests for parsing, metadata cache, workflow copy, paths, settings, and drop validation
 src-tauri/
-  src/lib.rs
+  src/lib.rs    Plugin registration, fs scope, open path commands and events
+  src/arke.rs   Arke integration: state polling and selection parsing
   capabilities/default.json
   tauri.conf.json
   tauri.macos.conf.json  macOS app + DMG bundle target
@@ -97,6 +103,22 @@ src-tauri/
 - Do not use HTML5 `drop`, because it does not provide file paths needed for sibling navigation.
 - Keep window `dragDropEnabled` at its default `true` in `tauri.conf.json`.
 - Use only `paths[0]`; if it is not a supported image extension or is a directory, show the error feedback badge and do not list or watch that folder.
+
+### Open with (command line and single instance)
+
+- On startup read `std::env::args_os()` (skipping the executable); ignore arguments starting with `-`, resolve relative paths against the current directory, and keep the first one that is an existing file.
+- Allow that file's parent directory (non-recursive) on the fs scope, store the path in managed state, and expose it through the `initial_open_path` command.
+- Register `tauri-plugin-single-instance` first: a second launch hands its arguments and working directory to the running instance and exits. The running instance resolves the first existing file argument against that working directory, extends the fs scope, stores the path, emits `open-path`, and focuses its main window.
+- `useOpenWith` reads `initial_open_path` once on mount, listens for `open-path`, and skips consecutive duplicates (StrictMode and the stored state can repeat a path). Both paths reuse drag-drop validation and selection through `useOpenPath`.
+- No file associations and no macOS `RunEvent::Opened`.
+
+### Arke follow
+
+- Arke has no plugin system; its integration API is pull-only. The `Follow Arke` checkbox sits below `Always on top` with a short hint and a link to the Arke repository (opens in the default browser); it persists in `localStorage` under `promp-t:follow-arke`.
+- While `Follow Arke` is on, `useArkeFollow` calls `set_arke_watch`; Rust polls `arke --api -` with `{"v":1,"cmd":"state"}` every 500 ms and emits `arke-selection` when the selection of the active pane of the active tab of the active window changes.
+- Find the running Arke executable from its `ArkeWindow` window class (`windows-sys`, Windows only) so installed and portable copies work without PATH; fall back to `arke.exe` from PATH.
+- Allow the selection's parent directory on the fs scope before emitting. `useArkeFollow` ignores selections that are not supported images, so browsing non-images shows no feedback badge and keeps the current image.
+- Turning `Follow Arke` off stops the polling; only one selection change is emitted per change (re-selecting the same file does not reload).
 
 ### Sibling navigation
 
@@ -147,8 +169,8 @@ src-tauri/
 - The right panel is always rendered. The empty state shows only the drop instruction (`Drop an image here` + supported formats) and the expanded Settings section; Metadata title, save hint, Filename/Path, workflow copy row, and bottom position are hidden.
 - Below 640px the panel stays a right-side translucent overlay in both empty and loaded states.
 - The collapsible `Fields` section is renamed to `Settings` (UI label only). It is expanded in the empty state and collapsed by default after an image is loaded; the user can still toggle it.
-- Inside Settings, `Always on top` sits above a `Fields` heading. Field toggles are grouped as `Parameter`, `Workflow`, and `General` with divider lines.
-- Settings also includes an `About` section showing the app version, GitHub URL, and latest release URL; clicking the version row copies it, while the GitHub and latest release rows open in the default browser.
+- Inside Settings, `Always on top` and `Follow Arke` (with its hint and Arke repository link) sit above a `Fields` heading. Field toggles are grouped as `Parameter`, `Workflow`, and `General` with divider lines.
+- Settings also includes an `About` section showing the app version, GitHub URL, and latest release URL; clicking the version row copies it, while the GitHub and latest release rows open in the default browser (the Arke link in the `Follow Arke` hint does too).
 - Always on top uses `getCurrentWindow().setAlwaysOnTop` and persists in `localStorage` under `promp-t:always-on-top`; restore it on launch. On failure revert the checkbox and show an error badge.
 - Field selection keeps using `fields.ts` and `localStorage` key `promp-t:fields`. Do not write setting files to disk.
 
@@ -166,7 +188,7 @@ src-tauri/
 
 ### Permissions (Tauri v2 capabilities)
 
-- Enable `core:default`, `core:window:allow-set-title`, `core:window:allow-set-always-on-top`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`, and a scoped `opener:allow-open-url` limited to the app repository and latest release URLs.
+- Enable `core:default`, `core:window:allow-set-title`, `core:window:allow-set-always-on-top`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`, and a scoped `opener:allow-open-url` limited to the app repository, latest release, and Arke repository URLs.
 - Keep the static fs scope narrow; on drop, dynamically allow the dropped file's parent directory (non-recursive) on the Rust side.
 - Do not enable `opener:default`, `opener:allow-open-path`, shell, http, or file-write permissions.
 - Keep `app.security.csp` strict for production (`default-src 'self'`, `connect-src ipc: http://ipc.localhost`, `img-src 'self' blob: data:`); `devCsp` only relaxes Vite dev server/HMR.
@@ -204,6 +226,10 @@ bun run release        # Local release: sync versions, commit, push main + v* ta
 ## Acceptance criteria
 
 - [ ] Dragging a JPG shows preview and selected fields.
+- [ ] Launching the app with an image path as the first argument opens that image; unsupported or missing arguments fall back to the empty state.
+- [ ] Launching the app while it is running reuses the existing window: the new image path replaces the displayed image and no second window opens.
+- [ ] Follow Arke is its own Settings option below Always on top, with a short hint and a link to the Arke repository, and persists across restarts.
+- [ ] With Follow Arke on and Arke running, selecting an image in Arke updates the displayed image; selecting a non-image keeps the current image.
 - [ ] Dragging a ComfyUI PNG shows Prompt, Steps, Sampler, CFG Scale, Seed, Size, and model info when the prompt chunk provides it.
 - [ ] In a multi-image folder, arrow keys and mouse wheel navigate in natural filename order without wrapping.
 - [ ] Toggling fields takes effect immediately and persists across restarts; legacy per-parameter selections migrate to `Generation Parameters`.

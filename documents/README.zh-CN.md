@@ -49,7 +49,8 @@ promp-t 适合这些场景：
 - **EXIF 查看器** —— 查看相机、镜头、曝光、拍摄时间、GPS、软件等字段。
 - **提示词复制助手** —— 点击任意元数据字段、文件名或目录路径即可复制。
 - **工作流复制助手** —— 复制保存的 workflow，并把 `parameters` 中的提示词注入为纯文本 Note 节点，可直接粘贴回 ComfyUI（仅对带 UI workflow 的 PNG 显示）。
-- **设置与窗口置顶** —— 勾选要显示的字段并启用窗口置顶；设置保存在本地。
+- **Arke 集成与打开方式（Open with）** —— 支持通过文件路径参数打开图片，再次启动时复用已有窗口，并可跟随 [Arke](https://github.com/Koimsurai/Arke) 中选中的图片（Arke 是一款快捷、适合键盘操作的 Windows 文件管理器）。
+- **设置、窗口置顶与 Follow Arke** —— 勾选要显示的字段、启用窗口置顶、开启或关闭跟随 Arke；所有设置保存在本地。
 
 ## 功能
 
@@ -63,7 +64,7 @@ promp-t 适合这些场景：
   - 使用 UTF-8 解码（非法 UTF-8 时回退 Latin-1），正常显示中文及其他非 ASCII 提示词。
 - 如果 PNG 只有 workflow 数据、没有保存 `parameters`，面板会显示提示，建议使用 ComfyUI 的 `basic_data_handling/save_IMAGE_to_file` 节点，而不是显示一排空值。
 - Steps、Sampler、Schedule Type、CFG Scale、Seed、Size 以紧凑可换行的迷你 badge 显示在提示词下方，点击任意 badge 可复制其 value；`Model`、`CLIP`、`VAE`、`LoRA` 保持普通行显示，多个 CLIP 或 LoRA 值分行排列。
-- **Settings** 区域包含 `Always on top` 开关与按 `Parameter`（`Prompt`、`Negative Prompt`、`Generation Parameters`）、`Workflow`、`General` 分组并带分割线的字段勾选列表；`Generation Parameters` 统一控制 Steps、Sampler、Schedule Type、CFG Scale、Seed、Size、Model、CLIP、VAE、LoRA，旧的逐项勾选会自动迁移。空状态默认展开，拖入图片后默认折叠。设置自动保存到 `localStorage`。
+- **Settings** 区域包含 `Always on top` 开关、带简短说明与 Arke 仓库链接的 `Follow Arke` 勾选项，以及按 `Parameter`（`Prompt`、`Negative Prompt`、`Generation Parameters`）、`Workflow`、`General` 分组并带分割线的字段勾选列表；`Generation Parameters` 统一控制 Steps、Sampler、Schedule Type、CFG Scale、Seed、Size、Model、CLIP、VAE、LoRA，旧的逐项勾选会自动迁移。空状态默认展开，拖入图片后默认折叠。设置自动保存到 `localStorage`。
 - Settings 底部的 **About** 区域显示应用版本、GitHub 仓库地址与最新 Release 地址；点击版本号可复制，点击 GitHub 与最新 Release 会在默认浏览器中打开链接。
 
 ### 空状态、反馈与设置
@@ -73,6 +74,7 @@ promp-t 适合这些场景：
 - 临时反馈统一显示在窗口顶部居中的 badge 中，5 秒后消失：拖入不支持的文件（不扫描、不切换文件夹）、复制成功/失败（`Copied` / `Failed`）、Always on top 失败、打开链接失败（`Failed to open link`）。
 - 文件读取失败仍在面板内联显示（`Failed to read file: ...`）。
 - **Always on top** 控制窗口是否置顶，启动时从 `localStorage` 恢复。
+- **Follow Arke** 会在 Arke 中切换选中文件时更新显示图片，启动时从 `localStorage` 恢复，选项下方的链接可打开 Arke 仓库。
 
 ### 复制 workflow + 提示词
 
@@ -92,12 +94,22 @@ promp-t 适合这些场景：
 - 文件夹监听：当前目录新增、删除或重命名图片时会自动刷新列表。当前图片仍在时保持选中；被删除时自动选中下一位（末尾则回退到前一位）。
 - 窄屏适配：窗口宽度小于 640px 时，元数据面板以半透明浮层显示在右侧，预览图片撑满窗口并居左显示。
 
+### Arke 集成与打开方式（Open with）
+
+- 以图片路径作为命令行参数启动 promp-t（例如文件管理器的“打开方式”）可直接打开该图片；应用已在运行时再次启动，会把新路径交给已有窗口，不会再开第二个窗口。
+- [Arke](https://github.com/Koimsurai/Arke) 是一款快捷、适合键盘操作的 Windows 文件管理器，promp-t 通过 Arke 的本地 JSON 集成接口读取当前选中的文件。
+- 在 **Settings** 中（**Always on top** 下方）勾选 **Follow Arke** 后，在 Arke 里选中图片时预览会实时更新；选中非图片文件时保持当前图片不变。选项下方有简短说明和 Arke 仓库链接。
+- 在 Arke 中按快捷键用 promp-t 打开选中的图片：
+  1. 在 Arke 中打开 **设置 › 右键菜单 › 自定义命令**，添加命令：名称 `promp-t`，命令行 `promp-t.exe {file}`（`promp-t.exe` 不在 `PATH` 中时写完整路径；路径引号由 Arke 自动添加，且该命令仅在选中单个文件时显示）。
+  2. 在 **设置 › 键盘快捷键** 最下方，为 `promp-t` 自定义命令绑定快捷键。
+  3. 在 Arke 中选中图片后按该快捷键，promp-t 会在已有窗口中打开它。
+
 ### 复制、格式与隐私
 
 - 点击任意元数据字段（包括生成参数 badge）、文件名或目录路径即可复制，窗口顶部居中显示 5 秒的 `Copied` / `Failed` badge。
 - 支持格式：JPG、PNG、WebP、HEIC、AVIF、TIFF（能否预览和读取元数据取决于文件本身及系统解码支持）。
 - 不支持 RAW 和视频。
-- 全部通过 Tauri 原生文件系统、剪贴板与 opener 接口在本地完成，无遥测、无网络请求、无云同步；GitHub 与 Release 链接会在系统默认浏览器中打开。
+- 全部通过 Tauri 原生文件系统、剪贴板与 opener 接口在本地完成，无遥测、无网络请求、无云同步；GitHub、Release 与 Arke 链接会在系统默认浏览器中打开。
 - 单文件可执行程序体积小，Windows 版本约 3.7 MiB。
 
 ## 元数据字段
@@ -121,7 +133,7 @@ promp-t 适合这些场景：
 
 1. 启动 promp-t。
 2. 把一张图片拖进窗口。
-3. 在右侧面板查看元数据；使用 **Settings**（拖入图片前默认展开，拖入图片后默认折叠）增减字段或启用 **Always on top**。
+3. 在右侧面板查看元数据；使用 **Settings**（拖入图片前默认展开，拖入图片后默认折叠）增减字段、启用 **Always on top** 或开启 **Follow Arke**。
 4. 使用方向键或在图片区域 / 页码区域滚动鼠标滚轮切换同文件夹内的图片。
 5. 点击元数据字段、文件名或目录路径即可复制对应内容，或点击 **Workflow + Prompt** 复制可直接粘贴回 ComfyUI 的工作流（仅当图片包含 UI workflow 时显示）。
 
@@ -159,6 +171,9 @@ Workflow Parse 列出的是 PNG 中实际保存的文本输入框内容。由 LL
 
 **怎样复制带提示词的 workflow 到 ComfyUI？**
 点击 Path 行下方的 **Workflow + Prompt**。promp-t 会复制图片保存的 `workflow` JSON，并在 `parameters` 块包含 `Prompt` / `Negative Prompt` 时把它们作为纯文本 `Note` 节点加入工作流。在 ComfyUI 画布中粘贴（`Ctrl+V` / `Cmd+V`）即可加载。没有合法 UI `workflow` 块的 JPEG 或 PNG 不显示 **Workflow + Prompt** 行。
+
+**怎样让 promp-t 跟随 Arke 中选中的图片？**
+在 **Settings** 中勾选 **Follow Arke** 并保持 Arke 运行，在 Arke 中选中图片时 promp-t 会更新预览（仅 Windows）。在 Arke 中绑定快捷键的方法见 [Arke 集成与打开方式（Open with）](#arke-集成与打开方式open-with)。
 
 **promp-t 可以离线使用吗？会上传文件吗？**
 可以。promp-t 完全离线运行，只通过 Tauri 原生文件接口读取你拖入的文件；没有遥测、网络请求或云同步。
@@ -261,7 +276,7 @@ src/
     DropZone.tsx       空状态品牌区（图标、名称、说明）
     Preview.tsx        图片预览
     MetadataPanel.tsx  常驻面板：拖入说明、元数据、Settings、文件信息、workflow 复制
-    FieldSettings.tsx  可折叠 Settings / Fields 勾选分组与 About 信息
+    FieldSettings.tsx  可折叠 Settings / Fields 勾选分组、Follow Arke 说明与 About 信息
     FileInfoRows.tsx   Filename、Path 与 Workflow + Prompt 复制行
     FeedbackBadge.tsx  顶部居中 5 秒反馈 badge
   hooks/
@@ -273,6 +288,9 @@ src/
     useImagePrefetch.ts  预读前后相邻图片
     useDragDrop.ts     拖放注册与路径校验
     useKeyboardNavigation.ts  全局方向键翻页
+    useOpenPath.ts     外部路径的共用校验与选中逻辑
+    useOpenWith.ts     命令行路径（启动与二次启动转发）
+    useArkeFollow.ts   Follow Arke 设置、选中事件与持久化
   lib/
     files.ts           同级目录列表、路径/扩展名匹配、自然排序与列表协调
     exif.ts            标准 EXIF 解析
@@ -283,7 +301,7 @@ src/
     workflowCopy.ts    工作流复制内容构建（注入纯文本 Note 节点）
     metadata.ts        EXIF 与 ComfyUI 元数据整合及显示字段
     fields.ts          字段选择 localStorage 持久化
-    settings.ts        Always on top localStorage 持久化
+    settings.ts        Always on top 与 Follow Arke 的 localStorage 持久化
     clipboard.ts       剪贴板写入封装
     imageCache.ts      相邻图片字节预读 / LRU 缓存与元数据预热
     opener.ts          外部链接打开封装
@@ -292,9 +310,10 @@ src/
     version.ts         日历版本号计算与 SemVer 规范化
     release.ts         发布脚本使用的 GitHub 远程地址与发布 tag 解析
 tests/
-  *.test.ts            解析、元数据缓存、workflow 复制与路径辅助函数的 Bun 测试
+  *.test.ts            解析、元数据缓存、workflow 复制、路径、设置与拖入校验的 Bun 测试
 src-tauri/
-  src/lib.rs           Tauri 插件注册、拖入路径类型检查与拖入目录作用域扩展
+  src/lib.rs           Tauri 插件注册、打开路径与单实例转发、文件系统作用域扩展
+  src/arke.rs          Arke 集成：状态轮询与选中项解析
   capabilities/default.json
   tauri.conf.json
   tauri.macos.conf.json  macOS 应用包 + DMG 打包目标
@@ -304,9 +323,10 @@ src-tauri/
 
 - EXIF / ComfyUI 解析都放在前端（`exifr` + 自实现 PNG / workflow 解析），不打包 exiftool 或后端服务。
 - 拖拽与文件读取使用 Tauri 原生 API 获取真实路径，以支持同文件夹翻页；预览使用 Blob URL，无需配置 asset 协议。
-- 字段选择与 Always on top 存在 `localStorage`，不写配置文件，保持单文件应用并避免申请写文件权限。
+- 字段选择、Always on top 与 Follow Arke 存在 `localStorage`，不写配置文件，保持单文件应用并避免申请写文件权限。
 - 剪贴板使用官方 Tauri 插件，保证各平台 WebView 行为一致。
-- GitHub 与 Release 外部链接通过官方 opener 插件在默认浏览器中打开，并使用仅包含目标地址的 URL 白名单。
+- GitHub、Release 与 Arke 外部链接通过官方 opener 插件在默认浏览器中打开，并使用仅包含目标地址的 URL 白名单。
+- Arke 没有插件系统，因此 Follow Arke 开启时每 500 ms 轮询一次 Arke 的本地 `--api` 状态，并通过 `ArkeWindow` 窗口类定位正在运行的 Arke 可执行文件，无需配置路径或 PATH；单实例插件把后续启动交给已有窗口。
 - workflow 复制在内存中基于 PNG 块构建，只注入纯文本 `Note` 节点，不修改图片文件。
 - 目录变化使用 Tauri watch，窗口聚焦时兜底刷新；不支持的文件拖入使用临时 badge，文件读取失败则在面板内联显示。
 - 刻意不做编辑、图库、RAW / 视频和联网功能，保持小而快。
@@ -320,6 +340,7 @@ src-tauri/
 - 模型信息依赖 PNG 的 API `prompt` 块；缺少该块的图片不会显示 Model / CLIP / VAE / LoRA 值。
 - `Workflow + Prompt` 依赖 PNG 的 UI `workflow` 块；只有 API `prompt` 块的图片不显示复制行。
 - Always on top 取决于系统窗口管理器，部分 Wayland 合成器可能忽略该设置。
+- Follow Arke 仅支持 Windows，且需要 Arke 正在运行；选中的非图片文件会被忽略。
 - 有些平台或应用会在分享/压缩时抹掉元数据，此时面板显示 `No metadata`。
 - GitHub Release 下载的产物未签名（macOS 为 ad-hoc 签名且未公证），首次运行会有 Gatekeeper / SmartScreen 警告；放行方法见[下载后的系统警告](#下载后的系统警告macos--windows)。
 
