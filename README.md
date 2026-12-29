@@ -23,12 +23,21 @@
   <img src="data/screen2026-12-19.jpg" width="600" alt="promp-t screenshot — local ComfyUI PNG metadata viewer showing prompt, sampler settings and workflow text inputs" />
 </p>
 
-## Arke integration
+## Optional integrations
 
-promp-t is built to pair with [Arke](https://github.com/Koimsurai/Arke), a fast, keyboard-focused file manager for Windows. Arke has no plugin system on purpose; instead it exposes one documented local JSON interface — the [Arke Integration API](https://github.com/Koimsurai/Arke/blob/main/docs/integration.md) — and promp-t shows how far a small companion app can take it:
+promp-t works on its own as a standalone metadata viewer: dragging in an image, opening a path from the command line, browsing the folder with the keyboard, and copying any value need no file manager. The integrations below are optional extras for users of a file manager.
 
-- **Follow Arke** — enable it in **Settings** (below **Always on top**) and promp-t updates its preview as you select images in Arke. Pair it with **Always on top** to keep the metadata panel visible next to Arke. Selections that are not supported images are ignored.
-- **Open with** — launch promp-t with an image path (for example from an Arke custom command) and it opens that image; launching it again while it is running hands the path to the existing window instead of opening a second one.
+### Follow Arke
+
+Enable **Follow Arke** in **Settings** (below **Always on top**) and promp-t updates its preview as you select images in [Arke](https://github.com/Koimsurai/Arke), a fast, keyboard-focused file manager for Windows. Pair it with **Always on top** to keep the metadata panel visible next to Arke. Selections that are not supported images are ignored. Arke has no plugin system on purpose; instead it exposes one documented local JSON interface — the [Arke Integration API](https://github.com/Koimsurai/Arke/blob/main/docs/integration.md) — which promp-t uses for this integration.
+
+### Follow Windows Explorer
+
+Enable **Follow Windows Explorer** in **Settings** and promp-t updates its preview as you select images in the foreground Windows Explorer window, including the active tab of a multi-tab window (Windows only).
+
+### Open with
+
+Launch promp-t with an image path (for example from an Arke custom command) and it opens that image; launching it again while it is running hands the path to the existing window instead of opening a second one.
 
 ### Setup in Arke
 
@@ -75,9 +84,9 @@ promp-t is a focused desktop companion for:
 - **EXIF viewer** — check camera, lens, exposure, date, GPS, and software fields.
 - **Prompt copy helper** — click any metadata field, filename, or folder path to copy it.
 - **Workflow copy helper** — copy the stored workflow with `parameters` prompts injected as a plain-text Note node, ready to paste into ComfyUI (shown only for PNGs with a UI workflow).
-- **Arke integration & open with** — open an image from a file path argument, reuse the running window on later launches, and follow the image selected in [Arke](https://github.com/Koimsurai/Arke), a fast keyboard-friendly file manager for Windows.
-- **Windows Explorer follow** — optionally follow the image selected in the foreground Windows Explorer window, including the active tab of a multi-tab window (Windows only).
-- **Settings, always on top & window bounds** — choose visible fields, keep the window on top, enable Arke or Windows Explorer following, and remember the window position and size on exit; all settings persist locally.
+- **Open with** — open an image from a file path argument and reuse the running window on later launches.
+- **Optional file manager follow** — optionally follow the image selected in [Arke](https://github.com/Koimsurai/Arke), a fast keyboard-friendly file manager for Windows, or in the foreground Windows Explorer window, including the active tab of a multi-tab window (Windows only).
+- **Settings, always on top & window bounds** — choose visible fields, keep the window on top, optionally enable Arke or Windows Explorer following, and remember the window position and size on exit; all settings persist locally.
 
 ## Features
 
@@ -192,7 +201,7 @@ Workflow Parse lists the text input widgets actually stored in the PNG. Prompts 
 Click **Workflow + Prompt** below the Path row. promp-t copies the image's stored `workflow` JSON and, when the `parameters` chunk contains `Prompt` / `Negative Prompt`, adds them as a plain-text `Note` node. Paste (`Ctrl+V` / `Cmd+V`) into the ComfyUI canvas to load it. JPEGs and PNGs without a valid UI `workflow` chunk do not show the **Workflow + Prompt** row.
 
 **How do I follow my selection in Arke?**
-Enable **Follow Arke** in **Settings** and keep Arke open. Select images in Arke and promp-t updates its preview (Windows only). See [Arke integration](#arke-integration) for the Arke setup and for extending Arke with other companion tools.
+Enable **Follow Arke** in **Settings** and keep Arke open. Select images in Arke and promp-t updates its preview (Windows only). See [Follow Arke](#follow-arke) for setup and [Extending Arke without plugins](#extending-arke-without-plugins) for building other companion tools.
 
 **Can promp-t follow the file selected in Windows Explorer?**
 Yes (Windows only). Enable **Follow Windows Explorer** in **Settings** and select images in a File Explorer window. Multi-tab windows follow the active tab; virtual folders (This PC, Recycle Bin, Home), archives, and non-image files are skipped.
@@ -303,6 +312,7 @@ src/
     FieldSettings.tsx  Collapsible Settings/Fields checkbox groups, Follow Arke hint, and About info
     FileInfoRows.tsx   Filename, Path, and Workflow + Prompt copy rows
     FeedbackBadge.tsx  Top-center 5-second feedback badge
+    LoadingIndicator.tsx  Spinner shown while an image or metadata is loading
   hooks/
     useFeedback.ts     Transient feedback badge state and timer
     useSelectedFields.ts  Field selection state and localStorage persistence
@@ -350,8 +360,9 @@ src-tauri/
 - Field selection, Always on top, and Follow Arke live in `localStorage`, keeping the app single-file and avoiding file-write permissions.
 - Clipboard writes use the official Tauri clipboard plugin for consistent behavior across WebViews.
 - External GitHub, release, and Arke links open in the default browser through the official opener plugin with a narrow URL allowlist.
-- Arke has no plugin system, so Follow Arke asks Arke's window for its `state` every 500 ms over `WM_COPYDATA` — Arke's fast channel, so no helper process is started and nothing flashes in the taskbar or mouse cursor — and needs no path or PATH setup. A single-instance plugin hands later launches to the existing window.
+- Follow Arke is optional: because Arke has no plugin system, it asks Arke's window for its `state` every 500 ms over `WM_COPYDATA` — Arke's fast channel, so no helper process is started and nothing flashes in the taskbar or mouse cursor — and needs no path or PATH setup. A single-instance plugin hands later launches to the existing window.
 - Workflow copy is built in memory from PNG chunks and injects only a plain-text `Note` node; the image is never modified.
+- Loading states use an indeterminate spinner: `readFile` returns the whole file at once, so there is no progress percentage to show.
 - Folder changes use Tauri watch with a focus-refresh fallback; unsupported drops use the transient badge while file-read failures stay inline.
 - Editing, galleries, RAW/video, and online features are intentionally omitted to keep the app small and fast.
 

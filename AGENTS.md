@@ -13,6 +13,8 @@ Core features:
 3. Choose which metadata fields to display in the always-visible Settings panel, optionally toggle Always on top, enable Follow Arke or Follow Windows Explorer to track the image selected in a file manager (Windows), and optionally remember the window position and size across launches; settings are persisted locally.
 4. Click a metadata field, filename, or directory path to copy its value, use `Workflow + Prompt` to copy the workflow with prompts injected, or open GitHub/release links from Settings in the default browser.
 
+Follow Arke and Follow Windows Explorer are optional file manager integrations: the app must stay fully usable without either of them (for example on macOS or Linux, or when Arke is not installed). The README keeps them in an "Optional integrations" section instead of presenting the app as an Arke companion.
+
 ## Non-goals (do not implement)
 
 - No EXIF editing/writing.
@@ -176,6 +178,7 @@ src-tauri/
 - Revoke the previous URL with `URL.revokeObjectURL` when switching images.
 - Fit with `object-fit: contain`.
 - Pass the same bytes to metadata parsing to avoid reading the file again.
+- Loading states (preview area and metadata panel) render `components/LoadingIndicator.tsx`: an animated spinner plus `Loading...`, with no progress percentage because `readFile` returns the whole buffer without progress callbacks. The animation stops under `prefers-reduced-motion` while the static ring stays visible.
 
 ### Metadata
 

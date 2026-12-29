@@ -8,7 +8,6 @@ import {
 	FEEDBACK_KIND_SUCCESS,
 	FEEDBACK_NO_WORKFLOW,
 	FEEDBACK_OPEN_LINK_FAILED,
-	LOADING_TEXT,
 	type MetadataField,
 	type MetadataFieldGroup,
 	PANEL_COPY_HINT,
@@ -29,6 +28,7 @@ import { buildWorkflowCopy, hasCopyableWorkflow } from '../lib/workflowCopy'
 import type { FeedbackKind } from './FeedbackBadge'
 import { FieldSettings, type SettingsProps } from './FieldSettings'
 import { FileInfoRows } from './FileInfoRows'
+import { LoadingIndicator } from './LoadingIndicator'
 
 type FieldBlock =
 	| { kind: 'row'; field: MetadataField }
@@ -201,7 +201,7 @@ export function MetadataPanel({
 							</p>
 						)}
 						{busy ? (
-							<p className="metadata-empty">{LOADING_TEXT}</p>
+							<LoadingIndicator />
 						) : metadata === null || fields.length === 0 ? (
 							error ? null : (
 								<p className="metadata-empty">{PANEL_NO_METADATA}</p>

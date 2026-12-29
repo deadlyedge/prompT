@@ -23,12 +23,21 @@
   <img src="../data/screen2026-12-19.jpg" width="600" alt="promp-t 界面截图 —— 本地 ComfyUI PNG 元数据与提示词查看器，展示 Prompt、采样参数与 Workflow Parse 文本输入" />
 </p>
 
-## Arke 集成
+## 可选集成（Arke 与 Windows 资源管理器）
 
-promp-t 专为搭配 [Arke](https://github.com/Koimsurai/Arke)（一款快捷、面向键盘操作的 Windows 文件管理器）而设计。Arke 刻意不提供插件系统，而是对外提供一个文档化的本地 JSON 接口 —— [Arke Integration API](https://github.com/Koimsurai/Arke/blob/main/docs/integration.md) —— promp-t 展示了小型伴随程序借助这个接口能做到什么：
+promp-t 可以完全独立使用：拖入图片查看、用命令行参数打开图片、用键盘浏览同目录图片、点击复制任意字段，都不依赖任何文件管理器。下面的跟随与打开方式只是给文件管理器用户的附加功能，不安装或不开着 Arke 也能完整使用 promp-t。
 
-- **Follow Arke** —— 在 **Settings** 中（**Always on top** 下方）勾选后，在 Arke 里选中图片时 promp-t 会实时更新预览。搭配 **Always on top** 可以把元数据面板固定显示在 Arke 旁边。选中的非图片文件会被忽略。
-- **Open with** —— 以图片路径启动 promp-t（例如来自 Arke 的自定义命令）即可直接打开该图片；应用已在运行时再次启动，会把路径交给已有窗口，而不是再开一个窗口。
+### 跟随 Arke
+
+在 **Settings** 中（**Always on top** 下方）勾选 **Follow Arke** 后，在 [Arke](https://github.com/Koimsurai/Arke)（一款快捷、面向键盘操作的 Windows 文件管理器）里选中图片时 promp-t 会实时更新预览。搭配 **Always on top** 可以把元数据面板固定显示在 Arke 旁边。选中的非图片文件会被忽略。Arke 刻意不提供插件系统，而是对外提供一个文档化的本地 JSON 接口 —— [Arke Integration API](https://github.com/Koimsurai/Arke/blob/main/docs/integration.md) —— promp-t 的跟随功能正是基于它实现的。
+
+### 跟随 Windows 资源管理器
+
+在 **Settings** 中勾选 **Follow Windows Explorer** 后，在前台资源管理器窗口中选中图片时 promp-t 会更新预览，多标签窗口会跟随当前活动标签页（仅 Windows）。
+
+### Open with（打开方式）
+
+以图片路径启动 promp-t（例如来自 Arke 等文件管理器的自定义命令）即可直接打开该图片；应用已在运行时再次启动，会把路径交给已有窗口，而不是再开一个窗口。
 
 ### 在 Arke 中设置
 
@@ -75,9 +84,9 @@ promp-t 适合这些场景：
 - **EXIF 查看器** —— 查看相机、镜头、曝光、拍摄时间、GPS、软件等字段。
 - **提示词复制助手** —— 点击任意元数据字段、文件名或目录路径即可复制。
 - **工作流复制助手** —— 复制保存的 workflow，并把 `parameters` 中的提示词注入为纯文本 Note 节点，可直接粘贴回 ComfyUI（仅对带 UI workflow 的 PNG 显示）。
-- **Arke 集成与打开方式（Open with）** —— 支持通过文件路径参数打开图片，再次启动时复用已有窗口，并可跟随 [Arke](https://github.com/Koimsurai/Arke) 中选中的图片（Arke 是一款快捷、适合键盘操作的 Windows 文件管理器）。
-- **跟随 Windows 资源管理器** —— 可选跟随前台资源管理器窗口中选中的图片，多标签窗口会跟随当前活动标签页（仅 Windows）。
-- **设置、窗口置顶与窗口位置记忆** —— 勾选要显示的字段、启用窗口置顶、开启 Arke 或资源管理器跟随，并在退出时保存窗口位置和尺寸；所有设置保存在本地。
+- **打开方式（Open with）** —— 支持通过文件路径参数打开图片，再次启动时复用已有窗口，不依赖任何文件管理器。
+- **可选的跟随集成** —— 可选跟随 [Arke](https://github.com/Koimsurai/Arke)（一款快捷、适合键盘操作的 Windows 文件管理器）或前台 Windows 资源管理器窗口中选中的图片，多标签窗口会跟随当前活动标签页（仅 Windows）。
+- **设置、窗口置顶与窗口位置记忆** —— 勾选要显示的字段、启用窗口置顶、可选开启 Arke 或资源管理器跟随，并在退出时保存窗口位置和尺寸；所有设置保存在本地。
 
 ## 功能
 
@@ -192,7 +201,7 @@ Workflow Parse 列出的是 PNG 中实际保存的文本输入框内容。由 LL
 点击 Path 行下方的 **Workflow + Prompt**。promp-t 会复制图片保存的 `workflow` JSON，并在 `parameters` 块包含 `Prompt` / `Negative Prompt` 时把它们作为纯文本 `Note` 节点加入工作流。在 ComfyUI 画布中粘贴（`Ctrl+V` / `Cmd+V`）即可加载。没有合法 UI `workflow` 块的 JPEG 或 PNG 不显示 **Workflow + Prompt** 行。
 
 **怎样让 promp-t 跟随 Arke 中选中的图片？**
-在 **Settings** 中勾选 **Follow Arke** 并保持 Arke 运行，在 Arke 中选中图片时 promp-t 会更新预览（仅 Windows）。Arke 中的设置方法以及其他伴随工具的开发思路见 [Arke 集成](#arke-集成)。
+在 **Settings** 中勾选 **Follow Arke** 并保持 Arke 运行，在 Arke 中选中图片时 promp-t 会更新预览（仅 Windows）。Arke 中的设置方法见 [在 Arke 中设置](#在-arke-中设置)，其他伴随工具的开发思路见 [不给 Arke 写插件，也能扩展它](#不给-arke-写插件也能扩展它)。
 
 **可以跟随 Windows 资源管理器里选中的图片吗？**
 可以（仅 Windows）。在 **Settings** 中勾选 **Follow Windows Explorer**，然后在资源管理器窗口中选中图片即可。多标签窗口会跟随当前活动标签页；虚拟文件夹（此电脑、回收站、主文件夹）、压缩包内的项以及非图片文件会被跳过。
@@ -301,6 +310,7 @@ src/
     FieldSettings.tsx  可折叠 Settings / Fields 勾选分组、Follow Arke 说明与 About 信息
     FileInfoRows.tsx   Filename、Path 与 Workflow + Prompt 复制行
     FeedbackBadge.tsx  顶部居中 5 秒反馈 badge
+    LoadingIndicator.tsx  图片或元数据加载时的 spinner
   hooks/
     useFeedback.ts     临时反馈 badge 状态与计时器
     useSelectedFields.ts  字段选择状态与 localStorage 持久化
@@ -350,6 +360,7 @@ src-tauri/
 - GitHub、Release 与 Arke 外部链接通过官方 opener 插件在默认浏览器中打开，并使用仅包含目标地址的 URL 白名单。
 - Arke 没有插件系统，因此 Follow Arke 开启时每 500 ms 通过 `WM_COPYDATA`（Arke 的快速通道）向 Arke 窗口查询一次 `state`，不启动任何辅助进程（任务栏与鼠标不会闪忙碌状态），也无需配置路径或 PATH；单实例插件把后续启动交给已有窗口。
 - workflow 复制在内存中基于 PNG 块构建，只注入纯文本 `Note` 节点，不修改图片文件。
+- 加载状态使用不确定进度的 spinner 动画：`readFile` 一次性读入整个文件，没有进度回调，因此不显示百分比。
 - 目录变化使用 Tauri watch，窗口聚焦时兜底刷新；不支持的文件拖入使用临时 badge，文件读取失败则在面板内联显示。
 - 刻意不做编辑、图库、RAW / 视频和联网功能，保持小而快。
 

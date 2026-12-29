@@ -2,13 +2,10 @@ import { useMemo } from 'react'
 import './App.css'
 import { DropZone } from './components/DropZone'
 import { FeedbackBadge } from './components/FeedbackBadge'
+import { LoadingIndicator } from './components/LoadingIndicator'
 import { MetadataPanel } from './components/MetadataPanel'
 import { Preview } from './components/Preview'
-import {
-	FIELD_GROUPS,
-	LOADING_TEXT,
-	PREVIEW_UNAVAILABLE_TEXT,
-} from './constants'
+import { FIELD_GROUPS, PREVIEW_UNAVAILABLE_TEXT } from './constants'
 import { useAlwaysOnTop } from './hooks/useAlwaysOnTop'
 import { useArkeFollow } from './hooks/useArkeFollow'
 import { useDragDrop } from './hooks/useDragDrop'
@@ -88,7 +85,7 @@ function App() {
 						filename={filePath ? basename(filePath) : ''}
 					/>
 				) : loading ? (
-					<p className="preview-fallback">{LOADING_TEXT}</p>
+					<LoadingIndicator />
 				) : filePath ? (
 					<p className="preview-fallback">{PREVIEW_UNAVAILABLE_TEXT}</p>
 				) : (
