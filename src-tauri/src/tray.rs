@@ -4,6 +4,7 @@ use tauri::{
     menu::{MenuBuilder, MenuItemBuilder},
     tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
 };
+use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
 
 use crate::MAIN_WINDOW;
 
@@ -52,6 +53,38 @@ pub(crate) fn toggle_main_window<R: Runtime>(app: &AppHandle<R>) {
     let visible = window.is_visible().unwrap_or(false);
     let minimized = window.is_minimized().unwrap_or(false);
     apply_window_action(app, tray_window_action(visible, minimized));
+}
+
+// Win+Ctrl+Numpad . mirrors the Arke "Open with" shortcut habit.
+pub(crate) fn toggle_shortcut() -> Shortcut {
+    Shortcut::new(
+        Some(Modifiers::CONTROL | Modifiers::SUPER),
+        Code::NumpadDecimal,
+    )
+}
+
+pub(crate) fn is_toggle_shortcut(shortcut: &Shortcut, state: ShortcutState) -> bool {
+    state == ShortcutState::Pressed
+        && shortcut.matches(Modifiers::CONTROL | Modifiers::SUPER, Code::NumpadDecimal)
+}
+
+// The global shortcut keeps the focus rule: a visible focused window hides,
+// anything else (behind other windows, minimized, or hidden) comes to the front.
+pub(crate) fn shortcut_window_action(visible: bool, focused: bool) -> WindowAction {
+    if visible && focused {
+        WindowAction::Hide
+    } else {
+        WindowAction::Show
+    }
+}
+
+pub(crate) fn toggle_main_window_from_shortcut<R: Runtime>(app: &AppHandle<R>) {
+    let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
+        return;
+    };
+    let visible = window.is_visible().unwrap_or(false);
+    let focused = window.is_focused().unwrap_or(false);
+    apply_window_action(app, shortcut_window_action(visible, focused));
 }
 
 // Windows emits Click(Down), Click(Up), DoubleClick, and a final Click(Up) for
@@ -152,5 +185,22 @@ mod tests {
         assert_eq!(tray_window_action(true, true), WindowAction::Show);
         assert_eq!(tray_window_action(false, false), WindowAction::Show);
         assert_eq!(tray_window_action(false, true), WindowAction::Show);
+    }
+
+    #[test]
+    fn shortcut_hides_only_a_visible_focused_window() {
+        assert_eq!(shortcut_window_action(true, true), WindowAction::Hide);
+        assert_eq!(shortcut_window_action(true, false), WindowAction::Show);
+        assert_eq!(shortcut_window_action(false, false), WindowAction::Show);
+        assert_eq!(shortcut_window_action(false, true), WindowAction::Show);
+    }
+
+    #[test]
+    fn recognizes_only_the_pressed_toggle_shortcut() {
+        let shortcut = toggle_shortcut();
+        assert!(is_toggle_shortcut(&shortcut, ShortcutState::Pressed));
+        assert!(!is_toggle_shortcut(&shortcut, ShortcutState::Released));
+        let other = Shortcut::new(Some(Modifiers::CONTROL), Code::KeyN);
+        assert!(!is_toggle_shortcut(&other, ShortcutState::Pressed));
     }
 }

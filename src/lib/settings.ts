@@ -7,6 +7,7 @@ import {
 	STAY_IN_TRAY_STORAGE_KEY,
 	STORAGE_FLAG_FALSE,
 	STORAGE_FLAG_TRUE,
+	TOGGLE_SHORTCUT_STORAGE_KEY,
 	WINDOW_BOUNDS_STORAGE_KEY,
 } from '../constants'
 import { parseWindowBounds, type WindowBounds } from './windowBounds'
@@ -47,6 +48,9 @@ export const stayInTraySetting: BooleanSetting = booleanSetting(
 )
 export const launchAtLoginSetting: BooleanSetting = booleanSetting(
 	LAUNCH_AT_LOGIN_STORAGE_KEY,
+)
+export const toggleShortcutSetting: BooleanSetting = booleanSetting(
+	TOGGLE_SHORTCUT_STORAGE_KEY,
 )
 export const followArkeSetting: BooleanSetting = booleanSetting(
 	FOLLOW_ARKE_STORAGE_KEY,

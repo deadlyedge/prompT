@@ -102,6 +102,29 @@ fn started_hidden(state: tauri::State<'_, StartHiddenState>) -> bool {
     state.0
 }
 
+// Registration is idempotent: the frontend calls this on mount while the
+// shortcut may already be registered, and OS hotkey conflicts surface as error
+// strings for the checkbox revert.
+#[tauri::command]
+fn set_toggle_shortcut(app: AppHandle, enabled: bool) -> Result<(), String> {
+    use tauri_plugin_global_shortcut::GlobalShortcutExt;
+
+    let shortcuts = app.global_shortcut();
+    let shortcut = tray::toggle_shortcut();
+    if shortcuts.is_registered(shortcut) == enabled {
+        return Ok(());
+    }
+    if enabled {
+        shortcuts
+            .register(shortcut)
+            .map_err(|error| error.to_string())
+    } else {
+        shortcuts
+            .unregister(shortcut)
+            .map_err(|error| error.to_string())
+    }
+}
+
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|error| error.into_inner())
 }
@@ -173,6 +196,15 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec!["--hidden"]),
         ))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, shortcut, event| {
+                    if tray::is_toggle_shortcut(shortcut, event.state) {
+                        tray::toggle_main_window_from_shortcut(app);
+                    }
+                })
+                .build(),
+        )
         .setup(|app| {
             app.manage(OpenPathState(Mutex::new(None)));
             app.manage(FollowState {
@@ -212,7 +244,8 @@ pub fn run() {
             set_tray_enabled,
             set_autostart,
             autostart_enabled,
-            started_hidden
+            started_hidden,
+            set_toggle_shortcut
         ])
         .on_window_event(|window, event| {
             if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event

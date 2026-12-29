@@ -27,7 +27,7 @@ Follow Arke and Follow Windows Explorer are optional file manager integrations: 
 
 ## Tech stack
 
-- Tauri v2 (Rust side stays small: plugin registration, path type check and open path commands, single-instance handoff, dynamic dropped/opened directory scope extension, the file manager selection pollers, the system tray icon, and the autostart commands)
+- Tauri v2 (Rust side stays small: plugin registration, path type check and open path commands, single-instance handoff, dynamic dropped/opened directory scope extension, the file manager selection pollers, the system tray icon, the autostart commands, and the global shortcut registration)
 - React 19 / TypeScript / Vite
 - Package manager and scripts: bun
 - Standard EXIF parsing: `exifr` (frontend, no exiftool)
@@ -37,6 +37,7 @@ Follow Arke and Follow Windows Explorer are optional file manager integrations: 
 - External links: `@tauri-apps/plugin-opener` (scoped URL allowlist)
 - Single instance: `tauri-plugin-single-instance` (Rust only, no JS package)
 - Launch at login: `tauri-plugin-autostart` (Rust only, no JS package); the autostart entry passes the `--hidden` startup argument
+- Global shortcut: `tauri-plugin-global-shortcut` (Rust only, no JS package); `Win+Ctrl+Numpad .` toggles the main window and is registered on demand
 - Arke follow: Arke's integration API queried from Rust with `WM_COPYDATA` (JSON `state` request/reply to Arke's `ArkeWindow` window, no helper process); `windows-sys` on Windows for the window lookup and the message-only reply window
 - Windows Explorer follow: Shell automation COM (`IShellWindows`, `IShellBrowser`, `IShellFolderViewDual`) polled from Rust with the `windows` crate; `GetGUIThreadInfo` picks the active tab on Windows 11 (Windows only)
 - Drag-and-drop: `getCurrentWebview().onDragDropEvent` (`@tauri-apps/api/webview`)
@@ -97,6 +98,7 @@ src/
     useAlwaysOnTop.ts  Always-on-top state, Tauri sync, and persistence
     useStayInTray.ts  Stay in system tray setting, tray command sync, and persistence
     useLaunchAtLogin.ts  Launch at login setting, OS entry sync, and persistence
+    useToggleShortcut.ts  Toggle window shortcut setting, Rust registration, and persistence
     useFolderListing.ts  Sibling listing, navigation, folder watch, focus refresh
     useImageLoader.ts  Image bytes, preview URL, and metadata loading
     useImagePrefetch.ts  Prefetch previous/next sibling images
@@ -180,6 +182,13 @@ src-tauri/
 - The plugin is registered in Rust with `MacosLauncher::LaunchAgent` and the startup argument `--hidden`. That flag makes the frontend skip `show()` in `useWindowBounds` when `Stay in system tray` is on, so an autostart launch stays hidden in the tray; without the tray setting the window still shows normally. A `--hidden` launch also skips the 3-second Rust fallback that shows the window.
 - Windows writes the current user's Run key; macOS uses a LaunchAgent. No setting files or JS packages are added.
 
+### Global shortcut
+
+- The `Toggle window shortcut` checkbox sits below the `Launch at login` hint with a short hint and persists in `localStorage` under `promp-t:toggle-shortcut`; `useToggleShortcut` calls `set_toggle_shortcut` on mount (when stored on) and on every toggle, reverting the checkbox and showing an error badge (`Failed to register the shortcut`) on failure.
+- The shortcut is fixed to `Win+Ctrl+Numpad .` (`Modifiers::CONTROL | Modifiers::SUPER` + `Code::NumpadDecimal`, built from `Shortcut::new` rather than an accelerator string); there is no recording UI. It is registered in Rust (`tauri-plugin-global-shortcut` handler in `lib.rs`, `set_toggle_shortcut` command calls `register`/`unregister` and stays idempotent via `is_registered`), so no `global-shortcut:*` capability is needed.
+- The handler reacts to `ShortcutState::Pressed` only and keeps the focus rule (`shortcut_window_action`): a visible focused window hides; anything else is unminimized, shown, and focused. This differs from the tray toggle, which only looks at visibility because tray interactions steal focus.
+- Without `Stay in system tray`, a window hidden with the shortcut can only be brought back with the shortcut again (or a new launch).
+
 ### Sibling navigation
 
 - Compute `dirname(path)` and list files with `readDir`.
@@ -231,7 +240,7 @@ src-tauri/
 - The right panel is always rendered. The empty state shows only the drop instruction (`Drop an image here` + supported formats) and the expanded Settings section; Metadata title, save hint, Filename/Path, workflow copy row, and bottom position are hidden.
 - Below 640px the panel stays a right-side translucent overlay in both empty and loaded states.
 - The collapsible `Fields` section is renamed to `Settings` (UI label only). It is expanded in the empty state and collapsed by default after an image is loaded; the user can still toggle it.
-- Inside Settings, `Always on top`, `Stay in system tray`, `Launch at login`, `Follow Arke` (with its hint and Arke repository link), `Follow Windows Explorer`, and `Remember window position and size` (each with a short hint) sit above a `Fields` heading. Field toggles are grouped as `Parameter`, `Workflow`, and `General` with divider lines.
+- Inside Settings, `Always on top`, `Stay in system tray`, `Launch at login`, `Toggle window shortcut`, `Follow Arke` (with its hint and Arke repository link), `Follow Windows Explorer`, and `Remember window position and size` (each with a short hint) sit above a `Fields` heading. Field toggles are grouped as `Parameter`, `Workflow`, and `General` with divider lines.
 - Settings also includes an `About` section showing the app version, GitHub URL, and latest release URL; clicking the version row copies it, while the GitHub and latest release rows open in the default browser (the Arke link in the `Follow Arke` hint does too).
 - Always on top uses `getCurrentWindow().setAlwaysOnTop` and persists in `localStorage` under `promp-t:always-on-top`; restore it on launch. On failure revert the checkbox and show an error badge.
 - `Remember window position and size` persists in `localStorage` under `promp-t:remember-window-bounds`, and the saved bounds (position, inner size, maximized flag) go to `promp-t:window-bounds`. The main window starts hidden (`"visible": false` in `tauri.conf.json`); `useWindowBounds` restores the bounds on launch (ignoring positions not visible on any attached monitor, checked with `availableMonitors`) and then shows the window (`show`, so `core:window:allow-show` is enabled), always showing it even when restoring fails; a Rust fallback shows the window after 3 seconds if the frontend never does. Bounds are saved when the window closes (`onCloseRequested`; the Tauri helper calls `destroy`, so `core:window:allow-destroy` is enabled). When maximized at close, the previous normal geometry is kept if one was saved; with no saved geometry, a default 800×600 window centered on the primary monitor's work area is stored instead.
@@ -310,6 +319,7 @@ bun run release        # Local release: sync versions, commit, push main + v* ta
 - [ ] Always on top toggles window topmost state and persists across restarts.
 - [ ] `Stay in system tray` shows the tray icon, closing the window hides it instead of quitting, the tray icon and `Show / Hide` menu entry show and hide the window, `Quit` exits, and turning the setting off removes the icon and restores normal closing.
 - [ ] `Launch at login` adds and removes the OS startup entry, persists across restarts, corrects the stored flag when the entry is removed or the executable moves, and an autostart launch with the tray setting on starts hidden in the tray (with the setting off it shows the window normally).
+- [ ] `Toggle window shortcut` registers `Win+Ctrl+Numpad .` and persists across restarts: with another window focused the hotkey shows and focuses promp-t, with promp-t focused it hides it; an occupied shortcut reverts the checkbox and shows an error badge.
 - [ ] `Workflow + Prompt` copies a workflow with a plain-text Note node containing prompts from `parameters`; prompt-less PNGs copy the original workflow unchanged; images without a valid UI workflow hide the row.
 - [ ] File-read failures still show inline in the panel, not through the badge.
 - [ ] A PNG without metadata does not crash and shows `No metadata`.

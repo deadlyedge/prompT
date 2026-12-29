@@ -24,6 +24,7 @@ tauri-plugin-clipboard-manager = "2.5.0"
 tauri-plugin-opener = "2.7.3"
 tauri-plugin-single-instance = "2.5.5"
 tauri-plugin-autostart = "2"
+tauri-plugin-global-shortcut = "2"
 serde_json = "1"
 
 # Arke window lookup and the WM_COPYDATA channel, plus the Shell automation COM

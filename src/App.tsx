@@ -19,6 +19,7 @@ import { useOpenPath } from './hooks/useOpenPath'
 import { useOpenWith } from './hooks/useOpenWith'
 import { useSelectedFields } from './hooks/useSelectedFields'
 import { useStayInTray } from './hooks/useStayInTray'
+import { useToggleShortcut } from './hooks/useToggleShortcut'
 import { useWindowBounds } from './hooks/useWindowBounds'
 import { useWindowsExplorerFollow } from './hooks/useWindowsExplorerFollow'
 import { basename } from './lib/files'
@@ -32,6 +33,8 @@ function App() {
 	const { stayInTray, handleToggleStayInTray } = useStayInTray(showFeedback)
 	const { launchAtLogin, handleToggleLaunchAtLogin } =
 		useLaunchAtLogin(showFeedback)
+	const { toggleShortcut, handleToggleShortcut } =
+		useToggleShortcut(showFeedback)
 	const { rememberWindowBounds, handleToggleRememberWindowBounds } =
 		useWindowBounds(stayInTray)
 	const {
@@ -77,6 +80,8 @@ function App() {
 		onToggleStayInTray: handleToggleStayInTray,
 		launchAtLogin,
 		onToggleLaunchAtLogin: handleToggleLaunchAtLogin,
+		toggleShortcut,
+		onToggleShortcut: handleToggleShortcut,
 		followArke,
 		onToggleFollowArke: handleToggleFollowArke,
 		followWindowsExplorer,

@@ -30,6 +30,8 @@ import {
 	SETTINGS_STAY_IN_TRAY_HINT,
 	SETTINGS_STAY_IN_TRAY_LABEL,
 	SETTINGS_TITLE,
+	SETTINGS_TOGGLE_SHORTCUT_HINT,
+	SETTINGS_TOGGLE_SHORTCUT_LABEL,
 	SETTINGS_VERSION_LABEL,
 } from '../constants'
 
@@ -40,6 +42,8 @@ export interface SettingsProps {
 	onToggleStayInTray: (checked: boolean) => void
 	launchAtLogin: boolean
 	onToggleLaunchAtLogin: (checked: boolean) => void
+	toggleShortcut: boolean
+	onToggleShortcut: (checked: boolean) => void
 	followArke: boolean
 	onToggleFollowArke: (checked: boolean) => void
 	followWindowsExplorer: boolean
@@ -74,6 +78,8 @@ export function FieldSettings({
 		onToggleStayInTray,
 		launchAtLogin,
 		onToggleLaunchAtLogin,
+		toggleShortcut,
+		onToggleShortcut,
 		followArke,
 		onToggleFollowArke,
 		followWindowsExplorer,
@@ -129,6 +135,15 @@ export function FieldSettings({
 					<span>{SETTINGS_LAUNCH_AT_LOGIN_LABEL}</span>
 				</label>
 				<p className="settings-hint">{SETTINGS_LAUNCH_AT_LOGIN_HINT}</p>
+				<label className="field-option">
+					<input
+						type="checkbox"
+						checked={toggleShortcut}
+						onChange={(event) => onToggleShortcut(event.currentTarget.checked)}
+					/>
+					<span>{SETTINGS_TOGGLE_SHORTCUT_LABEL}</span>
+				</label>
+				<p className="settings-hint">{SETTINGS_TOGGLE_SHORTCUT_HINT}</p>
 				<label className="field-option">
 					<input
 						type="checkbox"

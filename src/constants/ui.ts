@@ -13,6 +13,7 @@ export const FEEDBACK_FOLLOW_WINDOWS_EXPLORER_FAILED =
 export const FEEDBACK_STAY_IN_TRAY_FAILED = 'Failed to keep running in the tray'
 export const FEEDBACK_LAUNCH_AT_LOGIN_FAILED =
 	'Failed to change launch at login'
+export const FEEDBACK_TOGGLE_SHORTCUT_FAILED = 'Failed to register the shortcut'
 export const FEEDBACK_OPEN_LINK_FAILED = 'Failed to open link'
 export const FEEDBACK_UNSUPPORTED_FILE_TYPE = 'Unsupported file type'
 export const FEEDBACK_FILE_NOT_FOUND = 'File not found'
@@ -50,6 +51,9 @@ export const SETTINGS_STAY_IN_TRAY_HINT =
 export const SETTINGS_LAUNCH_AT_LOGIN_LABEL = 'Launch at login'
 export const SETTINGS_LAUNCH_AT_LOGIN_HINT =
 	'Starts promp-t when you sign in. With Stay in system tray on, it starts hidden in the tray.'
+export const SETTINGS_TOGGLE_SHORTCUT_LABEL = 'Toggle window shortcut'
+export const SETTINGS_TOGGLE_SHORTCUT_HINT =
+	'Win+Ctrl+Numpad . shows or hides the window from anywhere.'
 export const SETTINGS_FOLLOW_ARKE_LABEL = 'Follow Arke'
 export const SETTINGS_FOLLOW_ARKE_HINT =
 	'Updates the image as you select files in Arke, a fast file manager for Windows.'
