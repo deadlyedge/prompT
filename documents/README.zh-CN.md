@@ -97,7 +97,7 @@ promp-t 适合这些场景：
 ### Arke 集成与打开方式（Open with）
 
 - 以图片路径作为命令行参数启动 promp-t（例如文件管理器的“打开方式”）可直接打开该图片；应用已在运行时再次启动，会把新路径交给已有窗口，不会再开第二个窗口。
-- [Arke](https://github.com/Koimsurai/Arke) 是一款快捷、适合键盘操作的 Windows 文件管理器，promp-t 通过 Arke 的本地 JSON 集成接口读取当前选中的文件。
+- [Arke](https://github.com/Koimsurai/Arke) 是一款快捷、适合键盘操作的 Windows 文件管理器，promp-t 通过 Arke 的本地 JSON 集成接口（`WM_COPYDATA`，不启动任何辅助进程）读取当前选中的文件。
 - 在 **Settings** 中（**Always on top** 下方）勾选 **Follow Arke** 后，在 Arke 里选中图片时预览会实时更新；选中非图片文件时保持当前图片不变。选项下方有简短说明和 Arke 仓库链接。
 - 在 Arke 中按快捷键用 promp-t 打开选中的图片：
   1. 在 Arke 中打开 **设置 › 右键菜单 › 自定义命令**，添加命令：名称 `promp-t`，命令行 `promp-t.exe {file}`（`promp-t.exe` 不在 `PATH` 中时写完整路径；路径引号由 Arke 自动添加，且该命令仅在选中单个文件时显示）。
@@ -326,7 +326,7 @@ src-tauri/
 - 字段选择、Always on top 与 Follow Arke 存在 `localStorage`，不写配置文件，保持单文件应用并避免申请写文件权限。
 - 剪贴板使用官方 Tauri 插件，保证各平台 WebView 行为一致。
 - GitHub、Release 与 Arke 外部链接通过官方 opener 插件在默认浏览器中打开，并使用仅包含目标地址的 URL 白名单。
-- Arke 没有插件系统，因此 Follow Arke 开启时每 500 ms 轮询一次 Arke 的本地 `--api` 状态，并通过 `ArkeWindow` 窗口类定位正在运行的 Arke 可执行文件，无需配置路径或 PATH；单实例插件把后续启动交给已有窗口。
+- Arke 没有插件系统，因此 Follow Arke 开启时每 500 ms 通过 `WM_COPYDATA`（Arke 的快速通道）向 Arke 窗口查询一次 `state`，不启动任何辅助进程（任务栏与鼠标不会闪忙碌状态），也无需配置路径或 PATH；单实例插件把后续启动交给已有窗口。
 - workflow 复制在内存中基于 PNG 块构建，只注入纯文本 `Note` 节点，不修改图片文件。
 - 目录变化使用 Tauri watch，窗口聚焦时兜底刷新；不支持的文件拖入使用临时 badge，文件读取失败则在面板内联显示。
 - 刻意不做编辑、图库、RAW / 视频和联网功能，保持小而快。
@@ -340,7 +340,7 @@ src-tauri/
 - 模型信息依赖 PNG 的 API `prompt` 块；缺少该块的图片不会显示 Model / CLIP / VAE / LoRA 值。
 - `Workflow + Prompt` 依赖 PNG 的 UI `workflow` 块；只有 API `prompt` 块的图片不显示复制行。
 - Always on top 取决于系统窗口管理器，部分 Wayland 合成器可能忽略该设置。
-- Follow Arke 仅支持 Windows，且需要 Arke 正在运行；选中的非图片文件会被忽略。
+- Follow Arke 仅支持 Windows，且需要 Arke 正在运行；选中的非图片文件会被忽略。Windows 不允许非管理员进程向以管理员身份运行的 Arke 发送 `WM_COPYDATA`，因此 Arke 以管理员身份运行时跟随会保持空闲。
 - 有些平台或应用会在分享/压缩时抹掉元数据，此时面板显示 `No metadata`。
 - GitHub Release 下载的产物未签名（macOS 为 ad-hoc 签名且未公证），首次运行会有 Gatekeeper / SmartScreen 警告；放行方法见[下载后的系统警告](#下载后的系统警告macos--windows)。
 

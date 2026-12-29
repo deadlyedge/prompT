@@ -97,7 +97,7 @@ promp-t is a focused desktop companion for:
 ### Arke integration and open with
 
 - Launch promp-t with an image path as an argument (for example from a file manager's **Open with**) to open it directly. Starting it again while it is running hands the path to the existing window instead of opening a second window.
-- [Arke](https://github.com/Koimsurai/Arke) is a fast keyboard-friendly file manager for Windows. promp-t reads Arke's selection through Arke's local JSON integration API.
+- [Arke](https://github.com/Koimsurai/Arke) is a fast keyboard-friendly file manager for Windows. promp-t reads Arke's selection through Arke's local JSON integration API over `WM_COPYDATA`, without starting any helper process.
 - Enable **Follow Arke** in **Settings** (below **Always on top**) to update the preview whenever you select an image in Arke; selecting a non-image keeps the current image. The hint links to the Arke repository.
 - Open the selected image in promp-t with a key press from Arke:
   1. In Arke, open **Settings › Context menu › Custom commands** and add a command: name `promp-t`, command line `promp-t.exe {file}`. Use the full path to `promp-t.exe` when it is not on `PATH`; Arke quotes the path for you and shows the command only when a single item is selected.
@@ -328,7 +328,7 @@ src-tauri/
 - Field selection, Always on top, and Follow Arke live in `localStorage`, keeping the app single-file and avoiding file-write permissions.
 - Clipboard writes use the official Tauri clipboard plugin for consistent behavior across WebViews.
 - External GitHub, release, and Arke links open in the default browser through the official opener plugin with a narrow URL allowlist.
-- Arke has no plugin system, so Follow Arke polls Arke's local `--api` state every 500 ms while the option is on, and finds the running Arke executable from its `ArkeWindow` window class so installed and portable copies work without PATH setup. A single-instance plugin hands later launches to the existing window.
+- Arke has no plugin system, so Follow Arke asks Arke's window for its `state` every 500 ms over `WM_COPYDATA` — Arke's fast channel, so no helper process is started and nothing flashes in the taskbar or mouse cursor — and needs no path or PATH setup. A single-instance plugin hands later launches to the existing window.
 - Workflow copy is built in memory from PNG chunks and injects only a plain-text `Note` node; the image is never modified.
 - Folder changes use Tauri watch with a focus-refresh fallback; unsupported drops use the transient badge while file-read failures stay inline.
 - Editing, galleries, RAW/video, and online features are intentionally omitted to keep the app small and fast.
@@ -342,7 +342,7 @@ src-tauri/
 - Model info requires the PNG API `prompt` chunk; images without it do not show Model / CLIP / VAE / LoRA values.
 - `Workflow + Prompt` requires the PNG UI `workflow` chunk; images with only the API `prompt` chunk hide the copy row.
 - Always on top depends on the OS window manager; some Wayland compositors may ignore it.
-- Follow Arke works on Windows only and needs a running [Arke](https://github.com/Koimsurai/Arke); selections that are not supported images are ignored.
+- Follow Arke works on Windows only and needs a running [Arke](https://github.com/Koimsurai/Arke); selections that are not supported images are ignored. Windows blocks `WM_COPYDATA` from a non-elevated promp-t to an elevated Arke, so following stays idle when Arke runs as administrator.
 - Some platforms or apps strip metadata when sharing or compressing images; the panel then shows `No metadata`.
 - GitHub Release downloads are unsigned (macOS ad-hoc signed, not notarized), so Gatekeeper / SmartScreen warns on first launch; see [Download warnings](#download-warnings-macos--windows) for how to allow them.
 

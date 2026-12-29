@@ -34,7 +34,7 @@ Core features:
 - Clipboard: `@tauri-apps/plugin-clipboard-manager`
 - External links: `@tauri-apps/plugin-opener` (scoped URL allowlist)
 - Single instance: `tauri-plugin-single-instance` (Rust only, no JS package)
-- Arke follow: Arke's integration API (`arke --api -`, JSON `state` reply) polled from Rust; `windows-sys` on Windows to find the running Arke executable via its `ArkeWindow` window class
+- Arke follow: Arke's integration API queried from Rust with `WM_COPYDATA` (JSON `state` request/reply to Arke's `ArkeWindow` window, no helper process); `windows-sys` on Windows for the window lookup and the message-only reply window
 - Drag-and-drop: `getCurrentWebview().onDragDropEvent` (`@tauri-apps/api/webview`)
 - Window control: `getCurrentWindow().setAlwaysOnTop` (`@tauri-apps/api/window`)
 - Styling: plain CSS (single `App.css`)
@@ -115,10 +115,10 @@ src-tauri/
 ### Arke follow
 
 - Arke has no plugin system; its integration API is pull-only. The `Follow Arke` checkbox sits below `Always on top` with a short hint and a link to the Arke repository (opens in the default browser); it persists in `localStorage` under `promp-t:follow-arke`.
-- While `Follow Arke` is on, `useArkeFollow` calls `set_arke_watch`; Rust polls `arke --api -` with `{"v":1,"cmd":"state"}` every 500 ms and emits `arke-selection` when the selection of the active pane of the active tab of the active window changes.
-- Find the running Arke executable from its `ArkeWindow` window class (`windows-sys`, Windows only) so installed and portable copies work without PATH; fall back to `arke.exe` from PATH.
+- While `Follow Arke` is on, `useArkeFollow` calls `set_arke_watch`. Rust sends the `state` request to the frontmost `ArkeWindow` window with `WM_COPYDATA` every 500 ms (Arke's fast channel; no CLI process is spawned, so nothing flashes in the taskbar or mouse cursor) and emits `arke-selection` when the selection of the active pane of the active tab of the active window changes.
+- A dedicated Windows-only thread owns a hidden message-only window that receives Arke's `WM_COPYDATA` reply and pumps its messages; the poll thread waits in `SendMessageTimeoutW` with `SMTO_ABORTIFHUNG`. No executable lookup or PATH setup is needed (`windows-sys`, Windows only).
 - Allow the selection's parent directory on the fs scope before emitting. `useArkeFollow` ignores selections that are not supported images, so browsing non-images shows no feedback badge and keeps the current image.
-- Turning `Follow Arke` off stops the polling; only one selection change is emitted per change (re-selecting the same file does not reload).
+- Turning `Follow Arke` off stops the requests; only one selection change is emitted per change (re-selecting the same file does not reload). Windows blocks `WM_COPYDATA` to an elevated Arke, so following stays idle while Arke runs as administrator.
 
 ### Sibling navigation
 

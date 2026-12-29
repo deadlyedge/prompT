@@ -1,6 +1,4 @@
-use std::io::Write;
-use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -12,18 +10,10 @@ use crate::{allow_parent_directory, lock};
 
 pub const SELECTION_EVENT: &str = "arke-selection";
 
-const STATE_REQUEST: &str = r#"{"v":1,"cmd":"state"}"#;
 const POLL_INTERVAL: Duration = Duration::from_millis(500);
-const ARKE_EXECUTABLE: &str = "arke";
-#[cfg(windows)]
-const ARKE_WINDOW_CLASS: &str = "ArkeWindow";
-#[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-#[cfg(windows)]
-const MAX_PROCESS_PATH: u32 = 32768;
 
-// Polls Arke's integration API while the window is pinned on top and tells the
-// frontend which file is selected in Arke's active pane.
+// Polls Arke's integration API while Follow Arke is on and tells the frontend
+// which file is selected in Arke's active pane.
 #[derive(Default)]
 pub struct ArkeWatch {
     enabled: AtomicBool,
@@ -50,122 +40,37 @@ impl ArkeWatch {
     }
 
     fn run<R: Runtime>(self: Arc<Self>, app: AppHandle<R>) {
+        #[cfg(windows)]
+        let Some(watcher) = channel::open() else {
+            return;
+        };
         loop {
-            if self.enabled.load(Ordering::Relaxed) {
-                let selected = arke_selected_path();
-                let changed = {
-                    let mut last = lock(&self.last_path);
-                    let changed = *last != selected;
-                    if changed {
-                        *last = selected.clone();
-                    }
-                    changed
-                };
-                if let (true, Some(path)) = (changed, selected) {
-                    allow_parent_directory(&app, Path::new(&path));
-                    let _ = app.emit(SELECTION_EVENT, path);
-                }
-            }
             std::thread::sleep(POLL_INTERVAL);
+            if !self.enabled.load(Ordering::Relaxed) {
+                continue;
+            }
+            #[cfg(windows)]
+            let selected = channel::selected_path(watcher);
+            #[cfg(not(windows))]
+            let selected = None;
+            self.handle_selection(&app, selected);
         }
     }
-}
 
-fn arke_selected_path() -> Option<String> {
-    arke_selected_path_with(&arke_executable())
-}
-
-fn arke_selected_path_with(executable: &Path) -> Option<String> {
-    let reply = arke_state_reply(executable)?;
-    let state: Value = serde_json::from_slice(&reply).ok()?;
-    active_selection_path(&state)
-}
-
-fn arke_executable() -> PathBuf {
-    if let Some(path) = running_arke_executable() {
-        return path;
+    fn handle_selection<R: Runtime>(&self, app: &AppHandle<R>, selected: Option<String>) {
+        let changed = {
+            let mut last = lock(&self.last_path);
+            let changed = *last != selected;
+            if changed {
+                *last = selected.clone();
+            }
+            changed
+        };
+        if let (true, Some(path)) = (changed, selected) {
+            allow_parent_directory(app, Path::new(&path));
+            let _ = app.emit(SELECTION_EVENT, path);
+        }
     }
-    PathBuf::from(format!("{ARKE_EXECUTABLE}{}", std::env::consts::EXE_SUFFIX))
-}
-
-// Arke's CLI only answers from a running Arke, so prefer the executable behind
-// Arke's own window over a PATH lookup.
-fn running_arke_executable() -> Option<PathBuf> {
-    #[cfg(windows)]
-    {
-        running_arke_executable_win32()
-    }
-    #[cfg(not(windows))]
-    {
-        None
-    }
-}
-
-#[cfg(windows)]
-fn running_arke_executable_win32() -> Option<PathBuf> {
-    use std::ffi::OsString;
-    use std::os::windows::ffi::OsStringExt;
-    use windows_sys::Win32::Foundation::CloseHandle;
-    use windows_sys::Win32::System::Threading::{
-        OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-        QueryFullProcessImageNameW,
-    };
-    use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowThreadProcessId};
-
-    let class_name: Vec<u16> = ARKE_WINDOW_CLASS.encode_utf16().chain(Some(0)).collect();
-    // SAFETY: class_name is NUL terminated and the window name is a null pointer.
-    let window = unsafe { FindWindowW(class_name.as_ptr(), std::ptr::null()) };
-    if window.is_null() {
-        return None;
-    }
-    let mut process_id = 0u32;
-    // SAFETY: window is a valid HWND and process_id points at a live u32.
-    unsafe { GetWindowThreadProcessId(window, &mut process_id) };
-    if process_id == 0 {
-        return None;
-    }
-    // SAFETY: OpenProcess takes no pointers.
-    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, process_id) };
-    if process.is_null() {
-        return None;
-    }
-    let mut buffer = vec![0u16; MAX_PROCESS_PATH as usize];
-    let mut size = MAX_PROCESS_PATH;
-    // SAFETY: buffer holds MAX_PROCESS_PATH UTF-16 units and size is its length.
-    let ok = unsafe {
-        QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, buffer.as_mut_ptr(), &mut size)
-    };
-    // SAFETY: process is an open handle that is closed here exactly once.
-    unsafe { CloseHandle(process) };
-    if ok == 0 || size == 0 {
-        return None;
-    }
-    buffer.truncate(size as usize);
-    Some(PathBuf::from(OsString::from_wide(&buffer)))
-}
-
-fn arke_state_reply(executable: &Path) -> Option<Vec<u8>> {
-    let mut command = Command::new(executable);
-    command
-        .args(["--api", "-"])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        // A GUI-subsystem app spawning a console app would flash a console window.
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
-    let mut child = command.spawn().ok()?;
-    if let Some(mut stdin) = child.stdin.take() {
-        let _ = stdin.write_all(STATE_REQUEST.as_bytes());
-    }
-    let output = child.wait_with_output().ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    Some(output.stdout)
 }
 
 fn active_item(items: Option<&Value>) -> Option<&Value> {
@@ -182,6 +87,177 @@ fn active_selection_path(state: &Value) -> Option<String> {
     let pane = active_item(tab.get("panes"))?;
     let selection = pane.get("selection")?.as_array()?;
     selection.first()?.as_str().map(str::to_owned)
+}
+
+// Arke's fast channel: a WM_COPYDATA request to Arke's window, with the reply
+// delivered back as WM_COPYDATA. No process is started, so nothing flashes in
+// the taskbar or in the mouse cursor. Arke's CLI channel is avoided on purpose.
+#[cfg(windows)]
+mod channel {
+    use super::*;
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
+    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DefWindowProcW, DispatchMessageW, FindWindowW, GetMessageW, HWND_MESSAGE,
+        MSG, RegisterClassExW, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_COPYDATA, WNDCLASSEXW,
+    };
+
+    const ARKE_WINDOW_CLASS: &str = "ArkeWindow";
+    const STATE_REQUEST: &str = r#"{"v":1,"cmd":"state"}"#;
+    const ARKE_MESSAGE_ID: usize = 0x454B_5241;
+    const WATCHER_CLASS: &str = "PrompTArkeWatcher";
+    const SEND_TIMEOUT_MS: u32 = 500;
+    const MAX_REPLY_BYTES: usize = 4 * 1024 * 1024;
+
+    // Reply buffer filled by the window procedure; one watcher runs per process.
+    static REPLY: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+    static HAS_REPLY: AtomicBool = AtomicBool::new(false);
+
+    #[derive(Clone, Copy)]
+    pub struct Watcher(HWND);
+
+    // Arke answers while handling the request, so the request needs a window
+    // that pumps messages: a dedicated thread owns it, the poll loop stays free.
+    pub fn open() -> Option<Watcher> {
+        let (sender, receiver) = std::sync::mpsc::channel::<isize>();
+        std::thread::Builder::new()
+            .name("arke-channel".to_owned())
+            .spawn(move || {
+                let Some(window) = create_window() else {
+                    return;
+                };
+                let _ = sender.send(window as isize);
+                pump_messages();
+            })
+            .ok()?;
+        let handle = receiver.recv_timeout(Duration::from_secs(2)).ok()?;
+        if handle == 0 {
+            return None;
+        }
+        Some(Watcher(handle as HWND))
+    }
+
+    pub fn selected_path(watcher: Watcher) -> Option<String> {
+        let reply = request_state(watcher)?;
+        let state: Value = serde_json::from_slice(&reply).ok()?;
+        super::active_selection_path(&state)
+    }
+
+    fn request_state(watcher: Watcher) -> Option<Vec<u8>> {
+        let class: Vec<u16> = ARKE_WINDOW_CLASS.encode_utf16().chain(Some(0)).collect();
+        // SAFETY: class is NUL terminated and the window title is not matched.
+        let arke_window = unsafe { FindWindowW(class.as_ptr(), std::ptr::null()) };
+        if arke_window.is_null() {
+            return None;
+        }
+        HAS_REPLY.store(false, Ordering::Release);
+        let request = STATE_REQUEST.as_bytes();
+        let data = COPYDATASTRUCT {
+            dwData: ARKE_MESSAGE_ID,
+            cbData: request.len() as u32,
+            lpData: request.as_ptr() as *mut std::ffi::c_void,
+        };
+        let mut result: usize = 0;
+        // SAFETY: the request buffer outlives the call, and the watcher window
+        // receives Arke's reply on its own thread while this thread waits.
+        let sent = unsafe {
+            SendMessageTimeoutW(
+                arke_window,
+                WM_COPYDATA,
+                watcher.0 as WPARAM,
+                &data as *const COPYDATASTRUCT as LPARAM,
+                SMTO_ABORTIFHUNG,
+                SEND_TIMEOUT_MS,
+                &mut result,
+            )
+        };
+        if sent == 0 || !HAS_REPLY.swap(false, Ordering::AcqRel) {
+            return None;
+        }
+        Some(lock(&REPLY).clone())
+    }
+
+    unsafe extern "system" fn watcher_proc(
+        window: HWND,
+        message: u32,
+        wparam: WPARAM,
+        lparam: LPARAM,
+    ) -> LRESULT {
+        if message == WM_COPYDATA {
+            let data = lparam as *const COPYDATASTRUCT;
+            if data.is_null() {
+                return 1;
+            }
+            // SAFETY: WM_COPYDATA carries a COPYDATASTRUCT pointer in lParam.
+            let data = unsafe { &*data };
+            let length = data.cbData as usize;
+            if data.dwData == ARKE_MESSAGE_ID && length <= MAX_REPLY_BYTES && !data.lpData.is_null()
+            {
+                // SAFETY: lpData holds cbData bytes while the message is handled.
+                let bytes = unsafe { std::slice::from_raw_parts(data.lpData as *const u8, length) };
+                let mut reply = lock(&REPLY);
+                reply.clear();
+                reply.extend_from_slice(bytes);
+                HAS_REPLY.store(true, Ordering::Release);
+            }
+            return 1;
+        }
+        // SAFETY: forward everything else to the default window procedure.
+        unsafe { DefWindowProcW(window, message, wparam, lparam) }
+    }
+
+    fn create_window() -> Option<HWND> {
+        let class: Vec<u16> = WATCHER_CLASS.encode_utf16().chain(Some(0)).collect();
+        // SAFETY: a null module name asks for the running executable's module.
+        let instance = unsafe { GetModuleHandleW(std::ptr::null()) };
+        let descriptor = WNDCLASSEXW {
+            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+            style: 0,
+            lpfnWndProc: Some(watcher_proc),
+            cbClsExtra: 0,
+            cbWndExtra: 0,
+            hInstance: instance,
+            hIcon: std::ptr::null_mut(),
+            hCursor: std::ptr::null_mut(),
+            hbrBackground: std::ptr::null_mut(),
+            lpszMenuName: std::ptr::null(),
+            lpszClassName: class.as_ptr(),
+            hIconSm: std::ptr::null_mut(),
+        };
+        // SAFETY: descriptor and class name stay valid for both calls.
+        unsafe {
+            RegisterClassExW(&descriptor);
+            let window = CreateWindowExW(
+                0,
+                class.as_ptr(),
+                class.as_ptr(),
+                0,
+                0,
+                0,
+                0,
+                0,
+                HWND_MESSAGE,
+                std::ptr::null_mut(),
+                instance,
+                std::ptr::null(),
+            );
+            if window.is_null() { None } else { Some(window) }
+        }
+    }
+
+    fn pump_messages() {
+        loop {
+            let mut message = MSG::default();
+            // SAFETY: message is a valid MSG buffer and this thread owns the window.
+            let result = unsafe { GetMessageW(&mut message, std::ptr::null_mut(), 0, 0) };
+            if result <= 0 {
+                break;
+            }
+            // SAFETY: message was filled in by GetMessageW.
+            unsafe { DispatchMessageW(&message) };
+        }
+    }
 }
 
 #[cfg(test)]
