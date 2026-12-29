@@ -23,6 +23,32 @@
   <img src="../data/screen2026-12-19.jpg" width="600" alt="promp-t 界面截图 —— 本地 ComfyUI PNG 元数据与提示词查看器，展示 Prompt、采样参数与 Workflow Parse 文本输入" />
 </p>
 
+## Arke 集成
+
+promp-t 专为搭配 [Arke](https://github.com/Koimsurai/Arke)（一款快捷、面向键盘操作的 Windows 文件管理器）而设计。Arke 刻意不提供插件系统，而是对外提供一个文档化的本地 JSON 接口 —— [Arke Integration API](https://github.com/Koimsurai/Arke/blob/main/docs/integration.md) —— promp-t 展示了小型伴随程序借助这个接口能做到什么：
+
+- **Follow Arke** —— 在 **Settings** 中（**Always on top** 下方）勾选后，在 Arke 里选中图片时 promp-t 会实时更新预览。搭配 **Always on top** 可以把元数据面板固定显示在 Arke 旁边。选中的非图片文件会被忽略。
+- **Open with** —— 以图片路径启动 promp-t（例如来自 Arke 的自定义命令）即可直接打开该图片；应用已在运行时再次启动，会把路径交给已有窗口，而不是再开一个窗口。
+
+### 在 Arke 中设置
+
+1. 在 Arke 中打开 **设置 › 右键菜单 › 自定义命令**，添加命令：
+   - 名称：`promp-t`
+   - 命令行：`promp-t.exe {file}` —— `promp-t.exe` 不在 `PATH` 中时写完整路径；路径引号由 Arke 自动添加，且该命令仅在选中单个文件时显示。
+2. 在 **设置 › 键盘快捷键** 最下方，为 `promp-t` 自定义命令绑定快捷键。
+3. 在 Arke 中选中图片后按快捷键，promp-t 会在已有窗口中打开它；在 promp-t 的 **Settings** 中勾选 **Follow Arke**（并可按需开启 **Always on top**），即可不按快捷键也自动跟随选中项。
+
+### 不给 Arke 写插件，也能扩展它
+
+如果你想为 Arke 做另一个伴随工具 —— 预览器、转换器、提示词工具、启动器或脚本 —— 这正是 promp-t 使用的模式，而且完全不需要改动 Arke 本身：
+
+- **不启动辅助进程。** promp-t 用 `WM_COPYDATA` 把 Arke 的 `state` 请求发到 Arke 窗口（Arke 为热键和对话框跳转准备的快速通道），并在一个隐藏的 message-only 窗口接收回复。若可以接受每次查询启动一个进程，Arke 的命令行通道（`arke --api`）返回同样的 JSON。
+- **不依赖配置或 PATH。** Arke 的窗口通过 `ArkeWindow` 窗口类查找，安装版与便携版都能在运行时被找到。
+- **自定义命令与快捷键就是集成点。** `{file}`、`{sources}`、`{dir}` 与 `{list}` 覆盖单选与多选，任何自定义命令都能在 设置 › 键盘快捷键 中绑定快捷键。
+- **单实例转发让它更顺手。** 后续启动会把参数交给第一个窗口，按快捷键就像刷新同一个视图，而不是不断弹出新窗口。
+
+读取 `state`、响应 `selection`、注册自定义命令与快捷键、复用同一个窗口 —— 整套做法就这些。promp-t 自身的实现在 [`src-tauri/src/arke.rs`](../src-tauri/src/arke.rs) 和 [`src/hooks/useArkeFollow.ts`](../src/hooks/useArkeFollow.ts)，接口文档见 [Arke 集成指南](https://github.com/Koimsurai/Arke/blob/main/docs/integration.md)。
+
 ## 下载
 
 在 [GitHub Releases](https://github.com/deadlyedge/prompT/releases/latest) 获取单文件可执行程序：
@@ -94,16 +120,6 @@ promp-t 适合这些场景：
 - 文件夹监听：当前目录新增、删除或重命名图片时会自动刷新列表。当前图片仍在时保持选中；被删除时自动选中下一位（末尾则回退到前一位）。
 - 窄屏适配：窗口宽度小于 640px 时，元数据面板以半透明浮层显示在右侧，预览图片撑满窗口并居左显示。
 
-### Arke 集成与打开方式（Open with）
-
-- 以图片路径作为命令行参数启动 promp-t（例如文件管理器的“打开方式”）可直接打开该图片；应用已在运行时再次启动，会把新路径交给已有窗口，不会再开第二个窗口。
-- [Arke](https://github.com/Koimsurai/Arke) 是一款快捷、适合键盘操作的 Windows 文件管理器，promp-t 通过 Arke 的本地 JSON 集成接口（`WM_COPYDATA`，不启动任何辅助进程）读取当前选中的文件。
-- 在 **Settings** 中（**Always on top** 下方）勾选 **Follow Arke** 后，在 Arke 里选中图片时预览会实时更新；选中非图片文件时保持当前图片不变。选项下方有简短说明和 Arke 仓库链接。
-- 在 Arke 中按快捷键用 promp-t 打开选中的图片：
-  1. 在 Arke 中打开 **设置 › 右键菜单 › 自定义命令**，添加命令：名称 `promp-t`，命令行 `promp-t.exe {file}`（`promp-t.exe` 不在 `PATH` 中时写完整路径；路径引号由 Arke 自动添加，且该命令仅在选中单个文件时显示）。
-  2. 在 **设置 › 键盘快捷键** 最下方，为 `promp-t` 自定义命令绑定快捷键。
-  3. 在 Arke 中选中图片后按该快捷键，promp-t 会在已有窗口中打开它。
-
 ### 复制、格式与隐私
 
 - 点击任意元数据字段（包括生成参数 badge）、文件名或目录路径即可复制，窗口顶部居中显示 5 秒的 `Copied` / `Failed` badge。
@@ -173,7 +189,7 @@ Workflow Parse 列出的是 PNG 中实际保存的文本输入框内容。由 LL
 点击 Path 行下方的 **Workflow + Prompt**。promp-t 会复制图片保存的 `workflow` JSON，并在 `parameters` 块包含 `Prompt` / `Negative Prompt` 时把它们作为纯文本 `Note` 节点加入工作流。在 ComfyUI 画布中粘贴（`Ctrl+V` / `Cmd+V`）即可加载。没有合法 UI `workflow` 块的 JPEG 或 PNG 不显示 **Workflow + Prompt** 行。
 
 **怎样让 promp-t 跟随 Arke 中选中的图片？**
-在 **Settings** 中勾选 **Follow Arke** 并保持 Arke 运行，在 Arke 中选中图片时 promp-t 会更新预览（仅 Windows）。在 Arke 中绑定快捷键的方法见 [Arke 集成与打开方式（Open with）](#arke-集成与打开方式open-with)。
+在 **Settings** 中勾选 **Follow Arke** 并保持 Arke 运行，在 Arke 中选中图片时 promp-t 会更新预览（仅 Windows）。Arke 中的设置方法以及其他伴随工具的开发思路见 [Arke 集成](#arke-集成)。
 
 **promp-t 可以离线使用吗？会上传文件吗？**
 可以。promp-t 完全离线运行，只通过 Tauri 原生文件接口读取你拖入的文件；没有遥测、网络请求或云同步。

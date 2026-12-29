@@ -23,6 +23,32 @@
   <img src="data/screen2026-12-19.jpg" width="600" alt="promp-t screenshot — local ComfyUI PNG metadata viewer showing prompt, sampler settings and workflow text inputs" />
 </p>
 
+## Arke integration
+
+promp-t is built to pair with [Arke](https://github.com/Koimsurai/Arke), a fast, keyboard-focused file manager for Windows. Arke has no plugin system on purpose; instead it exposes one documented local JSON interface — the [Arke Integration API](https://github.com/Koimsurai/Arke/blob/main/docs/integration.md) — and promp-t shows how far a small companion app can take it:
+
+- **Follow Arke** — enable it in **Settings** (below **Always on top**) and promp-t updates its preview as you select images in Arke. Pair it with **Always on top** to keep the metadata panel visible next to Arke. Selections that are not supported images are ignored.
+- **Open with** — launch promp-t with an image path (for example from an Arke custom command) and it opens that image; launching it again while it is running hands the path to the existing window instead of opening a second one.
+
+### Setup in Arke
+
+1. In Arke, open **Settings › Context menu › Custom commands** and add a command:
+   - name: `promp-t`
+   - command line: `promp-t.exe {file}` — use the full path to `promp-t.exe` when it is not on `PATH`; Arke adds the quotes for you and shows the command only when a single item is selected.
+2. In **Settings › Keyboard shortcuts**, scroll to the bottom and bind a shortcut to the `promp-t` custom command.
+3. Select an image in Arke and press the shortcut: promp-t opens it in the existing window. Turn on **Follow Arke** in promp-t (and optionally **Always on top**) to track every selection without pressing anything.
+
+### Extending Arke without plugins
+
+If you are building another Arke companion — a previewer, converter, prompt tool, launcher or script — this is the pattern promp-t uses, and none of it needs changes to Arke itself:
+
+- **No helper process.** promp-t sends Arke's `state` request with `WM_COPYDATA` to Arke's window (Arke's fast channel for hotkeys and dialog jumps) and receives the reply on a hidden message-only window. Arke's CLI channel (`arke --api`) offers the same JSON when a process per query is acceptable.
+- **No configuration or PATH assumptions.** Arke's windows are found by the `ArkeWindow` window class, so installed and portable copies alike are discovered at runtime.
+- **Custom commands and shortcuts are the integration point.** `{file}`, `{sources}`, `{dir}` and `{list}` cover single and multiple selections, and any custom command can take a shortcut in Settings › Keyboard shortcuts.
+- **Single-instance hand-off keeps it snappy.** Later launches forward their arguments to the first window, so a hotkey feels like refreshing the same view instead of spawning windows.
+
+Read `state`, react to `selection`, register a custom command and a shortcut, reuse one window: that is the whole recipe. promp-t's own implementation lives in [`src-tauri/src/arke.rs`](src-tauri/src/arke.rs) and [`src/hooks/useArkeFollow.ts`](src/hooks/useArkeFollow.ts), and the interface is documented in [Arke's integration guide](https://github.com/Koimsurai/Arke/blob/main/docs/integration.md).
+
 ## Download
 
 Grab a standalone executable from [GitHub Releases](https://github.com/deadlyedge/prompT/releases/latest):
@@ -94,16 +120,6 @@ promp-t is a focused desktop companion for:
 - Folder watch: adding, deleting, or renaming images in the open folder refreshes the list automatically. The current image stays selected when possible; if it was deleted, the next image is selected (or the previous one at the end).
 - Responsive narrow layout: below 640px the metadata panel becomes a translucent overlay on the right while the preview fills the window and stays left-aligned.
 
-### Arke integration and open with
-
-- Launch promp-t with an image path as an argument (for example from a file manager's **Open with**) to open it directly. Starting it again while it is running hands the path to the existing window instead of opening a second window.
-- [Arke](https://github.com/Koimsurai/Arke) is a fast keyboard-friendly file manager for Windows. promp-t reads Arke's selection through Arke's local JSON integration API over `WM_COPYDATA`, without starting any helper process.
-- Enable **Follow Arke** in **Settings** (below **Always on top**) to update the preview whenever you select an image in Arke; selecting a non-image keeps the current image. The hint links to the Arke repository.
-- Open the selected image in promp-t with a key press from Arke:
-  1. In Arke, open **Settings › Context menu › Custom commands** and add a command: name `promp-t`, command line `promp-t.exe {file}`. Use the full path to `promp-t.exe` when it is not on `PATH`; Arke quotes the path for you and shows the command only when a single item is selected.
-  2. In **Settings › Keyboard shortcuts**, scroll to the bottom and bind a shortcut to the `promp-t` custom command.
-  3. Select an image in Arke and press the shortcut: promp-t opens it in the existing window.
-
 ### Copy, formats and privacy
 
 - Click any metadata field (including generation parameter badges), filename, or directory path to copy it; a top-center `Copied` / `Failed` badge appears for 5 seconds.
@@ -173,7 +189,7 @@ Workflow Parse lists the text input widgets actually stored in the PNG. Prompts 
 Click **Workflow + Prompt** below the Path row. promp-t copies the image's stored `workflow` JSON and, when the `parameters` chunk contains `Prompt` / `Negative Prompt`, adds them as a plain-text `Note` node. Paste (`Ctrl+V` / `Cmd+V`) into the ComfyUI canvas to load it. JPEGs and PNGs without a valid UI `workflow` chunk do not show the **Workflow + Prompt** row.
 
 **How do I follow my selection in Arke?**
-Enable **Follow Arke** in **Settings** and keep Arke open. Select images in Arke and promp-t updates its preview (Windows only). See [Arke integration and open with](#arke-integration-and-open-with) for binding a shortcut in Arke.
+Enable **Follow Arke** in **Settings** and keep Arke open. Select images in Arke and promp-t updates its preview (Windows only). See [Arke integration](#arke-integration) for the Arke setup and for extending Arke with other companion tools.
 
 **Does promp-t work offline? Is anything uploaded?**
 Yes, it works fully offline. promp-t reads dropped files through Tauri's native filesystem APIs; there is no telemetry, no network access, and no cloud sync.
