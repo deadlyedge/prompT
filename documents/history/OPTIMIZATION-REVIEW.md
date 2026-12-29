@@ -458,10 +458,12 @@ bun run check
 | 项 | 状态 | 说明 |
 | --- | --- | --- |
 | #1–#13（高/中） | 已实施 | 全部落地：follow 轮询自愈 + `follow-error` 失败回滚、Open with 去重、workflow/parameters 缓存与 `structuredClone`、异步 `path_is_file`、CI Rust 检查、文件夹重载/聚焦节流、缓存字节上限、`guards.ts`、props 合并、常量拆分与派生、设置工厂、文档同步 |
-| #14 Rust 细节 | 已实施 | 参数改用 `OsString`（不再丢弃非 UTF-8 路径）、`to_string_lossy` 存路径、动态 fs scope 切换时 `forbid_directory` 旧的目录、`Ordering` 改用 Release/Acquire、移除未用 Cargo feature（`Win32_Graphics_Gdi`、`Win32_System_Ole`）。「固定 500ms 轮询」保留：跟随运行时应用窗口本就失焦，按焦点降频会削弱功能 |
+| #14 Rust 细节 | 已实施 | 参数改用 `OsString`（不再丢弃非 UTF-8 路径）、`to_string_lossy` 存路径、`Ordering` 改用 Release/Acquire、移除未用 Cargo feature（`Win32_Graphics_Gdi`、`Win32_System_Ole`）。动态 fs scope 保持只增不减：曾尝试用 `forbid_directory` 回收旧目录，但该 forbid 永久生效且优先于 allow，导致来回切换文件夹后报 `forbidden path`，已回退（见下方修复记录）。「固定 500ms 轮询」保留：跟随运行时应用窗口本就失焦，按焦点降频会削弱功能 |
 | #15 UX / 可访问性 | 已实施（两项按确认保留） | 已加 `aria-label`（元数据行、badge、文件名/路径/workflow 行、About 行、Arke 链接）、`File not found` 文案、主窗口 `visible: false` + 恢复后 `show()`（Rust 3 秒兜底）、首次最大化保存改用主屏 workArea 居中默认尺寸。**8px 字号与键盘导航抢占为有意设计，不改** |
 | #16 规范与实现 | 已确认：整组隐藏 | 产品意图为“所选组全部无值则隐藏”；更新 `AGENTS.md` 表述并补测试锁定行为，不修改 `getDisplayFields` |
 | #17 边界细节 | 已实施 | 空文本块不再占位后续非空同名块（并补测试）；版本号收集统一到 `scripts/releaseVersions.ts`，`release.ts` 与 `next-version.ts` 共用（支持 `GITHUB_TOKEN`/`GH_TOKEN` 与离线回退） |
+
+**修复记录（2026-12-29）**：`allow_parent_directory` 曾用 `forbid_directory` 撤销旧目录以限制动态 scope，但 Tauri scope 的 forbidden pattern 永久生效且优先于 allow（无解除 API），导致在 Arke 与 Windows Explorer 之间、或 Explorer 不同文件夹之间来回切换后再次访问旧目录时 `readFile` 报 `Failed to read file: forbidden path`。已移除 forbid 逻辑，恢复为仅 `allow_directory`（`AGENTS.md` 同步注明不要 forbid 已访问目录）。
 
 
 

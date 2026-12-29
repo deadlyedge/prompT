@@ -229,7 +229,7 @@ src-tauri/
 
 - Enable `core:default`, `core:window:allow-set-title`, `core:window:allow-set-always-on-top`, `core:window:allow-show`, `core:window:allow-set-position`, `core:window:allow-set-size`, `core:window:allow-maximize`, `core:window:allow-destroy`, `clipboard-manager:allow-write-text`, `fs:allow-read-file`, `fs:allow-read-dir`, `fs:allow-watch`, and a scoped `opener:allow-open-url` limited to the app repository, latest release, and Arke repository URLs.
 - Window bounds getters (`outer-position`, `inner-size`, `is-maximized`, `available-monitors`, `primary-monitor`) come from `core:window:default`; only the setters, `maximize`, `destroy`, and `show` are listed explicitly.
-- Keep the static fs scope narrow; the Rust side dynamically allows only the displayed file's parent directory (non-recursive) and revokes the previously allowed dynamic directory when switching folders.
+- Keep the static fs scope narrow; on drop, dynamically allow the dropped file's parent directory (non-recursive) on the Rust side. The dynamic scope is additive: Tauri has no API to remove allowed entries, and `forbid_directory` is permanent and overrides later allows, so never forbid a visited directory to revoke it (previously visited folders stay readable for the session).
 - Do not enable `opener:default`, `opener:allow-open-path`, shell, http, or file-write permissions.
 - Keep `app.security.csp` strict for production (`default-src 'self'`, `connect-src ipc: http://ipc.localhost`, `img-src 'self' blob: data:`); `devCsp` only relaxes Vite dev server/HMR.
 

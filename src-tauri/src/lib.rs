@@ -16,10 +16,6 @@ const OPEN_PATH_EVENT: &str = "open-path";
 // Path handed over by the OS, kept until the frontend reads it.
 struct OpenPathState(Mutex<Option<String>>);
 
-// Directory dynamically allowed on the fs scope, so switching folders can
-// revoke the previous one instead of letting the scope grow forever.
-struct AllowedDirectory(Mutex<Option<PathBuf>>);
-
 // One selection poller per followed file manager.
 struct FollowState {
     arke: Arc<SelectionWatch>,
@@ -80,27 +76,13 @@ fn first_file_argument<I: IntoIterator<Item = OsString>>(base: &Path, args: I) -
         .find(|path| path.is_file())
 }
 
-// Allows the file's parent directory and revokes the previously allowed one,
-// so the dynamic scope only covers the folder currently shown.
+// Allows the file's parent directory on the dynamic scope. Tauri cannot remove
+// an allowed entry again, and forbid_directory is permanent and wins over any
+// later allow, so previously visited folders stay readable for the session.
 pub(crate) fn allow_parent_directory<R: Runtime, T: Manager<R>>(manager: &T, path: &Path) {
-    let Some(parent) = path.parent() else {
-        return;
-    };
-    let scope = manager.fs_scope();
-    let previous = match manager.try_state::<AllowedDirectory>() {
-        Some(state) => {
-            let mut current = lock(&state.0);
-            if current.as_deref() == Some(parent) {
-                return;
-            }
-            current.replace(parent.to_path_buf())
-        }
-        None => None,
-    };
-    if let Some(previous) = previous {
-        let _ = scope.forbid_directory(previous, false);
+    if let Some(parent) = path.parent() {
+        let _ = manager.fs_scope().allow_directory(parent, false);
     }
-    let _ = scope.allow_directory(parent, false);
 }
 
 fn store_open_path<R: Runtime>(app: &AppHandle<R>, path: &Path) {
@@ -136,7 +118,6 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             app.manage(OpenPathState(Mutex::new(None)));
-            app.manage(AllowedDirectory(Mutex::new(None)));
             app.manage(FollowState {
                 arke: Arc::new(arke::watch()),
                 windows_explorer: Arc::new(windows_explorer::watch()),
