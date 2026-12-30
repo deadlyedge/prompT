@@ -2698,7 +2698,7 @@ dependencies = [
 
 [[package]]
 name = "promp-t"
-version = "26.12.11"
+version = "26.12.12"
 dependencies = [
  "serde_json",
  "tauri",
