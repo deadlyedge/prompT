@@ -102,27 +102,44 @@ fn started_hidden(state: tauri::State<'_, StartHiddenState>) -> bool {
     state.0
 }
 
-// Registration is idempotent: the frontend calls this on mount while the
-// shortcut may already be registered, and OS hotkey conflicts surface as error
-// strings for the checkbox revert.
+// Registration is idempotent: the frontend calls this on mount, on every
+// toggle, and when the user records a new shortcut. The new shortcut is
+// registered before the old one is removed, so a conflict leaves the previous
+// shortcut working and reports an error for the UI to roll back to.
 #[tauri::command]
-fn set_toggle_shortcut(app: AppHandle, enabled: bool) -> Result<(), String> {
+fn set_toggle_shortcut(
+    app: AppHandle,
+    state: tauri::State<'_, tray::ToggleShortcutState>,
+    enabled: bool,
+    accelerator: String,
+) -> Result<(), String> {
     use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
     let shortcuts = app.global_shortcut();
-    let shortcut = tray::toggle_shortcut();
-    if shortcuts.is_registered(shortcut) == enabled {
-        return Ok(());
-    }
+    let wanted = tray::parse_toggle_shortcut(&accelerator)?;
+    let mut registered = lock(&state.0);
     if enabled {
+        if *registered == Some(wanted) {
+            return Ok(());
+        }
         shortcuts
-            .register(shortcut)
-            .map_err(|error| error.to_string())
-    } else {
-        shortcuts
-            .unregister(shortcut)
-            .map_err(|error| error.to_string())
+            .register(wanted)
+            .map_err(|error| error.to_string())?;
+        if let Some(previous) = *registered
+            && shortcuts.is_registered(previous)
+        {
+            let _ = shortcuts.unregister(previous);
+        }
+        *registered = Some(wanted);
+    } else if let Some(previous) = *registered {
+        if shortcuts.is_registered(previous) {
+            shortcuts
+                .unregister(previous)
+                .map_err(|error| error.to_string())?;
+        }
+        *registered = None;
     }
+    Ok(())
 }
 
 pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -198,8 +215,9 @@ pub fn run() {
         ))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
-                .with_handler(|app, shortcut, event| {
-                    if tray::is_toggle_shortcut(shortcut, event.state) {
+                .with_handler(|app, _shortcut, event| {
+                    // Only the toggle shortcut is ever registered by the app.
+                    if tray::is_shortcut_press(event.state) {
                         tray::toggle_main_window_from_shortcut(app);
                     }
                 })
@@ -212,6 +230,7 @@ pub fn run() {
                 windows_explorer: Arc::new(windows_explorer::watch()),
             });
             app.manage(tray::TrayState::default());
+            app.manage(tray::ToggleShortcutState::default());
             let start_hidden = has_hidden_flag(std::env::args_os().skip(1));
             app.manage(StartHiddenState(start_hidden));
             let cwd = std::env::current_dir().unwrap_or_default();
@@ -247,13 +266,28 @@ pub fn run() {
             started_hidden,
             set_toggle_shortcut
         ])
-        .on_window_event(|window, event| {
-            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event
-                && let Some(path) = paths.first()
-                && path.is_file()
-            {
-                allow_parent_directory(window, path);
+        .on_window_event(|window, event| match event {
+            WindowEvent::Resized(_) => {
+                // Minimizing while staying in the tray hides the window instead,
+                // so minimizing keeps the displayed image (unlike closing).
+                if window.is_minimized().unwrap_or(false)
+                    && window
+                        .app_handle()
+                        .try_state::<tray::TrayState>()
+                        .is_some_and(|state| state.enabled())
+                {
+                    let _ = window.unminimize();
+                    let _ = window.hide();
+                }
             }
+            WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+                if let Some(path) = paths.first()
+                    && path.is_file()
+                {
+                    allow_parent_directory(window, path);
+                }
+            }
+            _ => {}
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

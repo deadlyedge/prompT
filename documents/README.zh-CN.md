@@ -100,7 +100,7 @@ promp-t 适合这些场景：
   - 使用 UTF-8 解码（非法 UTF-8 时回退 Latin-1），正常显示中文及其他非 ASCII 提示词。
 - 如果 PNG 只有 workflow 数据、没有保存 `parameters`，面板会显示提示，建议使用 ComfyUI 的 `basic_data_handling/save_IMAGE_to_file` 节点，而不是显示一排空值。
 - Steps、Sampler、Schedule Type、CFG Scale、Seed、Size 以紧凑可换行的迷你 badge 显示在提示词下方，点击任意 badge 可复制其 value；`Model`、`CLIP`、`VAE`、`LoRA` 保持普通行显示，多个 CLIP 或 LoRA 值分行排列。
-- **Settings** 区域包含 `Always on top` 开关、带简短说明的 `Stay in system tray` 勾选项、带简短说明的 `Launch at login` 勾选项、带简短说明的 `Toggle window shortcut` 勾选项、带简短说明与 Arke 仓库链接的 `Follow Arke` 勾选项、`Follow Windows Explorer` 勾选项、`Remember window position and size` 勾选项（后两者各带简短说明），以及按 `Parameter`（`Prompt`、`Negative Prompt`、`Generation Parameters`）、`Workflow`、`General` 分组并带分割线的字段勾选列表；`Generation Parameters` 统一控制 Steps、Sampler、Schedule Type、CFG Scale、Seed、Size、Model、CLIP、VAE、LoRA，旧的逐项勾选会自动迁移。空状态默认展开，拖入图片后默认折叠。设置自动保存到 `localStorage`。
+- **Settings** 区域包含 `Always on top` 开关、带简短说明的 `Stay in system tray` 勾选项、带简短说明的 `Launch at login` 勾选项、带简短说明与可点击快捷键按钮的 `Toggle window shortcut` 勾选项（点击按钮可录制新的快捷键）、带简短说明与 Arke 仓库链接的 `Follow Arke` 勾选项、`Follow Windows Explorer` 勾选项、`Remember window position and size` 勾选项（后两者各带简短说明），以及按 `Parameter`（`Prompt`、`Negative Prompt`、`Generation Parameters`）、`Workflow`、`General` 分组并带分割线的字段勾选列表；`Generation Parameters` 统一控制 Steps、Sampler、Schedule Type、CFG Scale、Seed、Size、Model、CLIP、VAE、LoRA，旧的逐项勾选会自动迁移。空状态默认展开，拖入图片后默认折叠。设置自动保存到 `localStorage`。
 - Settings 底部的 **About** 区域显示应用版本、GitHub 仓库地址与最新 Release 地址；点击版本号可复制，点击 GitHub 与最新 Release 会在默认浏览器中打开链接。
 
 ### 空状态、反馈与设置
@@ -110,9 +110,9 @@ promp-t 适合这些场景：
 - 临时反馈统一显示在窗口顶部居中的 badge 中，5 秒后消失：拖入不支持的文件（不扫描、不切换文件夹）、复制成功/失败（`Copied` / `Failed`）、Always on top、系统托盘、开机启动与快捷键失败、打开链接失败（`Failed to open link`）。
 - 文件读取失败仍在面板内联显示（`Failed to read file: ...`）。
 - **Always on top** 控制窗口是否置顶，启动时从 `localStorage` 恢复。
-- **Stay in system tray** 开启系统托盘图标与 `Show / Hide`、`Quit` 菜单（Windows 上双击托盘图标同样切换窗口，macOS 上单击）；之后关闭窗口会隐藏到托盘而不是退出应用，启动时从 `localStorage` 恢复。
+- **Stay in system tray** 开启系统托盘图标与 `Show / Hide`、`Quit` 菜单（Windows 上双击托盘图标同样切换窗口，macOS 上单击）。之后关闭窗口会清空当前显示的图片并隐藏到托盘而不是退出应用，下次显示时回到空状态；最小化、托盘切换和全局快捷键只隐藏窗口、保留当前图片。启动时从 `localStorage` 恢复。
 - **Launch at login** 把 promp-t 加入系统启动项（Windows 写当前用户的 Run 键，macOS 使用 LaunchAgent）；同时开启 **Stay in system tray** 时开机会静默启动到托盘。启动时会读取系统启动项校正勾选状态，手动删除启动项或移动可执行文件后会自动变为关闭。
-- **Toggle window shortcut** 注册全局快捷键 `Win+Ctrl+Numpad .`，在任意位置激活或隐藏窗口：窗口在其它窗口后面、已最小化或已隐藏时会显示并聚焦，窗口已聚焦时则隐藏。启动时从 `localStorage` 恢复。
+- **Toggle window shortcut** 注册全局快捷键（默认 `Win+Ctrl+Numpad .`，保存在 `localStorage`），在任意位置激活或隐藏窗口：窗口在其它窗口后面、已最小化或已隐藏时会显示并聚焦，窗口已聚焦时则隐藏。在 **Settings** 中点击快捷键按钮后按下新的组合即可修改；组合需要 Ctrl、Alt、Shift 或 Win 加一个按键，按 Esc 取消录制。被其他程序占用的组合会被拒绝，原有快捷键保持生效。
 - **Follow Arke** 会在 Arke 中切换选中文件时更新显示图片，启动时从 `localStorage` 恢复，选项下方的链接可打开 Arke 仓库。
 - **Follow Windows Explorer** 会在前台资源管理器窗口中切换选中文件时更新显示图片，多标签窗口跟随当前活动标签页（仅 Windows），启动时从 `localStorage` 恢复。
 - **Remember window position and size** 在关闭窗口时保存窗口位置与尺寸，下次启动时恢复；保存位置所在的显示器已断开时忽略该位置。窗口数据保存在 `localStorage`。
@@ -172,7 +172,7 @@ promp-t 适合这些场景：
 |---|---|
 | 上一张图片 | `←` / `↑` 或向上滚动滚轮 |
 | 下一张图片 | `→` / `↓` 或向下滚动滚轮 |
-| 激活 / 隐藏窗口 | `Win+Ctrl+Numpad .`（需在 Settings 中开启） |
+| 激活 / 隐藏窗口 | 已启用的快捷键（默认 `Win+Ctrl+Numpad .`） |
 
 ## 运行依赖
 
@@ -341,6 +341,7 @@ src/
     metadata.ts        EXIF 与 ComfyUI 元数据整合及显示字段
     fields.ts          字段选择 localStorage 持久化
     settings.ts        localStorage 设置持久化（Always on top、系统托盘、开机启动、快捷键、跟随、窗口位置尺寸）
+    shortcut.ts        快捷键的加速器解析、校验与显示格式化
     clipboard.ts       剪贴板写入封装
     imageCache.ts      相邻图片字节预读 / LRU 缓存与元数据预热
     opener.ts          外部链接打开封装
@@ -383,7 +384,7 @@ src-tauri/
 - Always on top 取决于系统窗口管理器，部分 Wayland 合成器可能忽略该设置。
 - 系统托盘：Linux 不触发托盘图标的鼠标事件（右键菜单仍可用）；发布版本仅构建 Windows 与 macOS。
 - 开机启动登记的是当前可执行文件路径；移动可执行文件后系统启动项会失效，下次启动时该设置会自动变为关闭。
-- 激活/隐藏快捷键固定为 `Win+Ctrl+Numpad .`：组合被其他程序占用时勾选会自动回滚，部分 Wayland 合成器不允许全局快捷键。
+- 激活/隐藏快捷键需要 Ctrl、Alt、Shift 或 Win 加一个按键：被其他程序占用的组合会被拒绝（原有快捷键保持生效），部分 Wayland 合成器不允许全局快捷键。
 - Follow Arke 仅支持 Windows，且需要 Arke 正在运行；选中的非图片文件会被忽略。Windows 不允许非管理员进程向以管理员身份运行的 Arke 发送 `WM_COPYDATA`，因此 Arke 以管理员身份运行时跟随会保持空闲。
 - 有些平台或应用会在分享/压缩时抹掉元数据，此时面板显示 `No metadata`。
 - GitHub Release 下载的产物未签名（macOS 为 ad-hoc 签名且未公证），首次运行会有 Gatekeeper / SmartScreen 警告；放行方法见[下载后的系统警告](#下载后的系统警告macos--windows)。

@@ -1,6 +1,6 @@
 # TODOs
 
-（暂无待办；新的想法先记在下面的 Thoughts。）
+- 
 
 # Thoughts
 

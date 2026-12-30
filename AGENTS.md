@@ -37,7 +37,7 @@ Follow Arke and Follow Windows Explorer are optional file manager integrations: 
 - External links: `@tauri-apps/plugin-opener` (scoped URL allowlist)
 - Single instance: `tauri-plugin-single-instance` (Rust only, no JS package)
 - Launch at login: `tauri-plugin-autostart` (Rust only, no JS package); the autostart entry passes the `--hidden` startup argument
-- Global shortcut: `tauri-plugin-global-shortcut` (Rust only, no JS package); `Win+Ctrl+Numpad .` toggles the main window and is registered on demand
+- Global shortcut: `tauri-plugin-global-shortcut` (Rust only, no JS package); a user-recordable shortcut (default `Win+Ctrl+Numpad .`) toggles the main window and is registered on demand
 - Arke follow: Arke's integration API queried from Rust with `WM_COPYDATA` (JSON `state` request/reply to Arke's `ArkeWindow` window, no helper process); `windows-sys` on Windows for the window lookup and the message-only reply window
 - Windows Explorer follow: Shell automation COM (`IShellWindows`, `IShellBrowser`, `IShellFolderViewDual`) polled from Rust with the `windows` crate; `GetGUIThreadInfo` picks the active tab on Windows 11 (Windows only)
 - Drag-and-drop: `getCurrentWebview().onDragDropEvent` (`@tauri-apps/api/webview`)
@@ -75,6 +75,7 @@ src/
     metadata.ts   EXIF + ComfyUI metadata orchestration
     fields.ts     Field selection persistence in localStorage
     settings.ts   Settings persistence in localStorage (always on top, tray, autostart, shortcut, follow, window bounds)
+    shortcut.ts   Accelerator parsing, validation, and display formatting for the toggle shortcut
     windowBounds.ts  Window bounds parsing and monitor visibility helpers
     openWith.ts   Dedupe rule for OS-provided open paths
     clipboard.ts  Clipboard write wrapper
@@ -111,7 +112,7 @@ src/
     useFollowSelection.ts  Shared follow setting, selection events, and persistence
     useWindowBounds.ts  Saves window position/size on close and restores them on launch
 tests/
-  *.test.ts     Bun tests for parsing, metadata cache, workflow copy, paths, settings, and drop validation
+  *.test.ts     Bun tests for parsing, metadata cache, workflow copy, paths, settings, shortcuts, and drop validation
 documents/
   README.zh-CN.md  Chinese README
   SKILL-SUGGESTIONS.md    Agent skill suggestions for this repository
@@ -172,7 +173,9 @@ src-tauri/
 - The `Stay in system tray` checkbox sits below `Always on top` with a short hint and persists in `localStorage` under `promp-t:stay-in-tray`; `useStayInTray` calls `set_tray_enabled` on mount (when stored on) and on every toggle, reverting the checkbox and showing an error badge (`Failed to keep running in the tray`) on failure.
 - The tray icon is created in Rust (`src-tauri/src/tray.rs`, Tauri's `tray-icon` feature) on first use and only toggled visible afterwards, using the app's default window icon; no tray exists while the setting is off. Its menu has `Show / Hide` and `Quit`, a left double click also toggles the window on Windows (single left click release on other platforms; `show_menu_on_left_click(false)`, so the menu stays on right click), and `Quit` exits the process directly.
 - `toggle_main_window` hides the window when it is visible and not minimized; anything else is unminimized, shown, and focused. Tray interactions take focus away from the window, so the tray toggle only looks at visibility. Windows emits extra click events around a double click, so single clicks are ignored there to avoid toggling three times.
-- While the setting is on, `useWindowBounds`'s `onCloseRequested` handler calls `preventDefault()` synchronously (the Tauri helper destroys the window after the handler resolves otherwise), saves the bounds if `Remember window position and size` is on, and hides the window (`core:window:allow-hide`); turning the setting off restores closing normally. Window show/hide logic stays in Rust, so no `core:tray:*` permission is needed.
+- While the setting is on, `useWindowBounds`'s `onCloseRequested` handler calls `preventDefault()` synchronously (the Tauri helper destroys the window after the handler resolves otherwise), saves the bounds if `Remember window position and size` is on, forgets the displayed image, and hides the window (`core:window:allow-hide`); turning the setting off restores closing normally. Window show/hide logic stays in Rust, so no `core:tray:*` permission is needed.
+- Closing (X, Alt+F4) is distinct from hiding: it also calls `clearSelection` from `useFolderListing`, which invalidates pending list/drop requests, stops the folder watch, resets the listing and clears the image cache, so the next show starts in the empty state. Hiding via the tray icon/menu or the global shortcut keeps the displayed image.
+- Minimizing while the setting is on is turned into hiding in Rust (`on_window_event` on `WindowEvent::Resized`: minimized + tray enabled → `unminimize` + `hide`), so the minimize button also hides to the tray and keeps the image.
 - Linux does not emit tray icon mouse events (the menu still works); release builds are Windows/macOS only.
 
 ### Launch at login
@@ -184,9 +187,12 @@ src-tauri/
 
 ### Global shortcut
 
-- The `Toggle window shortcut` checkbox sits below the `Launch at login` hint with a short hint and persists in `localStorage` under `promp-t:toggle-shortcut`; `useToggleShortcut` calls `set_toggle_shortcut` on mount (when stored on) and on every toggle, reverting the checkbox and showing an error badge (`Failed to register the shortcut`) on failure.
-- The shortcut is fixed to `Win+Ctrl+Numpad .` (`Modifiers::CONTROL | Modifiers::SUPER` + `Code::NumpadDecimal`, built from `Shortcut::new` rather than an accelerator string); there is no recording UI. It is registered in Rust (`tauri-plugin-global-shortcut` handler in `lib.rs`, `set_toggle_shortcut` command calls `register`/`unregister` and stays idempotent via `is_registered`), so no `global-shortcut:*` capability is needed.
-- The handler reacts to `ShortcutState::Pressed` only and keeps the focus rule (`shortcut_window_action`): a visible focused window hides; anything else is unminimized, shown, and focused. This differs from the tray toggle, which only looks at visibility because tray interactions steal focus.
+- The `Toggle window shortcut` checkbox sits below the `Launch at login` hint with a short hint and persists in `localStorage` under `promp-t:toggle-shortcut`; the chosen combination persists under `promp-t:toggle-shortcut-binding` as the plugin's accelerator text. Missing or invalid stored bindings fall back to the default `Super+Control+NumpadDecimal` (`Win+Ctrl+Numpad .`, mirroring the Arke "Open with" habit).
+- `lib/shortcut.ts` builds accelerators from DOM key events (`acceleratorFromKeyEvent`, mirroring `KeyboardEvent.code` to the parser's key names), validates stored values (`isValidAccelerator`), and formats them for display (`formatShortcut`, e.g. `Win+Ctrl+Numpad .`). Combinations need at least one of Ctrl, Alt, Shift, or Win plus a supported key; modifier-only presses and bare keys are rejected.
+- Below the checkbox, a shortcut button shows the current combination; clicking it enters recording (`Press a shortcut...`), where a capture-phase `keydown` listener stops propagation so arrow-key navigation does not react, Esc or blur cancels, and the first valid combination calls `onChangeShortcut`. Async registration failures revert to the previous binding.
+- `useToggleShortcut` calls `set_toggle_shortcut(enabled, accelerator)` on mount (when stored on), on every toggle, and when the binding changes; failures revert the checkbox or binding and show an error badge (`Failed to register the shortcut`).
+- In Rust, `set_toggle_shortcut` parses the accelerator (`Shortcut::from_str`) and keeps the registered shortcut in `ToggleShortcutState`. Enabling or changing registers the new shortcut first and then unregisters the old one, so a conflict leaves the previous shortcut working; disabling unregisters. The plugin handler in `lib.rs` reacts to `ShortcutState::Pressed` only (the toggle shortcut is the only one registered), so no `global-shortcut:*` capability is needed.
+- The shortcut keeps the focus rule (`shortcut_window_action`): a visible focused window hides; anything else is unminimized, shown, and focused. This differs from the tray toggle, which only looks at visibility because tray interactions steal focus.
 - Without `Stay in system tray`, a window hidden with the shortcut can only be brought back with the shortcut again (or a new launch).
 
 ### Sibling navigation
@@ -240,7 +246,7 @@ src-tauri/
 - The right panel is always rendered. The empty state shows only the drop instruction (`Drop an image here` + supported formats) and the expanded Settings section; Metadata title, save hint, Filename/Path, workflow copy row, and bottom position are hidden.
 - Below 640px the panel stays a right-side translucent overlay in both empty and loaded states.
 - The collapsible `Fields` section is renamed to `Settings` (UI label only). It is expanded in the empty state and collapsed by default after an image is loaded; the user can still toggle it.
-- Inside Settings, `Always on top`, `Stay in system tray`, `Launch at login`, `Toggle window shortcut`, `Follow Arke` (with its hint and Arke repository link), `Follow Windows Explorer`, and `Remember window position and size` (each with a short hint) sit above a `Fields` heading. Field toggles are grouped as `Parameter`, `Workflow`, and `General` with divider lines.
+- Inside Settings, `Always on top`, `Stay in system tray`, `Launch at login`, `Toggle window shortcut` (with a clickable shortcut button that records a new combination), `Follow Arke` (with its hint and Arke repository link), `Follow Windows Explorer`, and `Remember window position and size` (each with a short hint) sit above a `Fields` heading. Field toggles are grouped as `Parameter`, `Workflow`, and `General` with divider lines.
 - Settings also includes an `About` section showing the app version, GitHub URL, and latest release URL; clicking the version row copies it, while the GitHub and latest release rows open in the default browser (the Arke link in the `Follow Arke` hint does too).
 - Always on top uses `getCurrentWindow().setAlwaysOnTop` and persists in `localStorage` under `promp-t:always-on-top`; restore it on launch. On failure revert the checkbox and show an error badge.
 - `Remember window position and size` persists in `localStorage` under `promp-t:remember-window-bounds`, and the saved bounds (position, inner size, maximized flag) go to `promp-t:window-bounds`. The main window starts hidden (`"visible": false` in `tauri.conf.json`); `useWindowBounds` restores the bounds on launch (ignoring positions not visible on any attached monitor, checked with `availableMonitors`) and then shows the window (`show`, so `core:window:allow-show` is enabled), always showing it even when restoring fails; a Rust fallback shows the window after 3 seconds if the frontend never does. Bounds are saved when the window closes (`onCloseRequested`; the Tauri helper calls `destroy`, so `core:window:allow-destroy` is enabled). When maximized at close, the previous normal geometry is kept if one was saved; with no saved geometry, a default 800×600 window centered on the primary monitor's work area is stored instead.
@@ -320,7 +326,8 @@ bun run release        # Local release: sync versions, commit, push main + v* ta
 - [ ] Always on top toggles window topmost state and persists across restarts.
 - [ ] `Stay in system tray` shows the tray icon, closing the window hides it instead of quitting, the tray icon and `Show / Hide` menu entry show and hide the window, `Quit` exits, and turning the setting off removes the icon and restores normal closing.
 - [ ] `Launch at login` adds and removes the OS startup entry, persists across restarts, corrects the stored flag when the entry is removed or the executable moves, and an autostart launch with the tray setting on starts hidden in the tray (with the setting off it shows the window normally).
-- [ ] `Toggle window shortcut` registers `Win+Ctrl+Numpad .` and persists across restarts: with another window focused the hotkey shows and focuses promp-t, with promp-t focused it hides it; an occupied shortcut reverts the checkbox and shows an error badge.
+- [ ] `Toggle window shortcut` registers the default `Win+Ctrl+Numpad .` (or a recorded binding) and persists across restarts: with another window focused the hotkey shows and focuses promp-t, with promp-t focused it hides it; an occupied shortcut reverts the checkbox or binding and shows an error badge.
+- [ ] Closing the window with `Stay in system tray` on forgets the displayed image (next show is the empty state), while minimizing, the tray toggle, and the global shortcut only hide the window and keep the image.
 - [ ] `Workflow + Prompt` copies a workflow with a plain-text Note node containing prompts from `parameters`; prompt-less PNGs copy the original workflow unchanged; images without a valid UI workflow hide the row.
 - [ ] File-read failures still show inline in the panel, not through the badge.
 - [ ] A PNG without metadata does not crash and shows `No metadata`.

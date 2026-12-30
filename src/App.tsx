@@ -33,10 +33,12 @@ function App() {
 	const { stayInTray, handleToggleStayInTray } = useStayInTray(showFeedback)
 	const { launchAtLogin, handleToggleLaunchAtLogin } =
 		useLaunchAtLogin(showFeedback)
-	const { toggleShortcut, handleToggleShortcut } =
-		useToggleShortcut(showFeedback)
-	const { rememberWindowBounds, handleToggleRememberWindowBounds } =
-		useWindowBounds(stayInTray)
+	const {
+		toggleShortcut,
+		shortcut,
+		handleToggleShortcut,
+		handleChangeShortcut,
+	} = useToggleShortcut(showFeedback)
 	const {
 		currentPath,
 		previousPath,
@@ -45,7 +47,10 @@ function App() {
 		reloadToken,
 		navigate,
 		selectDroppedFile,
+		clearSelection,
 	} = useFolderListing()
+	const { rememberWindowBounds, handleToggleRememberWindowBounds } =
+		useWindowBounds(stayInTray, clearSelection)
 	const openPath = useOpenPath(selectDroppedFile, showFeedback)
 	const { followArke, handleToggleFollowArke } = useArkeFollow(
 		openPath,
@@ -82,6 +87,8 @@ function App() {
 		onToggleLaunchAtLogin: handleToggleLaunchAtLogin,
 		toggleShortcut,
 		onToggleShortcut: handleToggleShortcut,
+		shortcut,
+		onChangeShortcut: handleChangeShortcut,
 		followArke,
 		onToggleFollowArke: handleToggleFollowArke,
 		followWindowsExplorer,

@@ -1,10 +1,11 @@
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
     AppHandle, Manager, Runtime,
     menu::{MenuBuilder, MenuItemBuilder},
     tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
 };
-use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_global_shortcut::{Shortcut, ShortcutState};
 
 use crate::MAIN_WINDOW;
 
@@ -55,17 +56,20 @@ pub(crate) fn toggle_main_window<R: Runtime>(app: &AppHandle<R>) {
     apply_window_action(app, tray_window_action(visible, minimized));
 }
 
-// Win+Ctrl+Numpad . mirrors the Arke "Open with" shortcut habit.
-pub(crate) fn toggle_shortcut() -> Shortcut {
-    Shortcut::new(
-        Some(Modifiers::CONTROL | Modifiers::SUPER),
-        Code::NumpadDecimal,
-    )
+// The shortcut currently registered by `set_toggle_shortcut`.
+#[derive(Default)]
+pub(crate) struct ToggleShortcutState(pub(crate) Mutex<Option<Shortcut>>);
+
+// Accepts the accelerator form the frontend builds from a keypress, for
+// example "Super+Control+NumpadDecimal".
+pub(crate) fn parse_toggle_shortcut(accelerator: &str) -> Result<Shortcut, String> {
+    accelerator
+        .parse::<Shortcut>()
+        .map_err(|_| "Invalid shortcut".to_string())
 }
 
-pub(crate) fn is_toggle_shortcut(shortcut: &Shortcut, state: ShortcutState) -> bool {
+pub(crate) fn is_shortcut_press(state: ShortcutState) -> bool {
     state == ShortcutState::Pressed
-        && shortcut.matches(Modifiers::CONTROL | Modifiers::SUPER, Code::NumpadDecimal)
 }
 
 // The global shortcut keeps the focus rule: a visible focused window hides,
@@ -196,11 +200,19 @@ mod tests {
     }
 
     #[test]
-    fn recognizes_only_the_pressed_toggle_shortcut() {
-        let shortcut = toggle_shortcut();
-        assert!(is_toggle_shortcut(&shortcut, ShortcutState::Pressed));
-        assert!(!is_toggle_shortcut(&shortcut, ShortcutState::Released));
-        let other = Shortcut::new(Some(Modifiers::CONTROL), Code::KeyN);
-        assert!(!is_toggle_shortcut(&other, ShortcutState::Pressed));
+    fn parses_valid_shortcuts_and_rejects_invalid_ones() {
+        use tauri_plugin_global_shortcut::{Code, Modifiers};
+
+        let parsed = parse_toggle_shortcut("Super+Control+NumpadDecimal").unwrap();
+        assert_eq!(parsed.mods, Modifiers::CONTROL | Modifiers::SUPER);
+        assert_eq!(parsed.key, Code::NumpadDecimal);
+        assert!(parse_toggle_shortcut("Super+Control+NotAKey").is_err());
+        assert!(parse_toggle_shortcut("").is_err());
+    }
+
+    #[test]
+    fn reacts_only_to_the_pressed_state() {
+        assert!(is_shortcut_press(ShortcutState::Pressed));
+        assert!(!is_shortcut_press(ShortcutState::Released));
     }
 }

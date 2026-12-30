@@ -7,25 +7,35 @@ import {
 	STAY_IN_TRAY_STORAGE_KEY,
 	STORAGE_FLAG_FALSE,
 	STORAGE_FLAG_TRUE,
+	TOGGLE_SHORTCUT_BINDING_STORAGE_KEY,
 	TOGGLE_SHORTCUT_STORAGE_KEY,
 	WINDOW_BOUNDS_STORAGE_KEY,
 } from '../constants'
+import { DEFAULT_TOGGLE_SHORTCUT, isValidAccelerator } from './shortcut'
 import { parseWindowBounds, type WindowBounds } from './windowBounds'
 
-function loadFlag(key: string): boolean {
+function loadText(key: string): string | null {
 	try {
-		return localStorage.getItem(key) === STORAGE_FLAG_TRUE
+		return localStorage.getItem(key)
 	} catch {
-		return false
+		return null
 	}
 }
 
-function saveFlag(key: string, enabled: boolean): void {
+function saveText(key: string, value: string): void {
 	try {
-		localStorage.setItem(key, enabled ? STORAGE_FLAG_TRUE : STORAGE_FLAG_FALSE)
+		localStorage.setItem(key, value)
 	} catch {
 		// Ignore unavailable or failed localStorage writes
 	}
+}
+
+function loadFlag(key: string): boolean {
+	return loadText(key) === STORAGE_FLAG_TRUE
+}
+
+function saveFlag(key: string, enabled: boolean): void {
+	saveText(key, enabled ? STORAGE_FLAG_TRUE : STORAGE_FLAG_FALSE)
 }
 
 export interface BooleanSetting {
@@ -52,6 +62,22 @@ export const launchAtLoginSetting: BooleanSetting = booleanSetting(
 export const toggleShortcutSetting: BooleanSetting = booleanSetting(
 	TOGGLE_SHORTCUT_STORAGE_KEY,
 )
+
+export interface TextSetting {
+	load: () => string
+	save: (value: string) => void
+}
+
+// Invalid or missing stored bindings fall back to the default shortcut.
+export const toggleShortcutBindingSetting: TextSetting = {
+	load: () => {
+		const value = loadText(TOGGLE_SHORTCUT_BINDING_STORAGE_KEY)
+		return value !== null && isValidAccelerator(value)
+			? value
+			: DEFAULT_TOGGLE_SHORTCUT
+	},
+	save: (binding) => saveText(TOGGLE_SHORTCUT_BINDING_STORAGE_KEY, binding),
+}
 export const followArkeSetting: BooleanSetting = booleanSetting(
 	FOLLOW_ARKE_STORAGE_KEY,
 )

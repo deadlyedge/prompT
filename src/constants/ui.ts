@@ -53,7 +53,11 @@ export const SETTINGS_LAUNCH_AT_LOGIN_HINT =
 	'Starts promp-t when you sign in. With Stay in system tray on, it starts hidden in the tray.'
 export const SETTINGS_TOGGLE_SHORTCUT_LABEL = 'Toggle window shortcut'
 export const SETTINGS_TOGGLE_SHORTCUT_HINT =
-	'Win+Ctrl+Numpad . shows or hides the window from anywhere.'
+	'Shows or hides the window from anywhere. Click the shortcut to change it.'
+export const SETTINGS_TOGGLE_SHORTCUT_RECORDING = 'Press a shortcut...'
+export const SETTINGS_TOGGLE_SHORTCUT_RECORDING_HINT =
+	'Press Ctrl, Alt, Shift, or Win plus a key. Esc cancels.'
+export const SETTINGS_SHORTCUT_CHANGE_HINT = 'Click to change the shortcut'
 export const SETTINGS_FOLLOW_ARKE_LABEL = 'Follow Arke'
 export const SETTINGS_FOLLOW_ARKE_HINT =
 	'Updates the image as you select files in Arke, a fast file manager for Windows.'

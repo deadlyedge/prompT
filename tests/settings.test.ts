@@ -6,6 +6,7 @@ import {
 	REMEMBER_WINDOW_BOUNDS_STORAGE_KEY,
 	STORAGE_FLAG_FALSE,
 	STORAGE_FLAG_TRUE,
+	TOGGLE_SHORTCUT_BINDING_STORAGE_KEY,
 	WINDOW_BOUNDS_STORAGE_KEY,
 } from '../src/constants'
 import {
@@ -15,7 +16,9 @@ import {
 	loadWindowBounds,
 	rememberWindowBoundsSetting,
 	saveWindowBounds,
+	toggleShortcutBindingSetting,
 } from '../src/lib/settings'
+import { DEFAULT_TOGGLE_SHORTCUT } from '../src/lib/shortcut'
 
 function createStorage(): Storage {
 	const items = new Map<string, string>()
@@ -94,6 +97,22 @@ describe('settings persistence', () => {
 		followWindowsExplorerSetting.save(false)
 		expect(followWindowsExplorerSetting.load()).toBe(false)
 		expect(rememberWindowBoundsSetting.load()).toBe(true)
+	})
+
+	test('defaults and persists the toggle shortcut binding', () => {
+		expect(toggleShortcutBindingSetting.load()).toBe(DEFAULT_TOGGLE_SHORTCUT)
+
+		toggleShortcutBindingSetting.save('Control+Alt+KeyN')
+		expect(toggleShortcutBindingSetting.load()).toBe('Control+Alt+KeyN')
+		expect(
+			globalThis.localStorage.getItem(TOGGLE_SHORTCUT_BINDING_STORAGE_KEY),
+		).toBe('Control+Alt+KeyN')
+
+		globalThis.localStorage.setItem(
+			TOGGLE_SHORTCUT_BINDING_STORAGE_KEY,
+			'garbage',
+		)
+		expect(toggleShortcutBindingSetting.load()).toBe(DEFAULT_TOGGLE_SHORTCUT)
 	})
 
 	test('round-trips window bounds and ignores unreadable values', () => {

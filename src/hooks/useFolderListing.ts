@@ -20,6 +20,7 @@ export function useFolderListing(): {
 	reloadToken: number
 	navigate: (delta: number) => void
 	selectDroppedFile: (path: string) => Promise<void>
+	clearSelection: () => void
 } {
 	const [files, setFiles] = useState<string[]>([])
 	const [index, setIndex] = useState(-1)
@@ -114,6 +115,20 @@ export function useFolderListing(): {
 		[updateFolder],
 	)
 
+	// Closing the window forgets the image session: pending list/drop requests
+	// are invalidated, the folder watch stops, and the preview/cache are cleared.
+	const clearSelection = useCallback(() => {
+		dropTokenRef.current++
+		listTokenRef.current++
+		lastRefreshAtRef.current = Date.now()
+		filesRef.current = []
+		indexRef.current = -1
+		updateFolder(null)
+		setFiles([])
+		setIndex(-1)
+		clearImageCache()
+	}, [updateFolder])
+
 	useEffect(() => {
 		if (folder === null) return
 		let disposed = false
@@ -205,5 +220,6 @@ export function useFolderListing(): {
 		reloadToken,
 		navigate,
 		selectDroppedFile,
+		clearSelection,
 	}
 }

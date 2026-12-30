@@ -100,7 +100,7 @@ promp-t is a focused desktop companion for:
   - UTF-8 aware decoding (with Latin-1 fallback) for Chinese and other non-ASCII prompts.
 - If a PNG has workflow data but no saved `parameters`, the panel shows a hint recommending ComfyUI's `basic_data_handling/save_IMAGE_to_file` node instead of a wall of empty fields.
 - Steps, Sampler, Schedule Type, CFG Scale, Seed, and Size appear as compact wrapping mini badges below the prompt; clicking a badge copies its value. `Model`, `CLIP`, `VAE`, and `LoRA` remain standard rows, with multiple CLIP or LoRA values on separate lines.
-- **Settings** section contains the `Always on top` switch, the `Stay in system tray` checkbox with a short hint, the `Launch at login` checkbox with a short hint, the `Toggle window shortcut` checkbox with a short hint, the `Follow Arke` checkbox with a short hint and an Arke repository link, the `Follow Windows Explorer` checkbox with a short hint, the `Remember window position and size` checkbox with a short hint, and field toggles grouped into `Parameter` (`Prompt`, `Negative Prompt`, `Generation Parameters`), `Workflow`, and `General` with divider lines; `Generation Parameters` controls Steps, Sampler, Schedule Type, CFG Scale, Seed, Size, Model, CLIP, VAE, and LoRA together, and legacy per-parameter selections migrate automatically. It is expanded in the empty state and collapsed by default after an image is loaded. Settings persist in `localStorage`.
+- **Settings** section contains the `Always on top` switch, the `Stay in system tray` checkbox with a short hint, the `Launch at login` checkbox with a short hint, the `Toggle window shortcut` checkbox with a short hint and a clickable shortcut button that records a new combination, the `Follow Arke` checkbox with a short hint and an Arke repository link, the `Follow Windows Explorer` checkbox with a short hint, the `Remember window position and size` checkbox with a short hint, and field toggles grouped into `Parameter` (`Prompt`, `Negative Prompt`, `Generation Parameters`), `Workflow`, and `General` with divider lines; `Generation Parameters` controls Steps, Sampler, Schedule Type, CFG Scale, Seed, Size, Model, CLIP, VAE, and LoRA together, and legacy per-parameter selections migrate automatically. It is expanded in the empty state and collapsed by default after an image is loaded. Settings persist in `localStorage`.
 - The Settings **About** section shows the app version, GitHub repository URL, and latest release URL; clicking the version copies it, while GitHub and latest release open in the default browser.
 
 ### Empty state, feedback and settings
@@ -110,9 +110,9 @@ promp-t is a focused desktop companion for:
 - Transient feedback appears as a single badge at the top-center of the window for 5 seconds: unsupported file drops (no folder scan or switch), copy results (`Copied` / `Failed`), Always on top, system tray, launch at login, and shortcut failures, and link-open failures (`Failed to open link`).
 - File-read failures remain inline in the panel (`Failed to read file: ...`).
 - **Always on top** toggles whether the window stays above other windows and is restored from `localStorage` on launch.
-- **Stay in system tray** adds a tray icon with `Show / Hide` and `Quit` menu entries (double-clicking the icon also toggles the window on Windows; single click on macOS); closing the window then hides it to the tray instead of quitting, and the setting is restored from `localStorage` on launch.
+- **Stay in system tray** adds a tray icon with `Show / Hide` and `Quit` menu entries (double-clicking the icon also toggles the window on Windows; single click on macOS). Closing the window then forgets the displayed image and hides to the tray instead of quitting, so the next time the window appears it starts in the empty state; minimizing, the tray toggle, and the global shortcut only hide the window and keep the image. The setting is restored from `localStorage` on launch.
 - **Launch at login** adds promp-t to the OS startup entries (current user's Run key on Windows, a LaunchAgent on macOS); with **Stay in system tray** on it starts hidden in the tray. The OS entry is checked on launch, so a manually removed entry or a moved executable turns the setting off again.
-- **Toggle window shortcut** registers `Win+Ctrl+Numpad .` to show or hide the window from anywhere: it brings the window to the front when it is behind other windows, minimized, or hidden, and hides it when it is focused. The setting is restored from `localStorage` on launch.
+- **Toggle window shortcut** registers a global shortcut (default `Win+Ctrl+Numpad .`, saved in `localStorage`) to show or hide the window from anywhere: it brings the window to the front when it is behind other windows, minimized, or hidden, and hides it when it is focused. Click the shortcut button in **Settings** and press the new combination to change it; a combination needs Ctrl, Alt, Shift, or Win plus a key, and Esc cancels recording. A combination owned by another app is rejected and the previous shortcut stays active.
 - **Follow Arke** updates the image as you select files in Arke, a fast file manager for Windows; it is restored from `localStorage` on launch and its hint links to the Arke repository.
 - **Follow Windows Explorer** updates the image as you select files in the foreground Windows Explorer window, following the active tab in multi-tab windows (Windows only); it is restored from `localStorage` on launch.
 - **Remember window position and size** saves the window bounds when closing and restores them on the next launch; a position saved on a monitor that is no longer attached is ignored. Bounds stay in `localStorage`.
@@ -172,7 +172,7 @@ Missing selected EXIF / Prompt / Workflow fields display `—`; missing generati
 |---|---|
 | Previous image | `←` / `↑` or wheel up |
 | Next image | `→` / `↓` or wheel down |
-| Toggle window | `Win+Ctrl+Numpad .` (when enabled in Settings) |
+| Toggle window | Enabled shortcut (default `Win+Ctrl+Numpad .`) |
 
 ## Runtime requirements
 
@@ -343,6 +343,7 @@ src/
     metadata.ts        EXIF + ComfyUI metadata orchestration and display fields
     fields.ts          Field selection persistence in localStorage
     settings.ts        Settings persistence in localStorage (always on top, tray, autostart, shortcut, follow, bounds)
+    shortcut.ts        Accelerator parsing, validation, and display formatting for the toggle shortcut
     clipboard.ts       Clipboard write wrapper
     imageCache.ts      Prefetch/LRU cache for sibling image bytes and metadata warmup
     opener.ts          External URL opener wrapper
@@ -385,7 +386,7 @@ src-tauri/
 - Always on top depends on the OS window manager; some Wayland compositors may ignore it.
 - System tray: Linux does not emit tray icon mouse events (the menu still works); release builds target Windows and macOS.
 - Launch at login registers the current executable path; moving the executable makes the OS entry stale and the setting turns itself off on the next launch.
-- The toggle shortcut is fixed to `Win+Ctrl+Numpad .`: it reverts to off when another app already owns the combination, and some Wayland compositors do not allow global shortcuts.
+- The toggle shortcut needs Ctrl, Alt, Shift, or Win plus a key: a combination owned by another app is rejected (the previous shortcut stays active) and some Wayland compositors do not allow global shortcuts.
 - Follow Arke works on Windows only and needs a running [Arke](https://github.com/Koimsurai/Arke); selections that are not supported images are ignored. Windows blocks `WM_COPYDATA` from a non-elevated promp-t to an elevated Arke, so following stays idle when Arke runs as administrator.
 - Some platforms or apps strip metadata when sharing or compressing images; the panel then shows `No metadata`.
 - GitHub Release downloads are unsigned (macOS ad-hoc signed, not notarized), so Gatekeeper / SmartScreen warns on first launch; see [Download warnings](#download-warnings-macos--windows) for how to allow them.

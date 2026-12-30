@@ -22,8 +22,12 @@ import {
 
 // Window position and size setting: while it is on, the bounds are saved when
 // the window closes and restored on the next launch. The same close handler
-// hides the window to the tray while staying in the tray is enabled.
-export function useWindowBounds(stayInTray: boolean): {
+// hides the window to the tray while staying in the tray is enabled, and
+// closing forgets the displayed image (unlike minimizing or hiding).
+export function useWindowBounds(
+	stayInTray: boolean,
+	onClose: () => void,
+): {
 	rememberWindowBounds: boolean
 	handleToggleRememberWindowBounds: (checked: boolean) => void
 } {
@@ -33,6 +37,8 @@ export function useWindowBounds(stayInTray: boolean): {
 	const enabledRef = useRef(rememberWindowBounds)
 	const stayInTrayRef = useRef(stayInTray)
 	stayInTrayRef.current = stayInTray
+	const onCloseRef = useRef(onClose)
+	onCloseRef.current = onClose
 
 	const handleToggleRememberWindowBounds = useCallback((checked: boolean) => {
 		enabledRef.current = checked
@@ -70,7 +76,11 @@ export function useWindowBounds(stayInTray: boolean): {
 				if (enabledRef.current) {
 					await saveCurrentWindowBounds(appWindow).catch(() => {})
 				}
-				if (stayInTrayRef.current) await appWindow.hide().catch(() => {})
+				if (stayInTrayRef.current) {
+					// Closing forgets the image; hiding (minimize, tray, shortcut) keeps it.
+					onCloseRef.current()
+					await appWindow.hide().catch(() => {})
+				}
 			})
 			if (disposed) {
 				off()

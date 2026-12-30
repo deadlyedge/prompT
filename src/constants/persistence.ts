@@ -7,6 +7,8 @@ export const ALWAYS_ON_TOP_STORAGE_KEY = 'promp-t:always-on-top'
 export const STAY_IN_TRAY_STORAGE_KEY = 'promp-t:stay-in-tray'
 export const LAUNCH_AT_LOGIN_STORAGE_KEY = 'promp-t:launch-at-login'
 export const TOGGLE_SHORTCUT_STORAGE_KEY = 'promp-t:toggle-shortcut'
+export const TOGGLE_SHORTCUT_BINDING_STORAGE_KEY =
+	'promp-t:toggle-shortcut-binding'
 export const FOLLOW_ARKE_STORAGE_KEY = 'promp-t:follow-arke'
 export const FOLLOW_WINDOWS_EXPLORER_STORAGE_KEY =
 	'promp-t:follow-windows-explorer'

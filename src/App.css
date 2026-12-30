@@ -455,8 +455,40 @@ button.metadata-row:disabled {
 	color: var(--text);
 }
 
+.shortcut-row {
+	padding-left: 21px;
+}
+
+.shortcut-button {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	max-width: 100%;
+	margin: 0;
+	padding: 3px 8px;
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	background: var(--bg);
+	color: var(--text);
+	font: inherit;
+	font-size: 11px;
+	line-height: 1.45;
+	cursor: pointer;
+}
+
+.shortcut-button:hover {
+	border-color: var(--muted);
+}
+
+.shortcut-button-recording {
+	border-style: dashed;
+	border-color: var(--focus-ring);
+	color: var(--muted);
+}
+
 button.metadata-row:focus-visible,
 .param-badge:focus-visible,
+.shortcut-button:focus-visible,
 .field-settings-title:focus-visible,
 .settings-link:focus-visible,
 .field-option input:focus-visible {

@@ -27,13 +27,17 @@ import {
 	SETTINGS_RELEASES_LABEL,
 	SETTINGS_REMEMBER_WINDOW_BOUNDS_HINT,
 	SETTINGS_REMEMBER_WINDOW_BOUNDS_LABEL,
+	SETTINGS_SHORTCUT_CHANGE_HINT,
 	SETTINGS_STAY_IN_TRAY_HINT,
 	SETTINGS_STAY_IN_TRAY_LABEL,
 	SETTINGS_TITLE,
 	SETTINGS_TOGGLE_SHORTCUT_HINT,
 	SETTINGS_TOGGLE_SHORTCUT_LABEL,
+	SETTINGS_TOGGLE_SHORTCUT_RECORDING,
+	SETTINGS_TOGGLE_SHORTCUT_RECORDING_HINT,
 	SETTINGS_VERSION_LABEL,
 } from '../constants'
+import { acceleratorFromKeyEvent, formatShortcut } from '../lib/shortcut'
 
 export interface SettingsProps {
 	alwaysOnTop: boolean
@@ -44,6 +48,8 @@ export interface SettingsProps {
 	onToggleLaunchAtLogin: (checked: boolean) => void
 	toggleShortcut: boolean
 	onToggleShortcut: (checked: boolean) => void
+	shortcut: string
+	onChangeShortcut: (accelerator: string) => void
 	followArke: boolean
 	onToggleFollowArke: (checked: boolean) => void
 	followWindowsExplorer: boolean
@@ -80,6 +86,8 @@ export function FieldSettings({
 		onToggleLaunchAtLogin,
 		toggleShortcut,
 		onToggleShortcut,
+		shortcut,
+		onChangeShortcut,
 		followArke,
 		onToggleFollowArke,
 		followWindowsExplorer,
@@ -90,10 +98,37 @@ export function FieldSettings({
 	const versionLabel = `v${APP_VERSION}`
 	const selected = new Set(selectedKeys)
 	const [settingsOpen, setSettingsOpen] = useState(!hasFile)
+	const [recordingShortcut, setRecordingShortcut] = useState(false)
 
 	useEffect(() => {
 		setSettingsOpen(!hasFile)
 	}, [hasFile])
+
+	useEffect(() => {
+		if (!recordingShortcut) return
+		const handleKeyDown = (event: KeyboardEvent) => {
+			// Capture phase: keep recorded keys away from arrow-key navigation.
+			event.preventDefault()
+			event.stopPropagation()
+			if (event.repeat) return
+			if (
+				event.code === 'Escape' &&
+				!event.ctrlKey &&
+				!event.altKey &&
+				!event.shiftKey &&
+				!event.metaKey
+			) {
+				setRecordingShortcut(false)
+				return
+			}
+			const accelerator = acceleratorFromKeyEvent(event)
+			if (accelerator === null) return
+			setRecordingShortcut(false)
+			onChangeShortcut(accelerator)
+		}
+		window.addEventListener('keydown', handleKeyDown, true)
+		return () => window.removeEventListener('keydown', handleKeyDown, true)
+	}, [recordingShortcut, onChangeShortcut])
 
 	return (
 		<details
@@ -143,7 +178,29 @@ export function FieldSettings({
 					/>
 					<span>{SETTINGS_TOGGLE_SHORTCUT_LABEL}</span>
 				</label>
-				<p className="settings-hint">{SETTINGS_TOGGLE_SHORTCUT_HINT}</p>
+				<div className="shortcut-row">
+					<button
+						type="button"
+						className={
+							recordingShortcut
+								? 'shortcut-button shortcut-button-recording'
+								: 'shortcut-button'
+						}
+						title={SETTINGS_SHORTCUT_CHANGE_HINT}
+						aria-label={SETTINGS_SHORTCUT_CHANGE_HINT}
+						onClick={() => setRecordingShortcut((value) => !value)}
+						onBlur={() => setRecordingShortcut(false)}
+					>
+						{recordingShortcut
+							? SETTINGS_TOGGLE_SHORTCUT_RECORDING
+							: formatShortcut(shortcut)}
+					</button>
+				</div>
+				<p className="settings-hint">
+					{recordingShortcut
+						? SETTINGS_TOGGLE_SHORTCUT_RECORDING_HINT
+						: SETTINGS_TOGGLE_SHORTCUT_HINT}
+				</p>
 				<label className="field-option">
 					<input
 						type="checkbox"
